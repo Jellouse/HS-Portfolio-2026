@@ -37,16 +37,18 @@ blocks:
       frame: default
       flush: false
       outline: false
-  - discriminant: image
+  - discriminant: video
     value:
-      src: /src/content/projects/ilgm-3-d-renders/blocks/3/value/src.jpg
-      gallery: none
+      src: >-
+        https://humansize-media.schnettker-johann.workers.dev/projects/ilgm-3-d-renders/bong-6-mx1951xv.mp4
+      gallery: renders
       frame: default
       flush: false
       outline: false
-  - discriminant: image
+  - discriminant: video
     value:
-      src: /src/content/projects/ilgm-3-d-renders/blocks/4/value/src.jpg
+      src: >-
+        https://humansize-media.schnettker-johann.workers.dev/projects/ilgm-3-d-renders/sb-2-mx196z7b.mp4
       gallery: renders
       frame: default
       flush: false
@@ -54,6 +56,27 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/ilgm-3-d-renders/blocks/5/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/6/value/src.jpg
+      gallery: renders
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/7/value/src.jpg
+      gallery: renders
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/8/value/src.jpg
       gallery: renders
       frame: default
       flush: false
