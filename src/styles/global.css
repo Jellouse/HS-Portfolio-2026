@@ -2776,7 +2776,7 @@ html.is-contact-open body {
 
   .contact-panel[data-step='1'] .contact-ask {
     --contact-ask-free: calc(100vw - var(--gutter) - 14em);
-    --contact-ask-gap: clamp(6px, calc(var(--contact-ask-free) / 6.5), var(--space-xs));
+    --contact-ask-gap: clamp(6px, calc(var(--contact-ask-free) / 6.5), var(--space-2xs));
     --contact-ask-pad: clamp(6px, calc((var(--contact-ask-free) - 2 * var(--contact-ask-gap)) / 6), var(--space-sm));
     --contact-ask-h: clamp(40px, 13.333vw, 52px);
     width: max-content;
