@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { mimeFor } from './cms-media';
 import { typePx } from './type-scale';
+import { autoPosterUrl } from './video-poster.mjs';
 
 type Asset = {
   data: Uint8Array;
@@ -112,6 +113,7 @@ function VideoThumb({
 }) {
   const posterUrl = useAssetUrl(poster);
   const url = typeof src === 'string' && src.trim() ? src.trim() : null;
+  const autoPoster = url ? autoPosterUrl(url) : '';
 
   if (!url) {
     return <Thumb asset={poster} style={style} />;
@@ -120,7 +122,7 @@ function VideoThumb({
   return (
     <video
       src={url}
-      poster={posterUrl || undefined}
+      poster={posterUrl || autoPoster || undefined}
       muted
       loop
       autoPlay

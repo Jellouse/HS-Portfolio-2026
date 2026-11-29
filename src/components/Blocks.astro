@@ -16,10 +16,9 @@ interface Props {
 
   processFolderSrcs?: string[];
   info?: { label: string; value: string; href?: string }[];
-  posterFallback?: string;
 }
 
-const { blocks, slug, processFromFolder = false, processFolderSrcs, info = [], posterFallback } = Astro.props;
+const { blocks, slug, processFromFolder = false, processFolderSrcs, info = [] } = Astro.props;
 
 let infoShown = false;
 const takeInfo = () => {
@@ -74,7 +73,7 @@ const markEntry = () => {
       return (
         <VideoBlock
           src={block.value.src}
-          poster={block.value.poster || (entry ? posterFallback : undefined)}
+          poster={block.value.poster || undefined}
           label={block.value.alt ?? undefined}
           frame={block.value.frame}
           flush={block.value.flush}

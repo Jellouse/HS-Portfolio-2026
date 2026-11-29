@@ -1,5 +1,7 @@
 
 
+import { resolveVideoPoster } from './video-poster.mjs';
+
 const VIDEO_SRC = /\.(mp4|webm|mov)(?:$|[?#])/i;
 
 export function isVideoSrc(src) {
@@ -27,7 +29,9 @@ export function processVideoPoster(item) {
   if (typeof item.src === 'string' && item.src.trim() && !isVideoSrc(item.src)) {
     return item.src.trim();
   }
-  return '';
+  const video = processVideoSrc(item);
+  if (!video) return '';
+  return resolveVideoPoster('', video);
 }
 
 function localImageSrc(value) {

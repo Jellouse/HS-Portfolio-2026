@@ -33,6 +33,7 @@ const SPECS = [
   ['project-sections', 'tests/project-sections.spec.mjs'],
   ['project-pages', 'tests/project-pages.spec.mjs'],
   ['project-images', 'tests/project-images.spec.mjs'],
+  ['video-posters', 'tests/video-posters.spec.mjs'],
   ['content', 'tests/content-integrity.spec.mjs'],
   ['scroll-media', 'tests/scroll-media-visible.spec.mjs'],
   ['media-opacity', 'tests/media-opacity-monotonic.spec.mjs'],

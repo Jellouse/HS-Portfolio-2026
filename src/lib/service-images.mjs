@@ -1,4 +1,5 @@
 import { projectLabel } from './project-label.mjs';
+import { resolveVideoPoster } from './video-poster.mjs';
 
 const VIDEO = /\.(mp4|webm|mov)(?:$|\?)/i;
 const WORK_HREF = /^\/work\/([^/]+)\/?$/;
@@ -43,7 +44,7 @@ export function resolveServiceImage(image, project, where) {
   const video = VIDEO.test(src);
   return {
     src,
-    poster: '',
+    poster: video ? resolveVideoPoster('', src) : '',
     video,
     alt: image.value?.alt || '',
     caption: captionFor(image, project),

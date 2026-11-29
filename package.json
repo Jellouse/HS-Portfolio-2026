@@ -15,6 +15,7 @@
     "test": "npm run build && node tests/run.mjs",
     "test:preview-images": "node tests/preview-images.spec.mjs",
     "optimize:images": "node scripts/optimize-content-images.mjs",
+    "posters:generate": "node scripts/generate-video-posters.mjs",
     "test:keystatic": "node tests/keystatic-smoke.spec.mjs",
     "test:project-images": "node tests/project-images.spec.mjs",
     "postinstall": "node scripts/patch-keystatic.mjs",
@@ -77,6 +78,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "playwright": "^1.64.1",
+    "sharp": "^0.34.5",
     "yaml": "^2.9.1"
   }
 }

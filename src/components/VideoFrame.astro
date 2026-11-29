@@ -1,6 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { posterDimensions } from '../lib/video-poster.mjs';
 
 interface Props {
   src: string;
@@ -11,21 +12,29 @@ interface Props {
   outline?: boolean;
   priority?: boolean;
   fade?: boolean;
+  /** Optional aspect override when the poster is a remote / public URL. */
+  ratio?: number;
 }
 
-const { src, poster, label, plain = false, flush = false, outline = false, fade = true } = Astro.props;
+const { src, poster, label, plain = false, flush = false, outline = false, fade = true, ratio } = Astro.props;
 let posterSrc: string | undefined;
+let mediaRatio = ratio;
 if (typeof poster === 'string') {
   posterSrc = poster;
+  if (mediaRatio == null) {
+    const dims = posterDimensions(poster);
+    if (dims) mediaRatio = dims.width / dims.height;
+  }
 } else if (poster) {
   posterSrc = (
     await getImage({ src: poster, width: Math.min(poster.width, 2000), format: 'webp' })
   ).src;
+  if (mediaRatio == null) mediaRatio = poster.width / poster.height;
 }
 
 const ext = src.toLowerCase().split(/[?#]/)[0].split('.').pop();
 const type = ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : 'video/mp4';
-const mediaRatio = poster && typeof poster !== 'string' ? poster.width / poster.height : undefined;
+const dims = typeof poster === 'string' ? posterDimensions(poster) : poster ? { width: poster.width, height: poster.height } : null;
 ---
 
 <div class:list={['frame', 'is-video', { 'scroll-media': fade, 'is-plain': plain, 'is-flush': flush, 'is-outlined': outline }]} style={mediaRatio ? `--media-ratio:${mediaRatio}` : undefined}>
@@ -35,6 +44,8 @@ const mediaRatio = poster && typeof poster !== 'string' ? poster.width / poster.
     playsinline
     preload="none"
     poster={posterSrc}
+    width={dims?.width}
+    height={dims?.height}
     aria-label={label || undefined}
     data-src={src}
     data-autoplay

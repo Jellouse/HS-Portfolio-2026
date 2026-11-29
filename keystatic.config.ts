@@ -202,8 +202,14 @@ export default config({
               video: {
                 label: 'Video',
                 schema: fields.object({
-                  src: videoField('Video', 'mp4 or webm. Plays muted on a loop. Keep it short; H.264 MP4 plays everywhere.'),
-                  poster: imageField('Poster'),
+                  src: videoField(
+                    'Video',
+                    'mp4 or webm. Plays muted on a loop. Keep it short; H.264 MP4 plays everywhere. The site makes a first-frame poster automatically.',
+                  ),
+                  poster: imageField('Poster', {
+                    description:
+                      'Optional. Overrides the automatic first-frame poster. Leave empty to use the first frame of the video.',
+                  }),
                   alt: fields.text({ label: 'Label', description: 'Optional description of the video.' }),
                   gallery: gallerySelect(),
                   frame,
@@ -252,14 +258,15 @@ export default config({
                     fields.object({
                       src: imageField('Image', {
                         description:
-                          'A still photo, or the poster if this item is a video. Leave empty when the video already has a poster.',
+                          'A still photo, or an optional poster override for a video. Leave empty for a video-only item; the site uses the first frame.',
                       }),
                       video: videoField(
                         'Video',
-                        'Optional. mp4, webm, or mov. Plays muted on a loop, like other videos. Add a poster or an Image so the frame keeps its shape. Keep it short; H.264 MP4 plays everywhere. The limit is 200 MB.',
+                        'Optional. mp4, webm, or mov. Plays muted on a loop, like other videos. Keep it short; H.264 MP4 plays everywhere. The limit is 200 MB. A first-frame poster is made automatically unless you set Image or Poster.',
                       ),
                       poster: imageField('Poster', {
-                        description: 'Optional still for a video. Used if Image is empty.',
+                        description:
+                          'Optional still for a video. Used if Image is empty. Leave empty to use the automatic first-frame poster.',
                       }),
                       alt: fields.text({
                         label: 'Alt text',

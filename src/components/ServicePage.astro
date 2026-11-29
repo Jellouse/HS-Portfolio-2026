@@ -7,6 +7,7 @@ import { paragraphs } from '../lib/content';
 import { resolveImageSource } from '../lib/images';
 import { projectSlugForServiceImage, resolveServiceImage } from '../lib/service-images.mjs';
 import { hasBracket, renderPlaceholders } from '../lib/services';
+import { isPosterUrl } from '../lib/video-poster.mjs';
 
 interface Props {
   entry: CollectionEntry<'services'>;
@@ -110,7 +111,19 @@ const stepCount =
             <div class="service-step-images">
               <figure class="service-step-figure">
                 {step.img.video ? (
-                  <VideoFrame src={step.img.src} poster={step.img.poster ? resolveImageSource(step.img.poster) : undefined} label={step.img.alt} fade={false} priority={step.sectionIndex === 0 && step.imageIndex === 0} />
+                  <VideoFrame
+                    src={step.img.src}
+                    poster={
+                      step.img.poster
+                        ? isPosterUrl(step.img.poster)
+                          ? step.img.poster
+                          : resolveImageSource(step.img.poster)
+                        : undefined
+                    }
+                    label={step.img.alt}
+                    fade={false}
+                    priority={step.sectionIndex === 0 && step.imageIndex === 0}
+                  />
                 ) : (
                   <BlurImage src={resolveImageSource(step.img.src)} alt={step.img.alt} sizes={imageSizes} fade={false} priority={step.sectionIndex === 0 && step.imageIndex === 0} />
                 )}

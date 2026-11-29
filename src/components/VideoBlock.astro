@@ -1,6 +1,7 @@
 ---
 import VideoFrame from './VideoFrame.astro';
 import { resolveImageSource } from '../lib/images';
+import { isPosterUrl, resolveVideoPoster } from '../lib/video-poster.mjs';
 
 interface Props {
   src: string;
@@ -13,7 +14,12 @@ interface Props {
 }
 
 const { src, poster, label, frame = 'default', flush = false, outline = false, entry = false } = Astro.props;
-const posterImage = poster ? resolveImageSource(poster) : undefined;
+const resolved = resolveVideoPoster(poster, src);
+const posterImage = resolved
+  ? isPosterUrl(resolved)
+    ? resolved
+    : resolveImageSource(resolved)
+  : undefined;
 ---
 
 <figure class:list={['image-block', 'video-block', 'fade-in', { 'is-entry': entry }]} data-frame={frame}>

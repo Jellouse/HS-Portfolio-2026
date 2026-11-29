@@ -1,19 +1,20 @@
 
-
 import type { APIRoute } from 'astro';
 import { S3Client, PutObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { cmsTokenFromRequest, hasRepoPushAccess } from '../../lib/cms-auth';
+import { mediaPosterKey } from '../../lib/video-poster.mjs';
 
 export const prerender = false;
 
-const TYPES: Record<string, string> = {
+const VIDEO_TYPES: Record<string, string> = {
   'video/mp4': 'mp4',
   'video/webm': 'webm',
   'video/quicktime': 'mov',
 };
 
 const MAX_FILE = 200 * 1024 * 1024;
+const MAX_POSTER = 8 * 1024 * 1024;
 const MAX_BUCKET = 8 * 1024 * 1024 * 1024;
 const mb = (n: number) => `${Math.round(n / 1024 / 1024)} MB`;
 
@@ -35,7 +36,6 @@ export const POST: APIRoute = async ({ request }) => {
   const token = cmsTokenFromRequest(request);
   if (!token) return json({ error: 'Not signed in to the CMS.' }, 401);
   if (!(await hasRepoPushAccess(token))) {
-
     const probe = await fetch('https://api.github.com/user', {
       headers: {
         authorization: `Bearer ${token}`,
@@ -47,24 +47,51 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ error: 'No write access to the site.' }, 403);
   }
 
-  const { name = '', type = '', folder = '', size = 0 } = await request.json().catch(() => ({}));
+  const body = await request.json().catch(() => ({}));
+  const { name = '', type = '', folder = '', size = 0, posterFor = '' } = body as {
+    name?: string;
+    type?: string;
+    folder?: string;
+    size?: number;
+    posterFor?: string;
+  };
   const bytes = Number(size);
   if (!Number.isFinite(bytes) || bytes <= 0) return json({ error: 'Could not read the file size.' }, 400);
-  if (bytes > MAX_FILE) {
-    return json({ error: `This video is ${mb(bytes)}. The limit is 200 MB, so please export it smaller.` }, 413);
+
+  const baseUrl = publicBase(R2_PUBLIC_URL);
+  let key = '';
+  let contentType = '';
+
+  if (posterFor) {
+    if (bytes > MAX_POSTER) {
+      return json({ error: `This poster is ${mb(bytes)}. Keep auto posters under 8 MB.` }, 413);
+    }
+    if (type && type !== 'image/webp' && type !== 'image/jpeg') {
+      return json({ error: 'Poster must be webp or jpeg.' }, 400);
+    }
+    const posterKey = mediaPosterKey(String(posterFor));
+    if (!posterKey) {
+      return json({ error: 'Poster must belong to a humansize-media video URL.' }, 400);
+    }
+    key = posterKey;
+    contentType = type || 'image/webp';
+  } else {
+    if (bytes > MAX_FILE) {
+      return json({ error: `This video is ${mb(bytes)}. The limit is 200 MB, so please export it smaller.` }, 413);
+    }
+    const ext = VIDEO_TYPES[type] ?? (String(name).toLowerCase().match(/\.(mp4|webm|mov)$/)?.[1] ?? '');
+    if (!ext) return json({ error: 'Use an mp4, webm or mov file.' }, 400);
+    const base =
+      String(name)
+        .replace(/\.[^.]+$/, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 60) || 'video';
+    const dir = String(folder).toLowerCase().replace(/[^a-z0-9-]+/g, '') || 'misc';
+    key = `projects/${dir}/${base}-${Date.now().toString(36)}.${ext}`;
+    contentType = type || (ext === 'mov' ? 'video/quicktime' : `video/${ext}`);
   }
-  const ext = TYPES[type] ?? (String(name).toLowerCase().match(/\.(mp4|webm|mov)$/)?.[1] ?? '');
-  if (!ext) return json({ error: 'Use an mp4, webm or mov file.' }, 400);
-  const base =
-    String(name)
-      .replace(/\.[^.]+$/, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 60) || 'video';
-  const dir = String(folder).toLowerCase().replace(/[^a-z0-9-]+/g, '') || 'misc';
-  const key = `projects/${dir}/${base}-${Date.now().toString(36)}.${ext}`;
-  const contentType = type || (ext === 'mov' ? 'video/quicktime' : `video/${ext}`);
 
   const jurisdiction = String(env.R2_JURISDICTION ?? 'eu').trim().toLowerCase() || 'eu';
   const jurisdictionHost = jurisdiction === 'default' ? '' : `.${jurisdiction}`;
@@ -90,8 +117,14 @@ export const POST: APIRoute = async ({ request }) => {
 
   const uploadUrl = await getSignedUrl(
     s3,
-    new PutObjectCommand({ Bucket: R2_BUCKET, Key: key, ContentType: contentType, ContentLength: bytes, CacheControl: 'public, max-age=31536000, immutable' }),
+    new PutObjectCommand({
+      Bucket: R2_BUCKET,
+      Key: key,
+      ContentType: contentType,
+      ContentLength: bytes,
+      CacheControl: 'public, max-age=31536000, immutable',
+    }),
     { expiresIn: 3600 },
   );
-  return json({ uploadUrl, contentType, publicUrl: `${publicBase(R2_PUBLIC_URL)}/${key}` });
+  return json({ uploadUrl, contentType, publicUrl: `${baseUrl}/${key}`, key });
 };

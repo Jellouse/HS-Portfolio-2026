@@ -3,6 +3,7 @@ import BlurImage from './BlurImage.astro';
 import VideoFrame from './VideoFrame.astro';
 import { resolveImageSource } from '../lib/images';
 import { projectTitleParts, type ProjectEntry } from '../lib/content';
+import { isPosterUrl, resolveVideoPoster } from '../lib/video-poster.mjs';
 
 interface Props {
   project: ProjectEntry;
@@ -33,7 +34,7 @@ const media = ((): Media | null => {
       return {
         kind: 'video',
         src: block.value.src,
-        poster: block.value.poster || undefined,
+        poster: resolveVideoPoster(block.value.poster, block.value.src) || undefined,
         alt: block.value.alt || '',
         frame: block.value.frame,
         flush: block.value.flush,
@@ -50,6 +51,13 @@ const sizes = {
   wide: '(min-width: 1440px) 893px, (min-width: 760px) 70vw, 100vw',
   default: '(min-width: 1440px) 666px, (min-width: 760px) 55vw, 100vw',
 }[media.frame];
+
+const videoPoster =
+  media.kind === 'video' && media.poster
+    ? isPosterUrl(media.poster)
+      ? media.poster
+      : resolveImageSource(media.poster)
+    : undefined;
 ---
 
 <article class:list={['card', 'fade-in', { 'is-plain': rounded === false }]} data-frame={media.frame}>
@@ -57,7 +65,7 @@ const sizes = {
     {media.kind === 'video' ? (
       <VideoFrame
         src={media.src}
-        poster={media.poster ? resolveImageSource(media.poster) : undefined}
+        poster={videoPoster}
         label={media.alt}
         plain={rounded === false}
         flush={media.flush}

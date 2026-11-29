@@ -5,8 +5,9 @@ import { getProjects, renderInline } from './content';
 import { galleryCategoryValues } from './gallery-categories';
 import { isProcessVideo, processVideoPoster, processVideoSrc } from './project-blocks.mjs';
 import { imageHasAlpha } from './image-alpha';
-import { resolveImage } from './images';
+import { resolveImage, tryResolveImage } from './images';
 import { getProducts, type ProductEntry } from './shop';
+import { isPosterUrl, posterDimensions, resolveVideoPoster } from './video-poster.mjs';
 
 export type ArrowDir = 'left' | 'right' | 'up' | 'down';
 
@@ -97,7 +98,12 @@ function projectPieces(data: CollectionEntry<'projects'>['data']): Piece[] {
     const value = block.value;
     if (block.discriminant === 'image') add(value.gallery, { src: value.src, alt: value.alt });
     else if (block.discriminant === 'video' && value.src) {
-      add(value.gallery, { src: value.src, alt: value.alt || '', video: value.src, poster: value.poster || '' });
+      add(value.gallery, {
+        src: value.src,
+        alt: value.alt || '',
+        video: value.src,
+        poster: resolveVideoPoster(value.poster, value.src),
+      });
     } else if (block.discriminant === 'pair') {
       add(value.leftGallery, { src: value.left, alt: value.leftAlt });
       add(value.rightGallery, { src: value.right, alt: value.rightAlt });
@@ -118,7 +124,28 @@ function projectPieces(data: CollectionEntry<'projects'>['data']): Piece[] {
 
 async function imageSlide(piece: Piece, title: string, caption: string, slug: string, href: string, action: string): Promise<ArrowSlide> {
   if (piece.video) {
-    const poster = piece.poster ? resolveImage(piece.poster) : null;
+    const posterPath = piece.poster || resolveVideoPoster('', piece.video);
+    if (posterPath && isPosterUrl(posterPath)) {
+      const dims = posterDimensions(posterPath);
+      return {
+        src: piece.video,
+        mobile: '',
+        poster: posterPath,
+        blur: '',
+        alt: piece.alt,
+        title,
+        caption,
+        product: '',
+        alpha: false,
+        kind: 'video',
+        width: dims?.width || 16,
+        height: dims?.height || 10,
+        slug,
+        href,
+        action,
+      };
+    }
+    const poster = posterPath ? tryResolveImage(posterPath) : null;
     const still = poster ? await galleryStill(poster, false) : { src: '', blur: '' };
     return {
       src: piece.video,

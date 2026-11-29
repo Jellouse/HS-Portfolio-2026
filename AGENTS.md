@@ -43,21 +43,24 @@ Videos are not committed to the project's `process/` folder (that folder is phot
 
 1. Sign in to the CMS (`/keystatic`) so the upload is allowed.
 2. Open the project, or go to `/keystatic-upload`.
-3. Upload an mp4, webm, or mov (H.264 MP4 plays everywhere). The limit is 200 MB. A `.mov` is often HEVC and may only play in Safari; export as H.264 MP4 ("Most Compatible") if you can.
+3. Upload an mp4, webm, or mov (H.264 MP4 plays everywhere). The limit is 200 MB. A `.mov` is often HEVC and may only play in Safari; export as H.264 MP4 ("Most Compatible") if you can. The upload also writes a first-frame `.poster.webp` next to the file on R2.
 4. In the project's Process block, add an item. Use Upload video on that item, or paste the URL into Video.
-5. Add a Poster still, or an Image, so the frame keeps its shape before the video loads. Alt text is optional. Flush and Outline work like they do on photos.
+5. Poster and Image are optional. The site shows the video's first frame while the file loads. Set Poster or Image only to override that frame. Alt text is optional. Flush and Outline work like they do on photos.
 6. To include it in a homepage gallery, set Gallery on that item (Web, 3D, Product, or Space).
 7. If "Use process folder" is on, folder photos show first, then any videos from the Process list. To mix a video between photos, turn the folder off and list every item in the Process block, in order.
 
-In YAML, a process item can look like this (the `src` image is the poster if `poster` is omitted):
+Video blocks work the same way: leave Poster empty and the site uses the automatic first frame. Existing Keystatic posters stay as overrides.
+
+Automatic posters for videos already on the site live under `public/video-posters/` (mirrored path, `.poster.webp`). Rebuild them with `node scripts/generate-video-posters.mjs` when you add a media URL by hand without using Upload video. New CMS uploads write the sibling on R2 instead.
+
+In YAML, a process item can look like this (Image/Poster optional; without them the first frame is used):
 
 ```yaml
-- src: /src/content/projects/<slug>/blocks/12/value/images/0/src.jpg
-  video: https://humansize-media.schnettker-johann.workers.dev/projects/<slug>/your-clip.mp4
-  alt: Workbench shot of the part
-  gallery: none
-  flush: false
-  outline: false
+- video: https://humansize-media.schnettker-johann.workers.dev/projects/<slug>/your-clip.mp4
+ alt: Workbench shot of the part
+ gallery: none
+ flush: false
+ outline: false
 ```
 
 ## Type tokens
