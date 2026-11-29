@@ -126,6 +126,15 @@ const run = async (engine, type, size, label) => {
     `${tag}: options read ${step1.labels.join('|')}`,
   );
   must(step1.active.includes('contact-option'), `${tag}: focus did not land on an option`);
+  const openLook = await page.evaluate(() => {
+    const opts = [...document.querySelectorAll('.contact-option')];
+    return {
+      bgs: [...new Set(opts.map((o) => getComputedStyle(o).backgroundColor))],
+      chosen: opts.filter((o) => o.hasAttribute('data-chosen')).length,
+    };
+  });
+  must(openLook.bgs.length === 1, `${tag}: a keyboard open tints an option (${openLook.bgs.join(' | ')})`);
+  must(openLook.chosen === 0, `${tag}: a keyboard open already chose an option`);
   must(step1.back, `${tag}: step 1 is missing its back control`);
   if (type === 'mobile') {
     must(!step1.nextShown, `${tag}: step 1 still shows Next on mobile`);

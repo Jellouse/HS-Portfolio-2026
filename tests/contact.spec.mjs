@@ -175,6 +175,29 @@ check(plain.bgs.length === 1, `a mouse open shows every option in the default st
 check(plain.focusVisible === 0, `a mouse open shows no focus ring (${plain.focusVisible})`);
 await clean.close();
 
+const keys = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await keys.goto('http://127.0.0.1:4355/', { waitUntil: 'load' });
+await keys.waitForFunction(() => {
+  const nav = document.querySelector('[data-arrow-nav]');
+  return nav && nav.classList.contains('is-controls') && !nav.classList.contains('is-intro');
+}, null, { timeout: 25000 });
+await keys.waitForTimeout(500);
+await keys.focus('[data-arrow-nav] [data-dir="down"]');
+await keys.keyboard.press('Enter');
+await keys.waitForSelector('[data-contact]');
+await keys.waitForTimeout(700);
+const keyed = await keys.evaluate(() => {
+  const opts = [...document.querySelectorAll('.contact-option')];
+  return {
+    bgs: [...new Set(opts.map((o) => getComputedStyle(o).backgroundColor))],
+    chosen: opts.filter((o) => o.hasAttribute('data-chosen')).length,
+    focusVisible: opts.filter((o) => o.matches(':focus-visible')).length,
+  };
+});
+check(keyed.bgs.length === 1, `a keyboard open shows every option in the default state (${keyed.bgs.join(' | ')})`);
+check(keyed.chosen === 0, 'a keyboard open does not choose an option');
+await keys.close();
+
 // The ask box has to be as wide as its own pills, or the step transition
 // snapshot clips their ends.
 const fit = await page.evaluate(() => {

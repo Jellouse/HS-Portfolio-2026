@@ -2674,11 +2674,11 @@ html.is-contact-open body {
   }
 }
 
-/* Being chosen and being focused are different. The ring shows where the arrow
-   keys are; the red fill shows what has been picked. */
+/* Opening with the keyboard focuses the first option so Tab and arrows have a
+   place to start. That must not tint it. Left and Right choose one, and the
+   red fill is what shows the choice. */
 .contact-hub .contact-option:focus-visible {
   outline: none;
-  background: color-mix(in srgb, var(--arrow-fill) 74%, var(--ink));
 }
 
 .contact-option[data-chosen] {
