@@ -12,6 +12,10 @@ overview:
   show: true
   title: Type-120
 viewer:
+  face:
+    x: 496
+    y: 407
+  smaller: false
   desktop:
     src: /src/content/products/120/viewer/desktop/src.webp
     alt: Type-120 aluminium vase with fritillaria

@@ -192,6 +192,13 @@ const products = defineCollection({
 
     viewer: z
       .object({
+        face: z
+          .object({
+            x: z.number().default(500),
+            y: z.number().default(500),
+          })
+          .default({ x: 500, y: 500 }),
+        smaller: z.boolean().default(false),
         desktop: viewerPhoto.optional(),
         mobile: viewerPhoto.optional(),
       })

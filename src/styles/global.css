@@ -3806,15 +3806,17 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   z-index: 6;
 }
 
+/* Same fill as the other buttons, a step more opaque, so the label stays
+   readable when the picture behind the blur is dark. */
 .arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):not(.is-pressed) {
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  background: color-mix(in srgb, var(--button-fill) 80%, transparent);
   color: var(--ink-fixed);
   backdrop-filter: blur(20px);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):hover:not(.is-pressed) {
-    background: color-mix(in srgb, var(--bg) 76%, transparent);
+    background: color-mix(in srgb, var(--button-fill) 86%, var(--ink-fixed));
     color: var(--ink-fixed);
   }
 }
@@ -4129,21 +4131,6 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 .arrow-nav.is-cover .arrow-caption {
   opacity: 0;
   pointer-events: none;
-}
-
-/* The shop sits on white, so its controls keep the grey fill they have on the
-   landing. A 60% white pill would disappear. The blur still frosts them over
-   the vase. */
-.arrow-nav.is-cover[data-screen='shop'] :is(.arrow-pill, .arrow-back, .arrow-project):not(.is-pressed) {
-  background: var(--arrow-fill);
-  color: var(--ink);
-  backdrop-filter: blur(20px);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .arrow-nav.is-cover[data-screen='shop'] :is(.arrow-pill, .arrow-back, .arrow-project):hover:not(.is-pressed) {
-    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
-  }
 }
 
 /* The caption box spans the phone width, so it sits over the edge arrows.

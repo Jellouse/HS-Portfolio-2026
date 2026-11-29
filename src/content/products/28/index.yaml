@@ -4,6 +4,10 @@ description: A small aluminium tube vase for a single flower.
 overview:
   show: true
 viewer:
+  face:
+    x: 498
+    y: 442
+  smaller: false
   desktop:
     src: /src/content/products/28/viewer/desktop/src.webp
     alt: Type 28 aluminium vase with a single flower

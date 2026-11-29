@@ -12,6 +12,10 @@ overview:
   show: true
   title: Type-490
 viewer:
+  face:
+    x: 500
+    y: 539
+  smaller: false
   desktop:
     src: /src/content/products/490/viewer/desktop/src.webp
     alt: Type-490 aluminium vase with parrot tulips

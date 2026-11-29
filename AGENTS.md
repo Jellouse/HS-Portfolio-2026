@@ -124,7 +124,7 @@ Defined in `src/styles/global.css`:
 - `KEYSTATIC_STORAGE=github npm run dev` local CMS in GitHub mode, for the one-time app setup
 - `npm run build` static pages plus the Keystatic server routes
 - `npm run preview` serve the build
-- `node scripts/shop-viewer-crops.mjs <dir>` rebuilds the shop gallery images from the vase masters named `660`, `28`, `120`, `490`. It composes each vase onto a white 16:10 or 390:695 frame at the share of the width and the rim height set in the recipe, so a 2x export lands on the same picture.
+- `node scripts/shop-viewer-crops.mjs <dir>` rebuilds the shop gallery images from the vase masters. It reads each product's top-face center in the YAML and places that point on the shared line: desktop also lines up the top edge of the image, a phone also lines up the bottom of the vase. `smaller` lifts the phone line for that vase. A 2x export lands on the same picture.
 - `npm test` builds, then runs every spec in `tests/run.mjs`. It must pass before any merge.
 - `npm run test:quick` runs the specs without rebuilding. Filter with `node tests/run.mjs intro shop`.
 

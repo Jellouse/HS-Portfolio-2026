@@ -320,6 +320,29 @@ export default config({
         ),
         viewer: fields.object(
           {
+            face: fields.object(
+              {
+                x: fields.integer({
+                  label: 'Across',
+                  description: 'Thousandths of the image width. 500 is the middle. The shop lines every vase up on this point.',
+                  defaultValue: 500,
+                }),
+                y: fields.integer({
+                  label: 'Down',
+                  description: 'Thousandths of the image height, from the top. The centre of the top face of the vase.',
+                  defaultValue: 500,
+                }),
+              },
+              {
+                label: 'Top face center',
+                description: 'The centre of the top face. Desktop lines this up with the top edge of the image. A phone lines it up with the bottom of the vase.',
+              },
+            ),
+            smaller: fields.checkbox({
+              label: 'Sit smaller on a phone',
+              description: 'Scales the vase down a little on a phone, by lining the frame up on a point above the real top face. The numbers above stay the real centre.',
+              defaultValue: false,
+            }),
             desktop: fields.object(
               {
                 src: { ...fields.image({ label: 'Desktop image', directory: 'src/content/products', publicPath: '/src/content/products' }) },
