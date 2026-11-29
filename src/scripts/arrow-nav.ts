@@ -441,7 +441,13 @@ export function initArrowNav(root: ParentNode = document) {
     const link = nav.querySelector<HTMLAnchorElement>('[data-nav-project]');
     const title = nav.querySelector<HTMLElement>('[data-nav-project-title]');
     const action = nav.querySelector<HTMLElement>('[data-nav-project-action]');
-    if (!link || !title || !action || link.hidden) return;
+    const finish = () => {
+      if (nav.dataset.kind === 'gallery') placeGalleryArrows();
+    };
+    if (!link || !title || !action || link.hidden) {
+      finish();
+      return;
+    }
     const item = screen()?.slides[slide];
     const full = item?.action || '';
     const short = full === 'View project' ? 'View' : full;
@@ -449,6 +455,7 @@ export function initArrowNav(root: ParentNode = document) {
     const max = projectPillMax();
     if (!full) {
       action.textContent = '';
+      finish();
       return;
     }
     const measure = (label: string) => {
@@ -468,9 +475,11 @@ export function initArrowNav(root: ParentNode = document) {
     };
     if (measure(compact) <= max && (compact === full || phone())) {
       action.textContent = compact;
+      finish();
       return;
     }
     action.textContent = short;
+    finish();
   };
 
   const clearGalleryMedia = () => {
@@ -784,18 +793,34 @@ export function initArrowNav(root: ParentNode = document) {
     const pad = phone() ? 20 : 48;
     // On a phone the arrows sit in the caption row with the product pill. Centre
     // on the pill itself: the caption box also holds the pill's top margin.
+    // When that pill is on screen, each arrow also sits in the middle of the
+    // gap between the pill and the screen edge.
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]');
     const pill = caption?.querySelector<HTMLElement>('[data-nav-project]:not([hidden]), [data-nav-buy]:not([hidden])');
     const row = pill ?? (caption && !caption.hidden ? caption : null);
     const rowMid = row ? row.getBoundingClientRect() : null;
+    const pillShown =
+      !!pill && !!caption && !caption.hidden && getComputedStyle(caption).opacity !== '0' && !!rowMid && rowMid.width > 0;
     const y = edges
       ? Math.round(
           (phone() && rowMid && rowMid.height > 0 ? rowMid.top + rowMid.height / 2 : view.top + view.height / 2) - size / 2,
         )
       : Math.round(box.top + box.height / 2 - size / 2);
+    const inGap = (start: number, end: number, fallback: number) => {
+      const room = end - start;
+      return room < size ? fallback : Math.round(start + (room - size) / 2);
+    };
+    let leftX = edges ? view.left + pad : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
+    let rightX = edges
+      ? Math.round(view.right - pad - size)
+      : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
+    if (phone() && edges && pillShown && rowMid) {
+      leftX = inGap(view.left, rowMid.left, leftX);
+      rightX = inGap(rowMid.right, view.right, rightX);
+    }
     const spots: [HTMLElement, number][] = [
-      [left, edges ? view.left + pad : Math.round(view.left + (box.left - view.left) / 2 - size / 2)],
-      [right, edges ? Math.round(view.right - pad - size) : Math.round(box.right + (view.right - box.right) / 2 - size / 2)],
+      [left, leftX],
+      [right, rightX],
     ];
     for (const [el, x] of spots) {
       el.style.position = 'fixed';

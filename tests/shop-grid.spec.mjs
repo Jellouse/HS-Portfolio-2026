@@ -41,6 +41,7 @@ const read = (page) => page.evaluate(() => {
     src: img?.currentSrc || '',
     natural: [img?.naturalWidth || 0, img?.naturalHeight || 0],
     pill: (pill?.textContent || '').replace(/\s+/g, ' ').trim(),
+    pillBox: pill ? box(pill) : [0, 0, 0, 0],
     href: pill?.getAttribute('href') || '',
     dots: document.querySelectorAll('.arrow-dot').length,
     on: [...document.querySelectorAll('.arrow-dot')].indexOf(document.querySelector('.arrow-dot.is-on')),
@@ -69,8 +70,11 @@ for (const [name, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
   check(mobile ? first.pill.endsWith('+') : first.pill.endsWith('Learn more'), `${name}: pill action "${first.pill}"`);
 
   const pad = mobile ? 20 : 48;
-  check(first.prev[0] === pad, `${name}: previous sits ${pad}px from the left (${first.prev[0]})`);
-  check(first.next[0] + first.next[2] === vp.width - pad, `${name}: next sits ${pad}px from the right (${vp.width - first.next[0] - first.next[2]})`);
+  const gapX = (start, end, size) => Math.round(start + (end - start - size) / 2);
+  const prevX = mobile ? gapX(0, first.pillBox[0], first.prev[2]) : pad;
+  const nextX = mobile ? gapX(first.pillBox[0] + first.pillBox[2], vp.width, first.next[2]) : vp.width - pad - first.next[2];
+  check(first.prev[0] === prevX, `${name}: previous sits in its side gap (${first.prev[0]}, expected ${prevX})`);
+  check(first.next[0] === nextX, `${name}: next sits in its side gap (${first.next[0]}, expected ${nextX})`);
   check(first.back[1] === pad, `${name}: back sits ${pad}px from the top (${first.back[1]})`);
 
   // the mobile file is a different crop, not the desktop file scaled
