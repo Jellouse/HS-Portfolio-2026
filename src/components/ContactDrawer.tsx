@@ -437,7 +437,11 @@ export default function ContactDrawer(_props: { email: string }) {
     const active = document.activeElement as HTMLElement | null;
     const at = active ? list.indexOf(active) : -1;
     const shift = key === 'ArrowLeft' ? -1 : 1;
-    const next = at < 0 ? 0 : (at + shift + list.length) % list.length;
+    // Opening focuses the first option so the dialog has somewhere to land.
+    // That focus is not a choice. The first Right confirms the option already
+    // focused. The next Right walks on from there.
+    const confirming = key === 'ArrowRight' && at >= 0 && !serviceRef.current && !active?.hasAttribute('data-chosen');
+    const next = confirming ? at : at < 0 ? 0 : (at + shift + list.length) % list.length;
     const el = list[next];
     el.focus();
     const value = el.dataset.service ?? '';

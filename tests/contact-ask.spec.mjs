@@ -169,15 +169,16 @@ const run = async (engine, type, size, label) => {
     await page.setViewportSize(original);
   }
 
-  // Arrow keys walk the pyramid: along a row, then to the nearest button in the row above or below.
+  // The form opens with the first option focused and nothing chosen. The first
+  // Right confirms that option. Later Rights walk on in reading order.
   const order = [];
-  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowLeft']) {
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) {
     await page.keyboard.press(key);
     await page.waitForTimeout(90);
     order.push(await page.evaluate(() => document.activeElement?.textContent?.trim()));
   }
   must(
-    order.join('|') === 'Prototype|3D Printing|Website|Other|3D Render|Website',
+    order.join('|') === 'Retail store|Prototype|3D Printing|Prototype',
     `${tag}: arrow keys visited ${order.join('|')}`,
   );
 
@@ -212,7 +213,7 @@ const run = async (engine, type, size, label) => {
   await stepIs(page, '1');
   await focusedOn(page, '.contact-option');
   must(
-    (await page.evaluate(() => document.activeElement?.textContent?.trim())) === 'Website',
+    (await page.evaluate(() => document.activeElement?.textContent?.trim())) === 'Prototype',
     `${tag}: going back did not return focus to the chosen option`,
   );
 

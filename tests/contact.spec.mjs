@@ -196,6 +196,17 @@ const keyed = await keys.evaluate(() => {
 });
 check(keyed.bgs.length === 1, `a keyboard open shows every option in the default state (${keyed.bgs.join(' | ')})`);
 check(keyed.chosen === 0, 'a keyboard open does not choose an option');
+await keys.keyboard.press('ArrowRight');
+await keys.waitForTimeout(80);
+const firstRight = await keys.evaluate(() => ({
+  chosen: document.querySelector('.contact-option[data-chosen]')?.textContent?.trim() ?? '',
+  active: document.activeElement?.textContent?.trim() ?? '',
+  first: document.querySelector('.contact-option')?.textContent?.trim() ?? '',
+}));
+check(
+  firstRight.chosen === firstRight.first && firstRight.active === firstRight.first,
+  `one Right from a fresh form picks the first option (${firstRight.chosen})`,
+);
 await keys.close();
 
 // The ask box has to be as wide as its own pills, or the step transition
