@@ -54,6 +54,23 @@ must(
 );
 must(css.includes('active-view-transition-type(chrome-shrink)'), 'chrome-shrink face morph type is missing');
 must(css.includes('active-view-transition-type(chrome-grow)'), 'chrome-grow face morph type is missing');
+must(
+  /@keyframes work-mask-out \{\s*from \{\s*clip-path: inset\(0 0 0 0\);\s*\}\s*to \{\s*clip-path: inset\(0 0 100% 0\);/.test(css),
+  'work-mask-out does not interpolate inset clip from open to closed',
+);
+must(css.includes('active-view-transition-type(work-out)'), 'work-out type is missing');
+must(
+  /@keyframes work-mask-in \{\s*from \{\s*clip-path: inset\(0 0 100% 0\);\s*\}\s*to \{\s*clip-path: inset\(0 0 0 0\);/.test(css),
+  'work-mask-in does not open the clip from the top with the same easing as the plate',
+);
+must(
+  /work-mask-in var\(--dur-nav\) var\(--ease-nav\) both/.test(css),
+  'back to overview does not use --ease-nav on the reverse mask',
+);
+must(
+  /::view-transition-old\(work-frame\) \{\s*z-index: 1;/.test(css),
+  'old work-frame plate is not on top of the new picture',
+);
 
 if (failures.length) {
   console.error(failures.join('\n'));

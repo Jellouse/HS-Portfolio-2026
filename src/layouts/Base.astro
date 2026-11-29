@@ -84,10 +84,14 @@ const site = await getSite();
           vt.types.add('hs-grow');
         }
         var from = typeof navigation !== 'undefined' && navigation.activation && navigation.activation.from && navigation.activation.from.url;
-        var fromWork = from && /\/work\/[^/]+\/?$/.test(from.pathname);
+        var fromPath = '';
+        try { fromPath = from ? new URL(from, location.href).pathname : ''; } catch (err) {}
+        var fromWork = /\/work\/[^/]+\/?$/.test(fromPath);
         if (document.querySelector('[data-project-back]') || (fromWork && document.querySelector('[data-arrow-nav]'))) {
           vt.types.add('work');
         }
+        if (document.querySelector('.project [data-project-back]')) vt.types.add('work-in');
+        else if (fromWork && document.querySelector('[data-arrow-nav]')) vt.types.add('work-out');
         var prev = null;
         try {
           prev = sessionStorage.getItem('hs-chrome-face');
@@ -107,8 +111,12 @@ const site = await getSite();
         }
         if (!vt || !vt.types) return;
         var dest = e.activation && e.activation.entry && e.activation.entry.url;
-        var toWork = dest && /\/work\/[^/]+\/?$/.test(dest.pathname);
+        var destPath = '';
+        try { destPath = dest ? new URL(dest, location.href).pathname : ''; } catch (err) {}
+        var toWork = /\/work\/[^/]+\/?$/.test(destPath);
         if (toWork || document.querySelector('[data-project-back]')) vt.types.add('work');
+        if (toWork) vt.types.add('work-in');
+        else if (document.querySelector('.project [data-project-back]')) vt.types.add('work-out');
         var face = chromeFace();
         try {
           if (face) sessionStorage.setItem('hs-chrome-face', String(Math.round(face.getBoundingClientRect().height)));

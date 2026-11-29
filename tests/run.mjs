@@ -9,6 +9,7 @@ const SPECS = [
   ['type-scale', 'tests/type-scale.spec.mjs'],
   ['design', 'tests/design-check.spec.mjs'],
   ['intro-nav', 'tests/intro-nav.spec.mjs'],
+  ['arrow-intro-keys', 'tests/arrow-nav-intro-keys.spec.mjs'],
   ['viewport-height', 'tests/viewport-height.spec.mjs'],
   ['edge-bg', 'tests/edge-bg.spec.mjs'],
   ['contact', 'tests/contact.spec.mjs'],

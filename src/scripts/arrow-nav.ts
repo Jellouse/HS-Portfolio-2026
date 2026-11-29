@@ -1413,7 +1413,7 @@ let galleryMaskOpen: boolean | null = null;
   };
 
   const travel = (id: string, push: boolean) => {
-    if (introOn || id === screenId || (id !== 'landing' && !nodes.has(id))) return;
+    if (id === screenId || (id !== 'landing' && !nodes.has(id))) return;
     if (introPlaying) endIntro();
     const wasGallery = nav.dataset.kind === 'gallery';
     const closeBox = wasGallery ? { width: galleryEl().offsetWidth, height: galleryEl().offsetHeight } : null;
@@ -1990,6 +1990,7 @@ let galleryMaskOpen: boolean | null = null;
       return;
     }
     event.preventDefault();
+    if (introPlaying) endIntro();
     if (event.repeat || introOn || pressFrom) return;
     const projectLink = nav.querySelector<HTMLElement>('[data-nav-project]');
     const button =
