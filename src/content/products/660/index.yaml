@@ -11,9 +11,9 @@ overview:
   title: Type-660
 viewer:
   face:
-    x: 501
-    y: 450
-  smaller: true
+    x: 500
+    y: 539
+  smaller: false
   desktop:
     src: /src/content/products/660/viewer/desktop/src.webp
     alt: Type-660 aluminium vase with red flowers

@@ -1287,7 +1287,16 @@ let galleryMaskOpen: boolean | null = null;
     const gallery = galleryEl().getBoundingClientRect();
     const hudW = hud.offsetWidth || 120;
     const localX = Math.min(gallery.width - hudW / 2, Math.max(hudW / 2, clientX - gallery.left));
-    hud.style.left = `${Math.round(localX)}px`;
+    hud.style.left = `${Math.round(gallery.left + localX)}px`;
+    if (nav.classList.contains('is-full') || nav.classList.contains('is-cover')) {
+      hud.style.top = '';
+      hud.style.bottom = '';
+    } else {
+      const gap = parseFloat(getComputedStyle(hud).getPropertyValue('--space-xs')) || 15;
+      const hudH = hud.offsetHeight || 0;
+      hud.style.bottom = 'auto';
+      hud.style.top = `${Math.round(gallery.bottom - gap - hudH)}px`;
+    }
     const slot =
       track.firstElementChild instanceof HTMLElement
         ? track.firstElementChild.offsetWidth
@@ -1308,6 +1317,8 @@ let galleryMaskOpen: boolean | null = null;
     if (!hud) return;
     hud.hidden = true;
     hud.style.left = '';
+    hud.style.top = '';
+    hud.style.bottom = '';
     const track = hud.querySelector<HTMLElement>('[data-nav-scrub-track]');
     if (track) track.style.transform = '';
     markHoverDot(-1);

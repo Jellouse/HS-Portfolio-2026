@@ -4031,10 +4031,10 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 
 .arrow-scrub {
   --scrub-slot: 40px;
-  position: absolute;
+  position: fixed;
   left: 50%;
   bottom: var(--space-xs);
-  z-index: 1;
+  z-index: 8;
   padding: var(--space-2xs) 0;
   border-radius: var(--radius);
   background: var(--ink-40);
@@ -4092,11 +4092,30 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   bottom: 48px;
 }
 
+/* Shop sits on white. The product pill owns the band above the dots, so the
+   dots centre in the gap under it, in the same gray as the buttons. */
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dots,
+.arrow-nav.is-full[data-screen='shop'] .arrow-dots {
+  bottom: calc((48px + var(--space-md) - 4px) / 2);
+}
+
 .arrow-nav.is-cover .arrow-dot,
 .arrow-nav.is-full .arrow-dot,
 .arrow-nav.is-cover .arrow-dot.is-on,
 .arrow-nav.is-full .arrow-dot.is-on {
   background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dot,
+.arrow-nav.is-full[data-screen='shop'] .arrow-dot,
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dot.is-on,
+.arrow-nav.is-full[data-screen='shop'] .arrow-dot.is-on {
+  background: var(--button-fill);
+}
+
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dot.is-hover:not(.is-on),
+.arrow-nav.is-full[data-screen='shop'] .arrow-dot.is-hover:not(.is-on) {
+  background: var(--ink);
 }
 
 .arrow-nav.is-cover .arrow-dot.is-on::before,
@@ -4362,6 +4381,11 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 
   .arrow-nav.is-cover .arrow-dots {
     bottom: var(--margin);
+  }
+
+  .arrow-nav.is-cover[data-screen='shop'] .arrow-dots,
+  .arrow-nav.is-full[data-screen='shop'] .arrow-dots {
+    bottom: calc((var(--margin) + var(--space-md) - 4px) / 2);
   }
 
   .arrow-nav.is-cover .arrow-scrub,
