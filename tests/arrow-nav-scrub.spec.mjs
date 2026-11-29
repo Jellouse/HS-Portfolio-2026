@@ -57,12 +57,23 @@ if (start.scrubbing || !start.hudHidden) failures.push('scrub HUD was visible be
 
 const dots = await page.evaluate(() => {
   const el = document.querySelector('[data-nav-dots]');
+  const gallery = document.querySelector('[data-nav-gallery]');
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  return { x: r.left, y: r.top + r.height / 2, w: r.width, h: r.height };
+  const kids = [...el.children];
+  const first = kids[0]?.getBoundingClientRect();
+  const last = kids.at(-1)?.getBoundingClientRect();
+  const span = first && last ? last.right - first.left : 0;
+  const galleryW = gallery?.getBoundingClientRect().width ?? 0;
+  return { x: r.left, y: r.top + r.height / 2, w: r.width, h: r.height, span, galleryW };
 });
 if (!dots || dots.w < 8) failures.push('gallery dots were not measurable');
-else {
+else if (dots.span > 0 && dots.w > dots.span + 2) {
+  failures.push(`scrub track ${Math.round(dots.w)}px is wider than the indicator ${Math.round(dots.span)}px`);
+} else if (dots.galleryW > 0 && dots.w > dots.galleryW * 0.75) {
+  failures.push(`scrub track ${Math.round(dots.w)}px still spans the gallery (${Math.round(dots.galleryW)}px)`);
+}
+if (dots && dots.w >= 8 && !failures.length) {
   const midY = dots.y;
   const fromX = dots.x + 4;
   const toX = dots.x + dots.w - 4;

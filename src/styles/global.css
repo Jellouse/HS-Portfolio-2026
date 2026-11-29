@@ -4339,6 +4339,10 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   }
 
   .arrow-dots {
+    left: 50%;
+    right: auto;
+    width: max-content;
+    transform: translateX(-50%);
     pointer-events: auto;
     touch-action: none;
     user-select: none;
