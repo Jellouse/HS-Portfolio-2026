@@ -1,0 +1,60 @@
+title: ILGM 3D Renders
+year: 2025
+published: true
+summary: >-
+  Doing my part on the rebrand of ILGM, an american company selling cannabis
+  seeds. In the final stages of the project, i did various 3D renders to
+  showcase the new identity and seed packaging.
+rounded: true
+info:
+  - label: With
+    value: Analogue Agency
+    href: https://analogueagency.com/
+  - label: Role
+    value: 3D Renders
+  - label: Creative Director
+    value: Julian Mollema
+processFromFolder: false
+blocks:
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/0/value/src.jpg
+      gallery: renders
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/1/value/src.jpg
+      gallery: renders
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/2/value/src.jpg
+      gallery: renders
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/3/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/4/value/src.jpg
+      gallery: renders
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/ilgm-3-d-renders/blocks/5/value/src.jpg
+      gallery: renders
+      frame: default
+      flush: false
+      outline: false
