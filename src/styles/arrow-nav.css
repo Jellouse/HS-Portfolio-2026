@@ -1,0 +1,1093 @@
+body:has(.arrow-nav:not(.contact-hub)) {
+  height: var(--app-vh);
+  overflow: hidden;
+}
+
+.arrow-nav {
+  --arrow-face: var(--arrow-pill-h);
+  --arrow-control: 70px;
+  --arrow-gap: var(--space-lg);
+  --arrow-pill-h: var(--arrow-control);
+  --arrow-fill: rgb(0 0 0 / 6%);
+  position: relative;
+  height: var(--app-vh);
+  overflow: hidden;
+  color: var(--ink);
+  text-align: center;
+}
+
+/* Landing chrome, measured from the Jitter intro export at 1440x900. */
+@media (min-width: 760px) {
+  .arrow-nav[data-screen='landing'] {
+    --arrow-gap: 38px;
+  }
+}
+
+
+html[data-app-inset] .arrow-nav:not(.contact-hub) {
+  position: fixed;
+  top: var(--app-vt);
+  left: var(--app-vl);
+  width: var(--app-vw);
+  height: var(--app-vh);
+}
+
+html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
+  --image-stroke: var(--image-stroke-night);
+}
+
+.arrow-copy {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 24em;
+  max-width: calc(100% - var(--space-xl));
+  margin: 0;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.arrow-line {
+  display: block;
+  text-align: center;
+}
+
+.arrow-title,
+.arrow-body,
+.arrow-caption {
+  margin: 0;
+  font-size: var(--text);
+  line-height: var(--lh);
+  font-weight: 400;
+}
+
+.arrow-body {
+  margin-top: 2px;
+}
+
+.arrow-body + .arrow-body {
+  margin-top: var(--lh);
+}
+
+.arrow-hint {
+  margin: 0;
+  font-size: var(--text-hint);
+  line-height: var(--lh-hint);
+  font-weight: 400;
+}
+
+.arrow-nav [hidden] {
+  display: none;
+}
+
+.arrow-body,
+.arrow-caption {
+  color: var(--muted);
+}
+
+.arrow-nav :is(a, button):hover {
+  opacity: 1;
+}
+
+.arrow-stage,
+.arrow-slot {
+  position: absolute;
+  inset: 0;
+}
+
+.arrow-face,
+.arrow-gallery {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.arrow-face {
+  z-index: 4;
+  pointer-events: none;
+}
+
+.arrow-gallery {
+  z-index: 5;
+}
+
+.arrow-face-scale {
+  position: relative;
+  width: var(--arrow-face);
+  height: var(--arrow-face);
+  overflow: hidden;
+  border-radius: 50%;
+  transform-origin: center center;
+  isolation: isolate;
+}
+
+.arrow-nav:not(.is-intro) .arrow-face-scale,
+.arrow-nav:not(.is-intro) .arrow-face-blob {
+  transition:
+    transform var(--dur-nav) var(--ease-nav),
+    width var(--dur-nav) var(--ease-nav),
+    height var(--dur-nav) var(--ease-nav);
+}
+
+.arrow-face-plate {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--page-bg);
+}
+
+.arrow-face-blob {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--red);
+  overflow: hidden;
+}
+
+.arrow-face-blob:not(.is-face-settled) [data-face-glance-layer] {
+  display: none;
+}
+
+.arrow-face-blob.is-face-settled [data-face-source] {
+  display: none;
+}
+
+.arrow-face-blob [data-face-mouth],
+.arrow-face-blob [data-face-features] {
+  fill: var(--page-bg);
+}
+
+.arrow-face-blob [data-face-eye] {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.arrow-face-blob [data-face-move] {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.arrow-face-blob [data-face-features] {
+  transform: translate(0, 0);
+  transition: transform var(--dur-ui) var(--ease-glance);
+}
+
+.arrow-face-blob[data-glance='left'] [data-face-features] {
+  transform: translate(calc(var(--face-glance) * -1), 0);
+}
+
+.arrow-face-blob[data-glance='right'] [data-face-features] {
+  transform: translate(var(--face-glance), 0);
+}
+
+.arrow-face-blob[data-glance='up'] [data-face-features] {
+  transform: translate(0, calc(var(--face-glance) * -1));
+}
+
+.arrow-face-blob[data-glance='down'] [data-face-features] {
+  transform: translate(0, var(--face-glance));
+}
+
+.arrow-face-blob.is-glance-reduce [data-face-features] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow-face-blob [data-face-features] {
+    transition: none;
+  }
+}
+
+.arrow-nav.is-intro .arrow-face-scale,
+.arrow-nav.is-intro .arrow-face-blob {
+  overflow: visible;
+  border-radius: 0;
+}
+
+.intro-debug {
+  position: fixed;
+  bottom: var(--pad);
+  left: var(--pad);
+  right: var(--pad);
+  z-index: 100;
+  margin: 0;
+  padding: var(--space-2xs);
+  max-height: 40svh;
+  overflow: hidden;
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--ink);
+  background: var(--page-bg);
+  border: 1px solid var(--ink);
+  pointer-events: none;
+}
+
+.arrow-pill,
+.arrow-back,
+.arrow-flight {
+  --press: 1;
+  z-index: 1;
+  background: var(--arrow-fill);
+  color: var(--ink);
+  border-radius: var(--arrow-pill-radius);
+  transform-origin: center;
+  /* Flight ghosts only use the individual scale. Positioned pills bake press
+     into `transform` with their centering translate — a separate `scale` plus
+     translateX/Y(-50%) shifts the visual origin off-center. */
+  scale: var(--press);
+  transition:
+    background-color var(--dur-media) var(--ease-nav),
+    color var(--dur-media) var(--ease-nav),
+    transform 0ms linear,
+    scale 0ms linear;
+}
+
+.arrow-nav :is(.arrow-pill, .arrow-back, .arrow-project):hover:not(.is-pressed) {
+  color: var(--ink);
+}
+
+.arrow-pill {
+  position: absolute;
+  top: 50%;
+  height: var(--arrow-pill-h);
+  margin: 0;
+  padding: 0 var(--arrow-pill-pad);
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
+  scale: none;
+  transform: translateY(-50%) scale(var(--press));
+}
+
+.contact-done-stack .contact-home {
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+  scale: var(--press);
+}
+
+.arrow-pill[data-dir='left'] {
+  right: calc(50% + var(--arrow-face) / 2 + var(--arrow-gap));
+}
+
+.arrow-pill[data-dir='right'] {
+  left: calc(50% + var(--arrow-face) / 2 + var(--arrow-gap));
+}
+
+.arrow-pill[data-dir='down'] {
+  left: 50%;
+  top: calc(50% + var(--arrow-face) / 2 + var(--arrow-gap));
+  transform: translateX(-50%) scale(var(--press));
+}
+
+.arrow-back {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + var(--arrow-face) / 2 + var(--arrow-gap));
+  width: var(--arrow-control);
+  height: var(--arrow-pill-h, var(--arrow-control));
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  scale: none;
+  transform: translateX(-50%) scale(var(--press));
+}
+
+.arrow-nav[data-kind='gallery'] .arrow-pill:not(.arrow-flight, [hidden]) {
+  width: var(--arrow-control);
+  height: var(--arrow-control);
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrow-pill:hover:not(.is-pressed),
+  .arrow-back:hover:not(.is-pressed),
+  .arrow-project:hover,
+  .service-inquire:hover:not(.is-pressed) {
+    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+  }
+}
+
+.arrow-nav :is(.arrow-pill, .arrow-back, .arrow-project, .service-inquire):focus-visible,
+.shop-buy-button:focus-visible,
+.project-back:focus-visible {
+  outline: none;
+}
+
+.arrow-nav :is(.arrow-pill, .arrow-back, .arrow-project, .service-inquire):focus-visible::after,
+.shop-buy-button:focus-visible::after,
+.project-back:focus-visible::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--red);
+  transform: translateX(-50%);
+}
+
+.arrow-pill.is-pressed,
+.arrow-back.is-pressed,
+.arrow-flight.is-pressed,
+.arrow-project.is-pressed,
+.service-inquire.is-pressed {
+  background: var(--red);
+  color: var(--bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Class only — not :active. View-transition snapshots keep :active on the
+     clicked control, which froze the shrink for the whole page morph. */
+  .arrow-pill.is-pressed,
+  .arrow-back.is-pressed,
+  .arrow-project.is-pressed,
+  .service-inquire.is-pressed,
+  .contact-option.is-pressed,
+  .shop-buy-button.is-pressed:not(:disabled),
+  .shop-button.is-pressed {
+    --press: 0.97;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out),
+      transform var(--dur-hover) var(--ease-out),
+      scale var(--dur-hover) var(--ease-out);
+  }
+}
+
+/* Outgoing VT snapshot stays full size. Only --press: positioned pills bake
+   scale into transform via var(--press); forcing `scale: 1` here would stack. */
+html:active-view-transition :is(
+    .arrow-pill,
+    .arrow-back,
+    .arrow-project,
+    .arrow-flight,
+    .shop-buy-button,
+    .shop-button,
+    .service-inquire,
+    .contact-option
+  ),
+html[data-vt-press-clear] :is(
+    .arrow-pill,
+    .arrow-back,
+    .arrow-project,
+    .arrow-flight,
+    .shop-buy-button,
+    .shop-button,
+    .service-inquire,
+    .contact-option
+  ) {
+  --press: 1;
+}
+
+.arrow-project.is-pressed .arrow-project-action {
+  color: inherit;
+}
+
+.arrow-nav.is-cover :is(.arrow-pill, .arrow-back),
+.arrow-nav.is-zoom :is(.arrow-pill, .arrow-back) {
+  z-index: 6;
+}
+
+.arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):not(.is-pressed),
+.shop-detail .shop-buy-button:not(:disabled) {
+  background: var(--arrow-fill);
+  color: var(--ink);
+  backdrop-filter: blur(20px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):hover:not(.is-pressed),
+  .shop-detail .shop-buy-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+    color: var(--ink);
+  }
+}
+
+.arrow-chevron {
+  display: none;
+  width: calc(var(--arrow-control) * 20 / 64);
+  height: calc(var(--arrow-control) * 20 / 64);
+  color: inherit;
+}
+
+.arrow-pill[data-dir='right'] .arrow-chevron {
+  transform: scaleX(-1);
+}
+
+.arrow-pill[data-mode='icon'] .arrow-chevron {
+  display: block;
+}
+
+.arrow-back svg {
+  width: calc(var(--arrow-control) * 21 / 64);
+  height: calc(var(--arrow-control) * 20 / 64);
+  display: block;
+  color: inherit;
+}
+
+.arrow-back[data-mode='text'] {
+  width: auto;
+  padding: 0 var(--arrow-pill-pad);
+  border-radius: var(--arrow-pill-radius);
+}
+
+.arrow-back[data-mode='text'] [data-nav-back],
+.arrow-back[data-mode='back'] [data-nav-label] {
+  display: none;
+}
+
+.arrow-flight {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  border-radius: var(--arrow-pill-radius);
+  pointer-events: none;
+  transition: none;
+}
+
+.arrow-gallery {
+  width: min(720px, 62vw);
+  aspect-ratio: 16 / 10;
+  border-radius: var(--gallery-radius);
+  corner-shape: superellipse(1.436);
+  overflow: visible;
+  cursor: zoom-in;
+  transition:
+    width var(--dur-media) var(--ease-nav),
+    height var(--dur-media) var(--ease-nav);
+}
+
+/* The fill and stroke live on the media. That element is the work-frame
+   snapshot, so the plate travels with the picture into the project and back. */
+.arrow-gallery-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--arrow-fill);
+}
+
+.arrow-gallery-media::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  background-image: var(--gallery-lqip, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(20px);
+  pointer-events: none;
+}
+
+.arrow-gallery-picture {
+  display: contents;
+}
+
+.arrow-gallery-media > :is(img, video),
+.arrow-gallery-picture > img {
+  position: relative;
+  z-index: 1;
+}
+
+.arrow-gallery-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 1px solid var(--image-stroke);
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+}
+
+.arrow-nav.is-cover .arrow-gallery-media::after,
+.arrow-nav.is-full .arrow-gallery-media::after {
+  content: none;
+}
+
+.arrow-nav.is-cover .arrow-gallery {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  corner-shape: unset;
+  transform: none;
+  cursor: zoom-out;
+}
+
+.arrow-nav.is-cover .arrow-gallery-media,
+.arrow-gallery.is-alpha .arrow-gallery-media {
+  background: transparent;
+}
+
+.arrow-gallery img,
+.arrow-gallery video {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  display: block;
+  corner-shape: inherit;
+}
+
+.arrow-nav.is-full .arrow-gallery {
+  corner-shape: unset;
+}
+
+.arrow-gallery :is(img, video)[hidden] {
+  display: none;
+}
+
+.arrow-gallery img.is-alpha {
+  object-fit: contain;
+}
+
+.arrow-nav.is-cover .arrow-gallery img,
+.arrow-nav.is-cover .arrow-gallery video,
+.arrow-nav.is-cover .arrow-gallery img.is-alpha {
+  object-fit: cover;
+}
+
+.arrow-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--space-xs));
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.arrow-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--arrow-fill);
+  pointer-events: none;
+}
+
+.arrow-dot.is-on {
+  width: 24px;
+  height: 3px;
+  border-radius: var(--space-2xs);
+  position: relative;
+  overflow: hidden;
+  background: var(--arrow-fill);
+}
+
+.arrow-dot.is-on::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(var(--nav-progress, 0));
+  transform-origin: left center;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 760px) {
+  .arrow-dots {
+    left: 50%;
+    right: auto;
+    width: max-content;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    padding: var(--space-sm) var(--space-2xs);
+    margin-top: calc(var(--space-sm) * -1);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .arrow-nav.is-cover .arrow-dots,
+  .arrow-nav.is-full .arrow-dots {
+    margin-top: 0;
+    margin-bottom: calc(var(--space-sm) * -1);
+  }
+}
+
+.arrow-scrub {
+  --scrub-slot: 40px;
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-xs);
+  z-index: 8;
+  padding: var(--space-2xs) 0;
+  border-radius: var(--radius);
+  background: var(--ink-40);
+  color: var(--bg);
+  letter-spacing: var(--track);
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.arrow-scrub-window {
+  width: 96px;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, var(--ink) 28%, var(--ink) 72%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 28%, var(--ink) 72%, transparent);
+}
+
+.arrow-scrub-track {
+  display: flex;
+  align-items: center;
+  will-change: transform;
+}
+
+.arrow-scrub-num {
+  flex: 0 0 var(--scrub-slot);
+  width: var(--scrub-slot);
+  font-size: var(--text-lead);
+  line-height: var(--lh-lead);
+  text-align: center;
+  color: color-mix(in srgb, var(--bg) 55%, transparent);
+  transform: scale(0.72);
+  transform-origin: center;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.arrow-scrub-num.is-on {
+  color: var(--bg);
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow-scrub-num {
+    transition: none;
+  }
+}
+
+.arrow-nav.is-cover .arrow-dots,
+.arrow-nav.is-full .arrow-dots {
+  top: auto;
+  bottom: 48px;
+}
+
+/* Shop sits on white. The product pill owns the band above the dots, so the
+   dots centre in the gap under it, in the same gray as the buttons. */
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dots,
+.arrow-nav.is-full[data-screen='shop'] .arrow-dots {
+  bottom: calc((48px + var(--space-md) - 4px) / 2);
+}
+
+.arrow-nav.is-cover .arrow-dot,
+.arrow-nav.is-full .arrow-dot,
+.arrow-nav.is-cover .arrow-dot.is-on,
+.arrow-nav.is-full .arrow-dot.is-on {
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dot,
+.arrow-nav.is-full[data-screen='shop'] .arrow-dot,
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dot.is-on,
+.arrow-nav.is-full[data-screen='shop'] .arrow-dot.is-on {
+  background: var(--button-fill);
+}
+
+.arrow-nav.is-cover[data-screen='shop'] .arrow-dot.is-hover:not(.is-on),
+.arrow-nav.is-full[data-screen='shop'] .arrow-dot.is-hover:not(.is-on) {
+  background: var(--ink);
+}
+
+.arrow-nav.is-cover .arrow-dot.is-on::before,
+.arrow-nav.is-full .arrow-dot.is-on::before {
+  background: var(--ink);
+}
+
+.arrow-nav.is-cover .arrow-dot {
+  width: 4px;
+  height: 4px;
+}
+
+.arrow-nav.is-cover .arrow-dot.is-on {
+  width: 32px;
+  height: 4px;
+}
+
+.arrow-dot.is-hover:not(.is-on) {
+  background: var(--ink);
+}
+
+.arrow-nav.is-cover .arrow-scrub,
+.arrow-nav.is-full .arrow-scrub {
+  bottom: calc(48px + var(--space-2xs));
+}
+
+.arrow-caption {
+  transition: opacity var(--dur-nav) var(--ease-nav);
+}
+
+.arrow-nav.is-full .arrow-caption,
+.arrow-nav.is-cover .arrow-caption {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The caption box spans the phone width, so it sits over the edge arrows.
+   Keep the arrows above it or the pointer lands on the caption. */
+.arrow-nav.is-cover[data-screen='shop'] .arrow-pill[data-dir='left'],
+.arrow-nav.is-cover[data-screen='shop'] .arrow-pill[data-dir='right'] {
+  z-index: 7;
+}
+
+/* The shop gallery is full from the start, so its caption stays. The pill and
+   the vase both open the detail page. */
+.arrow-nav.is-cover[data-screen='shop'] .arrow-caption {
+  top: auto;
+  bottom: 48px;
+  z-index: 6;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+
+.arrow-nav.is-cover[data-screen='shop'] .arrow-gallery,
+.arrow-nav.is-full[data-screen='shop'] .arrow-gallery {
+  cursor: pointer;
+}
+
+/* Desktop shop pictures sit 35px below the top of the screen. */
+@media (min-width: 760px) {
+  .arrow-nav.is-cover:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery-media,
+  .arrow-nav.is-full:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery-media {
+    top: 35px;
+    height: calc(100% - 35px);
+  }
+
+  .arrow-nav.is-cover:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery :is(img, video),
+  .arrow-nav.is-full:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery :is(img, video) {
+    object-fit: contain;
+    object-position: center top;
+  }
+}
+
+.arrow-nav:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery {
+  overflow: hidden;
+}
+.arrow-nav[data-screen='shop'] .arrow-gallery-picture {
+  display: block;
+  view-transition-name: shop-hero;
+}
+.arrow-nav[data-screen='shop'] [data-nav-photo] {
+  view-transition-name: shop-vase;
+}
+.arrow-nav[data-screen='shop'] .arrow-pill[data-dir='left'] {
+  view-transition-name: shop-arrow-l;
+}
+.arrow-nav[data-screen='shop'] .arrow-pill[data-dir='right'] {
+  view-transition-name: shop-arrow-r;
+}
+.arrow-nav:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery-media,
+.arrow-nav[data-start='shop'] .arrow-gallery-media,
+.arrow-nav:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery.is-alpha .arrow-gallery-media {
+  background: transparent;
+}
+.arrow-nav[data-screen='shop'] .arrow-back,
+.arrow-nav[data-start='shop'] .arrow-back {
+  view-transition-name: work-back;
+}
+.arrow-nav[data-screen='shop'] .arrow-project,
+.arrow-nav[data-start='shop'] .arrow-project {
+  height: var(--arrow-pill-h);
+  border-radius: var(--arrow-pill-radius);
+  view-transition-name: shop-buy;
+}
+.arrow-nav[data-screen='landing'] .arrow-pill[data-dir='down'] {
+  view-transition-name: shop-buy;
+}
+.arrow-nav:is([data-screen='shop'], [data-start='shop'], [data-closing='shop']) :is(.arrow-back, .arrow-project, .arrow-pill) {
+  backdrop-filter: blur(20px);
+}
+.arrow-nav[data-screen='shop'] .arrow-dots,
+.arrow-nav[data-start='shop'] .arrow-dots,
+.arrow-nav[data-screen='shop'] .arrow-scrub,
+.arrow-nav[data-start='shop'] .arrow-scrub {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .arrow-nav.is-cover[data-screen='shop'] .arrow-caption {
+    bottom: var(--margin);
+  }
+}
+
+.arrow-caption-title {
+  margin: 0;
+  color: var(--ink);
+}
+
+.arrow-caption-buy {
+  margin-top: var(--lh);
+}
+
+.arrow-nav[data-kind='gallery']:not(.is-full, .is-cover) .arrow-gallery[data-project] .arrow-gallery-media {
+  view-transition-name: work-frame;
+}
+
+.arrow-nav[data-kind='gallery'] .arrow-back {
+  z-index: 6;
+}
+
+.arrow-nav[data-kind='gallery']:not(.is-full, .is-cover) .arrow-back {
+  view-transition-name: work-back;
+}
+
+.arrow-project {
+  --press: 1;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  width: max-content;
+  height: var(--arrow-control);
+  max-width: calc(100vw - 2 * var(--margin));
+  margin-top: var(--space-sm);
+  margin-inline: auto;
+  border-radius: var(--arrow-pill-radius);
+  padding: 0 var(--space-md);
+  background: var(--arrow-fill);
+  color: var(--ink);
+  text-decoration: none;
+  transform-origin: center;
+  scale: var(--press);
+  transition:
+    background-color var(--dur-media) var(--ease-nav),
+    color var(--dur-media) var(--ease-nav),
+    scale 0ms linear;
+}
+
+.arrow-project [data-nav-project-title] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow-project-action {
+  flex-shrink: 0;
+  /* Quiet weight of the button's own ink, including when the sky flips. */
+  color: color-mix(in srgb, currentColor 40%, transparent);
+  white-space: nowrap;
+}
+
+.arrow-nav.is-cover .arrow-project,
+.arrow-nav.is-full .arrow-project {
+  view-transition-name: none;
+}
+
+.arrow-nav.is-cover[data-screen='shop'] .arrow-project,
+.arrow-nav.is-full[data-screen='shop'] .arrow-project {
+  view-transition-name: shop-buy;
+}
+
+.arrow-copy-ghost {
+  position: fixed;
+  z-index: 4;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.arrow-caption {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  width: 24em;
+  max-width: calc(100% - var(--space-xl));
+  margin: 0;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.arrow-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--space-lg);
+  filter: none;
+}
+
+@media (min-width: 760px) {
+  .arrow-hint {
+    bottom: var(--space-md);
+    font-size: var(--text-hint-sm);
+    line-height: var(--lh-hint-sm);
+  }
+
+  .arrow-nav[data-screen='landing'] .arrow-copy .arrow-body {
+    margin-top: 0;
+  }
+}
+
+.js .arrow-nav.is-intro .arrow-face-scale {
+  width: calc(var(--arrow-face) * 3.937);
+  height: calc(var(--arrow-face) * 3.937);
+  transform: none;
+}
+
+.js .arrow-nav.is-intro:not(.is-face-svg) .arrow-face-blob {
+  visibility: hidden;
+}
+
+.js .arrow-nav.is-intro:not(.is-face-svg) .arrow-face-blob g {
+  filter: none;
+}
+
+.js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-copy, .arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
+  opacity: 0;
+}
+
+.js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-pill, .arrow-back, .arrow-project) {
+  pointer-events: none;
+}
+
+@media (max-width: 759px) {
+  .arrow-nav,
+  .project,
+  .shop-detail {
+    --arrow-control: 48px;
+  }
+
+  :root {
+    --gallery-radius: 24px;
+  }
+
+  .arrow-pill,
+  .arrow-project,
+  .shop-detail .shop-buy-button {
+    padding: 0 var(--space-sm);
+  }
+
+  .arrow-pill[data-dir='left'] {
+    right: calc(50% + var(--arrow-face) / 2 + var(--space-sm));
+  }
+
+  .arrow-pill[data-dir='right'] {
+    left: calc(50% + var(--arrow-face) / 2 + var(--space-sm));
+  }
+
+  .arrow-pill[data-dir='down'] {
+    top: calc(50% + var(--arrow-face) / 2 + var(--space-sm));
+  }
+
+  .arrow-back {
+    bottom: calc(50% + var(--arrow-face) / 2 + var(--space-sm));
+  }
+
+  .arrow-back[data-mode='text'] {
+    padding: 0 var(--space-sm);
+  }
+
+  .arrow-gallery {
+    width: calc(100vw - 2 * var(--arrow-control) - 2 * var(--margin));
+  }
+
+  .arrow-dots {
+    left: 50%;
+    right: auto;
+    width: max-content;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    padding: var(--space-sm) 0;
+    margin-top: calc(var(--space-sm) * -1);
+  }
+
+  .arrow-nav.is-cover .arrow-dots,
+  .arrow-nav.is-full .arrow-dots {
+    margin-top: 0;
+    margin-bottom: calc(var(--space-sm) * -1);
+  }
+
+  .arrow-copy,
+  .arrow-caption {
+    max-width: calc(100% - 2 * var(--margin));
+  }
+
+  .arrow-hint {
+    display: none;
+  }
+
+  .js .arrow-nav.is-intro .arrow-face-scale {
+    width: calc(var(--arrow-face) * 3.937);
+    height: calc(var(--arrow-face) * 3.937);
+  }
+
+  .js .arrow-nav.is-intro .arrow-face-scale {
+    transform: none;
+  }
+
+  .js .arrow-nav.is-intro:not(.is-face-svg) .arrow-face-blob {
+    visibility: hidden;
+  }
+
+  .js .arrow-nav.is-intro:not(.is-face-svg) .arrow-face-blob g {
+    filter: none;
+  }
+
+  .arrow-nav.is-cover .arrow-dots {
+    bottom: var(--margin);
+  }
+
+  .arrow-nav.is-cover[data-screen='shop'] .arrow-dots,
+  .arrow-nav.is-full[data-screen='shop'] .arrow-dots {
+    bottom: calc((var(--margin) + var(--space-md) - 4px) / 2);
+  }
+
+  .arrow-nav.is-cover .arrow-scrub,
+  .arrow-nav.is-full .arrow-scrub {
+    bottom: calc(var(--margin) + var(--space-2xs));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow-pill,
+  .arrow-back,
+  .arrow-flight,
+  .arrow-gallery,
+  .arrow-face-scale,
+  .arrow-face-blob,
+  .arrow-caption {
+    transition: none;
+  }
+
+  .js .arrow-nav.is-intro .arrow-face-scale {
+    width: var(--arrow-face);
+    height: var(--arrow-face);
+    transform: none;
+  }
+
+  .js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-copy, .arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
+    opacity: 1;
+  }
+}
+

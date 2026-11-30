@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const failures = [];
-const css = readFileSync(join(ROOT, 'src/styles/global.css'), 'utf8');
+const css = readFileSync(join(ROOT, 'src/styles/global.css'), 'utf8').replace(
+  /@import\s+['"]\.\/([^'"]+)['"];/g,
+  (_, file) => readFileSync(join(ROOT, 'src/styles', file), 'utf8'),
+);
 const hub = readFileSync(join(ROOT, 'src/pages/services/index.astro'), 'utf8');
 const steps = readFileSync(join(ROOT, 'src/components/ServicePage.astro'), 'utf8');
 

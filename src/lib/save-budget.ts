@@ -1,6 +1,7 @@
 
 
 import { typeScale } from './type-scale';
+import { CMS_COLOR } from './cms-theme';
 
 export const SAFE_LIMIT_BYTES = 40 * 1024 * 1024;
 export const TOO_BIG_MESSAGE =
@@ -99,7 +100,7 @@ export function startSaveBudgetIndicator() {
   Object.assign(el.style, {
     position: 'fixed', left: '12px', bottom: '12px', zIndex: '2147483647',
     padding: '4px 8px', borderRadius: '6px', font: `${typeScale['text-meta']}/${typeScale['lh-meta']} system-ui, sans-serif`,
-    background: 'rgba(255,255,255,0.95)', color: '#444', border: '1px solid #ddd',
+    background: 'rgba(255,255,255,0.95)', color: CMS_COLOR.inkSoft, border: `1px solid ${CMS_COLOR.border}`,
     pointerEvents: 'none', display: 'none',
   } as CSSStyleDeclaration);
   const mount = () => document.body && !el.isConnected && document.body.appendChild(el);
@@ -119,7 +120,7 @@ export function startSaveBudgetIndicator() {
       const limit = limitBytes();
       el.textContent = `Next save: ${mb(est.bytes)} of ${mb(limit)}`;
       el.dataset.bytes = String(est.bytes);
-      el.style.color = est.bytes > limit ? '#b00020' : est.bytes > limit * 0.75 ? '#9a6700' : '#444';
+      el.style.color = est.bytes > limit ? CMS_COLOR.danger : est.bytes > limit * 0.75 ? CMS_COLOR.warnBudget : CMS_COLOR.inkSoft;
       el.style.display = est.bytes >= 100 * 1024 ? 'block' : 'none';
     } catch {
       el.style.display = 'none';

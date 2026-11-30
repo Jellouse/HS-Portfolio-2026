@@ -1,0 +1,18 @@
+:root {
+  --tool-bg: #fff;
+  --tool-ink: #111;
+  --tool-ink-strong: #000;
+  --tool-muted: #555;
+  --tool-muted-soft: #666;
+  --tool-border: #ccc;
+  --tool-border-dashed: #bbb;
+  --tool-line: #eee;
+  --tool-surface: #f2f2f2;
+  --tool-surface-2: #f5f5f5;
+  --tool-surface-3: #ececec;
+  --tool-surface-held: #e6e6e6;
+  --tool-dark-bg: #1a1a1a;
+  --tool-dark-muted: #8a8a8a;
+  --tool-dark-pill: #000;
+  --tool-dark-ink: #fff;
+}

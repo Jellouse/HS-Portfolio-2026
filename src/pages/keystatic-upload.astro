@@ -22,18 +22,24 @@ const branch = 'main';
     <title>Process media upload</title>
     <style>
       @import '../styles/type.css';
-      body { font: var(--text-ui)/var(--lh-ui) system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; color: #111; }
+      @import '../styles/tools.css';
+      body { font: var(--text-ui)/var(--lh-ui) system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; color: var(--tool-ink); }
       h1 { font-size: var(--text); margin: 0 0 8px; }
-      p { margin: 0 0 16px; color: #555; }
-      select, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; }
-      button { background: #111; color: #fff; border-color: #111; cursor: pointer; }
+      p { margin: 0 0 16px; color: var(--tool-muted); }
+      select, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--tool-border); background: var(--tool-bg); }
+      button { background: var(--tool-ink); color: var(--tool-bg); border-color: var(--tool-ink); cursor: pointer; }
+      button.is-secondary { background: var(--tool-bg); color: var(--tool-ink); }
       button:disabled { opacity: 0.4; cursor: default; }
-      #drop { margin: 16px 0; border: 2px dashed #bbb; border-radius: 16px; padding: 40px 20px; text-align: center; color: #666; cursor: pointer; }
-      #drop.over { border-color: #111; color: #111; background: #f5f5f5; }
+      #drop { margin: 16px 0; border: 2px dashed var(--tool-border-dashed); border-radius: 16px; padding: 40px 20px; text-align: center; color: var(--tool-muted-soft); cursor: pointer; }
+      #drop.over { border-color: var(--tool-ink); color: var(--tool-ink); background: var(--tool-surface-2); }
       ul { padding: 0; list-style: none; margin: 0 0 16px; max-height: 300px; overflow: auto; }
-      li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; font-size: var(--text-meta); }
+      li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--tool-line); font-size: var(--text-meta); }
       #status { white-space: pre-wrap; font-size: var(--text-meta); }
       .row { display: flex; gap: 8px; align-items: center; }
+      .divider { margin: 40px 0; border: 0; border-top: 1px solid var(--tool-line); }
+      #vprog { width: 100%; margin: 12px 0; display: none; }
+      #vout { display: none; }
+      #vurl { flex: 1; font: inherit; padding: 8px; border: 1px solid var(--tool-border); border-radius: 8px; }
       a { color: inherit; }
 </style>
   </head>
@@ -56,7 +62,7 @@ const branch = 'main';
     <ul id="list"></ul>
     <div class="row">
       <button id="upload" disabled>Upload</button>
-      <button id="clear" type="button" style="background:#fff;color:#111">Clear</button>
+      <button id="clear" type="button" class="is-secondary">Clear</button>
     </div>
     <p id="status"></p>
 
@@ -191,16 +197,16 @@ const branch = 'main';
         }
       };
 </script>
-    <hr style="margin:40px 0;border:0;border-top:1px solid #eee" />
+    <hr class="divider" />
     <h1>Video</h1>
     <p>Upload a video to the video storage (mp4, webm, or mov, up to 200 MB; H.264 MP4 plays everywhere), then paste the URL into a Video block or a Process item in the CMS (or use the Upload video button there). Add a poster still so the frame keeps its shape.</p>
     <div class="row">
       <input id="vfile" type="file" accept="video/mp4,video/webm,video/quicktime,.mov" />
     </div>
-    <progress id="vprog" max="1" value="0" style="width:100%;margin:12px 0;display:none"></progress>
+    <progress id="vprog" max="1" value="0"></progress>
     <p id="vnote"></p>
-    <div class="row" id="vout" style="display:none">
-      <input id="vurl" readonly style="flex:1;font:inherit;padding:8px;border:1px solid #ccc;border-radius:8px" />
+    <div class="row" id="vout">
+      <input id="vurl" readonly />
       <button id="vcopy" type="button">Copy</button>
     </div>
     <script>

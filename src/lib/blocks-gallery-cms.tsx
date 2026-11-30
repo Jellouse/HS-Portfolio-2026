@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { mimeFor } from './cms-media';
 import { typePx } from './type-scale';
+import { CMS_COLOR } from './cms-theme';
 
 type Asset = {
   data: Uint8Array;
@@ -615,20 +616,20 @@ const labelText: CSSProperties = {
   fontSize: typePx('text-ui'),
   lineHeight: `${typePx('lh-ui')}px`,
   fontWeight: 600,
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
 };
 
 const sectionLabel: CSSProperties = {
   fontSize: typePx('text-ui'),
   lineHeight: `${typePx('lh-ui')}px`,
   fontWeight: 600,
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
 };
 
 const sectionDesc: CSSProperties = {
   fontSize: typePx('text-meta'),
   lineHeight: `${typePx('lh-meta')}px`,
-  color: 'var(--kui-color-foreground-neutral-secondary, #666)',
+  color: `var(--kui-color-foreground-neutral-secondary, ${CMS_COLOR.muted})`,
 };
 
 const primaryBtn: CSSProperties = {
@@ -637,24 +638,24 @@ const primaryBtn: CSSProperties = {
   lineHeight: `${typePx('lh-meta')}px`,
   padding: '8px 14px',
   borderRadius: 8,
-  border: '1px solid var(--kui-color-background-accent-emphasis, #111)',
-  background: 'var(--kui-color-background-accent-emphasis, #111)',
-  color: 'var(--kui-color-foreground-on-emphasis, #fff)',
+  border: `1px solid var(--kui-color-background-accent-emphasis, ${CMS_COLOR.ink})`,
+  background: `var(--kui-color-background-accent-emphasis, ${CMS_COLOR.ink})`,
+  color: `var(--kui-color-foreground-on-emphasis, ${CMS_COLOR.bg})`,
   cursor: 'pointer',
 };
 
 const secondaryBtn: CSSProperties = {
   ...primaryBtn,
-  background: 'var(--kui-color-background-surface, #fff)',
-  color: 'var(--kui-color-foreground-neutral, #111)',
-  border: '1px solid var(--kui-color-border-neutral, #ccc)',
+  background: `var(--kui-color-background-surface, ${CMS_COLOR.bg})`,
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
+  border: `1px solid var(--kui-color-border-neutral, ${CMS_COLOR.borderStrong})`,
   alignSelf: 'start',
 };
 
 const dangerBtn: CSSProperties = {
   ...secondaryBtn,
-  borderColor: 'var(--kui-color-border-neutral, #ccc)',
-  color: 'var(--kui-color-foreground-critical, #b00020)',
+  borderColor: `var(--kui-color-border-neutral, ${CMS_COLOR.borderStrong})`,
+  color: `var(--kui-color-foreground-critical, ${CMS_COLOR.danger})`,
 };
 
 const iconBtn: CSSProperties = {
@@ -666,7 +667,7 @@ const iconBtn: CSSProperties = {
   border: 0,
   background: 'transparent',
   cursor: 'pointer',
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
 };
 
 const menu: CSSProperties = {
@@ -675,8 +676,8 @@ const menu: CSSProperties = {
   left: 0,
   marginTop: 4,
   minWidth: 160,
-  background: 'var(--kui-color-background-surface, #fff)',
-  border: '1px solid var(--kui-color-border-neutral, #ccc)',
+  background: `var(--kui-color-background-surface, ${CMS_COLOR.bg})`,
+  border: `1px solid var(--kui-color-border-neutral, ${CMS_COLOR.borderStrong})`,
   borderRadius: 8,
   boxShadow: '0 8px 24px var(--kui-color-shadow-muted, rgba(0,0,0,0.12))',
   zIndex: 20,
@@ -692,13 +693,13 @@ const menuItem: CSSProperties = {
   lineHeight: `${typePx('lh-meta')}px`,
   padding: '10px 12px',
   border: 0,
-  background: 'var(--kui-color-background-surface, #fff)',
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  background: `var(--kui-color-background-surface, ${CMS_COLOR.bg})`,
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
   cursor: 'pointer',
 };
 
 const empty: CSSProperties = {
-  border: '1px dashed var(--kui-color-border-neutral, #ccc)',
+  border: `1px dashed var(--kui-color-border-neutral, ${CMS_COLOR.borderStrong})`,
   borderRadius: 8,
   padding: 20,
   textAlign: 'center',
@@ -712,7 +713,7 @@ const emptyTitle: CSSProperties = {
   fontSize: typePx('text-ui'),
   lineHeight: `${typePx('lh-ui')}px`,
   fontWeight: 600,
-  color: 'var(--kui-color-foreground-neutral-secondary, #444)',
+  color: `var(--kui-color-foreground-neutral-secondary, ${CMS_COLOR.inkSoft})`,
 };
 
 const grid: CSSProperties = {
@@ -723,10 +724,10 @@ const grid: CSSProperties = {
 
 const tile: CSSProperties = {
   position: 'relative',
-  border: '1px solid var(--kui-color-border-muted, #e5e5e5)',
+  border: `1px solid var(--kui-color-border-muted, ${CMS_COLOR.lineStrong})`,
   borderRadius: 8,
   overflow: 'hidden',
-  background: 'var(--kui-color-background-surface-secondary, #f5f5f5)',
+  background: `var(--kui-color-background-surface-secondary, ${CMS_COLOR.surface})`,
   aspectRatio: '1 / 1',
 };
 
@@ -748,9 +749,9 @@ const tileDelete: CSSProperties = {
   width: 24,
   height: 24,
   borderRadius: 999,
-  border: '1px solid var(--kui-color-border-neutral, #ccc)',
+  border: `1px solid var(--kui-color-border-neutral, ${CMS_COLOR.borderStrong})`,
   background: 'var(--kui-color-background-surface, rgba(255,255,255,0.92))',
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
   font: 'inherit',
   fontSize: 16,
   lineHeight: '16px',
@@ -771,7 +772,7 @@ const tileBadge: CSSProperties = {
   padding: '2px 6px',
   borderRadius: 4,
   background: 'rgba(0,0,0,0.65)',
-  color: '#fff',
+  color: CMS_COLOR.bg,
   fontSize: typePx('text-meta'),
   lineHeight: `${typePx('lh-meta')}px`,
 };
@@ -782,14 +783,14 @@ const tileText: CSSProperties = {
   height: '100%',
   padding: 12,
   boxSizing: 'border-box',
-  background: 'var(--kui-color-background-surface-secondary, #f2f2f2)',
+  background: `var(--kui-color-background-surface-secondary, ${CMS_COLOR.surfaceAlt})`,
 };
 
 const tileTextBody: CSSProperties = {
   margin: 0,
   fontSize: typePx('text-meta'),
   lineHeight: `${typePx('lh-meta')}px`,
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
   display: '-webkit-box',
   WebkitLineClamp: 5,
   WebkitBoxOrient: 'vertical',
@@ -806,7 +807,7 @@ const thumbImg: CSSProperties = {
 const thumbEmpty: CSSProperties = {
   width: '100%',
   height: '100%',
-  background: 'var(--kui-color-background-surface-tertiary, #e5e5e5)',
+  background: `var(--kui-color-background-surface-tertiary, ${CMS_COLOR.lineStrong})`,
 };
 
 const pairGrid: CSSProperties = {
@@ -840,8 +841,8 @@ const overlay: CSSProperties = {
 const dialog: CSSProperties = {
   width: 'min(640px, 100%)',
   maxHeight: 'min(840px, 90vh)',
-  background: 'var(--kui-color-background-surface, #fff)',
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  background: `var(--kui-color-background-surface, ${CMS_COLOR.bg})`,
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
   borderRadius: 8,
   border: '1px solid var(--kui-color-border-muted, transparent)',
   display: 'flex',
@@ -856,7 +857,7 @@ const dialogHead: CSSProperties = {
   justifyContent: 'space-between',
   gap: 12,
   padding: '16px 20px',
-  borderBottom: '1px solid var(--kui-color-border-muted, #eee)',
+  borderBottom: `1px solid var(--kui-color-border-muted, ${CMS_COLOR.line})`,
 };
 
 const dialogTitle: CSSProperties = {
@@ -864,7 +865,7 @@ const dialogTitle: CSSProperties = {
   fontSize: typePx('text-ui'),
   lineHeight: `${typePx('lh-ui')}px`,
   fontWeight: 600,
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
 };
 
 const dialogBody: CSSProperties = {
@@ -879,7 +880,7 @@ const dialogFoot: CSSProperties = {
   justifyContent: 'flex-end',
   gap: 8,
   padding: '12px 20px',
-  borderTop: '1px solid var(--kui-color-border-muted, #eee)',
+  borderTop: `1px solid var(--kui-color-border-muted, ${CMS_COLOR.line})`,
 };
 
 const nestedList: CSSProperties = {
@@ -889,7 +890,7 @@ const nestedList: CSSProperties = {
 };
 
 const nestedItem: CSSProperties = {
-  border: '1px solid var(--kui-color-border-muted, #e5e5e5)',
+  border: `1px solid var(--kui-color-border-muted, ${CMS_COLOR.lineStrong})`,
   borderRadius: 8,
   overflow: 'hidden',
 };
@@ -912,14 +913,14 @@ const nestedOpenBtn: CSSProperties = {
   padding: 0,
   border: 0,
   background: 'transparent',
-  color: 'var(--kui-color-foreground-neutral, #111)',
+  color: `var(--kui-color-foreground-neutral, ${CMS_COLOR.ink})`,
   cursor: 'pointer',
   textAlign: 'left',
 };
 
 const nestedBody: CSSProperties = {
   padding: 12,
-  borderTop: '1px solid var(--kui-color-border-muted, #eee)',
+  borderTop: `1px solid var(--kui-color-border-muted, ${CMS_COLOR.line})`,
   display: 'flex',
   flexDirection: 'column',
   gap: 12,

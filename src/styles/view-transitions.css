@@ -1,0 +1,644 @@
+@view-transition {
+  navigation: auto;
+}
+
+.hero .mark,
+.hero .mark-blob,
+.project-mark .mark,
+.shop-mark {
+  view-transition-name: none;
+}
+
+::view-transition-group(ib-mark) {
+  animation-duration: 600ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+::view-transition-image-pair(ib-mark) {
+  isolation: auto;
+}
+::view-transition-old(ib-mark),
+::view-transition-new(ib-mark) {
+  mix-blend-mode: normal;
+  height: 100%;
+  animation: none;
+}
+::view-transition-old(ib-mark) {
+  opacity: 0;
+}
+html:active-view-transition-type(ib-shrink)::view-transition-old(ib-mark) {
+  opacity: 1;
+}
+html:active-view-transition-type(ib-shrink)::view-transition-new(ib-mark) {
+  opacity: 0;
+}
+
+::view-transition-group(hs-mark) {
+  animation-duration: 600ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+::view-transition-image-pair(hs-mark) {
+  isolation: auto;
+}
+
+::view-transition-old(hs-mark),
+::view-transition-new(hs-mark) {
+  mix-blend-mode: normal;
+  height: 100%;
+  animation: none;
+}
+
+::view-transition-old(hs-mark) {
+  opacity: 0;
+}
+
+html:active-view-transition-type(hs-shrink)::view-transition-old(hs-mark) {
+  opacity: 1;
+}
+
+html:active-view-transition-type(hs-shrink)::view-transition-new(hs-mark) {
+  opacity: 0;
+}
+
+::view-transition {
+  background: transparent;
+}
+
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  opacity: 1;
+}
+
+::view-transition-new(root) {
+  animation: vt-in var(--dur-media) var(--ease-out) both;
+}
+
+html[data-chrome-vt-run] ::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-chrome-vt-run] ::view-transition-new(root) {
+  animation: none;
+  opacity: 1;
+}
+
+[data-chrome-vt] .arrow-face-scale {
+  view-transition-name: services-face;
+}
+
+[data-chrome-vt] .arrow-back {
+  view-transition-name: services-back;
+}
+
+[data-chrome-vt] .arrow-pill[data-dir='left']:not([data-mode='icon']) {
+  view-transition-name: arrow-pill-left;
+}
+
+[data-chrome-vt] .arrow-pill[data-dir='right']:not([data-mode='icon']) {
+  view-transition-name: arrow-pill-right;
+}
+
+::view-transition-group(services-face),
+::view-transition-group(services-back),
+::view-transition-group(arrow-pill-left),
+::view-transition-group(arrow-pill-right),
+::view-transition-group(contact-pill-down),
+::view-transition-group(contact-field),
+::view-transition-group(work-frame),
+::view-transition-group(work-back),
+::view-transition-group(shop-vase),
+::view-transition-group(shop-buy) {
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-nav);
+}
+
+::view-transition-image-pair(work-frame) {
+  overflow: hidden;
+  border-radius: var(--gallery-radius);
+  corner-shape: superellipse(1.436);
+  background: transparent;
+}
+
+::view-transition-old(work-frame),
+::view-transition-new(work-frame) {
+  width: 100%;
+  mix-blend-mode: normal;
+  clip-path: inset(0 0 0 0);
+}
+
+::view-transition-old(work-frame) {
+  z-index: 1;
+  height: auto;
+  object-fit: fill;
+  object-position: top;
+  animation: work-mask-out var(--dur-nav) var(--ease-nav) both;
+}
+
+html:active-view-transition-type(work-out)::view-transition-old(work-frame) {
+  z-index: 0;
+  height: 100%;
+  object-fit: cover;
+  animation: none;
+}
+
+::view-transition-new(work-frame) {
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  animation: none;
+  opacity: 1;
+}
+
+html:active-view-transition-type(work-out)::view-transition-new(work-frame) {
+  z-index: 1;
+  animation: work-mask-in var(--dur-nav) var(--ease-nav) both;
+}
+
+::view-transition-image-pair(work-back) {
+  isolation: auto;
+  overflow: hidden;
+  background: transparent;
+  border-radius: 50%;
+}
+
+::view-transition-image-pair(services-back),
+::view-transition-image-pair(services-face) {
+  isolation: auto;
+  overflow: hidden;
+  background: transparent;
+  border-radius: 50%;
+}
+
+::view-transition-image-pair(arrow-pill-left),
+::view-transition-image-pair(arrow-pill-right),
+::view-transition-image-pair(contact-pill-down) {
+  isolation: auto;
+  overflow: hidden;
+  background: transparent;
+  border-radius: var(--radius);
+}
+
+::view-transition-old(work-back) {
+  display: none;
+}
+
+::view-transition-old(services-face),
+::view-transition-new(services-face),
+::view-transition-old(services-back),
+::view-transition-new(services-back),
+::view-transition-old(arrow-pill-left),
+::view-transition-new(arrow-pill-left),
+::view-transition-old(arrow-pill-right),
+::view-transition-new(arrow-pill-right),
+::view-transition-old(contact-pill-down),
+::view-transition-new(contact-pill-down) {
+  mix-blend-mode: normal;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+::view-transition-old(services-back),
+::view-transition-new(services-back) {
+  animation: none;
+}
+
+::view-transition-old(services-face) {
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
+::view-transition-new(services-face) {
+  animation: vt-in var(--dur-nav) var(--ease-nav) both;
+}
+
+html:active-view-transition-type(chrome-shrink)::view-transition-old(services-face),
+html:active-view-transition-type(chrome-shrink)::view-transition-new(services-face),
+html:active-view-transition-type(chrome-grow)::view-transition-old(services-face),
+html:active-view-transition-type(chrome-grow)::view-transition-new(services-face) {
+  animation: none;
+}
+
+html:active-view-transition-type(chrome-shrink)::view-transition-old(services-face),
+html:active-view-transition-type(chrome-grow)::view-transition-new(services-face) {
+  opacity: 1;
+}
+
+html:active-view-transition-type(chrome-shrink)::view-transition-new(services-face),
+html:active-view-transition-type(chrome-grow)::view-transition-old(services-face) {
+  opacity: 0;
+}
+
+::view-transition-image-pair(contact-field) {
+  isolation: auto;
+  overflow: hidden;
+  background: transparent;
+  border-radius: var(--radius);
+}
+
+html[data-chrome-vt-run='contact'] ::view-transition-image-pair(contact-field) {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: transparent;
+}
+
+html[data-chrome-vt-run='contact'] ::view-transition-old(contact-field),
+html[data-chrome-vt-run='contact'] ::view-transition-new(contact-field) {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: none;
+  object-position: center;
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+html[data-chrome-vt-run='contact'] ::view-transition-old(contact-field) {
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
+html[data-chrome-vt-run='contact'] ::view-transition-new(contact-field) {
+  animation: vt-in var(--dur-nav) var(--ease-nav) both;
+}
+
+::view-transition-old(arrow-pill-left),
+::view-transition-old(arrow-pill-right),
+::view-transition-old(contact-pill-down) {
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
+::view-transition-new(arrow-pill-left),
+::view-transition-new(arrow-pill-right),
+::view-transition-new(contact-pill-down) {
+  animation: vt-in var(--dur-nav) var(--ease-nav) both;
+}
+
+::view-transition-new(work-back) {
+  animation: none;
+  mix-blend-mode: normal;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+html:active-view-transition-type(work)::view-transition-old(root) {
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
+html:active-view-transition-type(work)::view-transition-new(root) {
+  animation: vt-in var(--dur-nav) var(--ease-nav) both;
+}
+
+html:active-view-transition-type(shop-detail)::view-transition-old(root) {
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
+html:active-view-transition-type(shop-detail)::view-transition-new(root) {
+  animation: vt-in var(--dur-nav) var(--ease-nav) both;
+}
+
+/* Named pieces move on the sky. The root snapshot stays out so the settled cards do not sit on top of the move. */
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-old(root),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-new(root) {
+  animation: none;
+  opacity: 0;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(root) {
+  z-index: 0;
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-image-pair(shop-vase) {
+  overflow: visible;
+  background: transparent;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-old(shop-vase),
+html:active-view-transition-type(shop-out)::view-transition-new(shop-vase) {
+  display: none;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-vase),
+html:active-view-transition-type(shop-out)::view-transition-old(shop-vase) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+::view-transition-image-pair(shop-buy) {
+  overflow: hidden;
+  background: var(--arrow-fill);
+  border-radius: var(--arrow-pill-radius);
+}
+
+::view-transition-old(shop-buy),
+::view-transition-new(shop-buy) {
+  mix-blend-mode: normal;
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: center;
+}
+
+::view-transition-old(shop-buy) {
+  animation: shop-buy-out var(--dur-nav) var(--ease-shop) both;
+}
+
+::view-transition-new(shop-buy) {
+  animation: shop-buy-in var(--dur-nav) var(--ease-shop) both;
+}
+
+@keyframes shop-buy-out {
+  0% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+@keyframes shop-buy-in {
+  0%,
+  18% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  62%,
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+}
+
+::view-transition-image-pair(shop-hero) {
+  overflow: clip;
+  background: transparent;
+  border-radius: var(--radius-sm);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-hero) {
+  z-index: 2;
+  overflow: clip;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+::view-transition-old(shop-hero),
+::view-transition-new(shop-hero),
+::view-transition-old(shop-arrow-l),
+::view-transition-new(shop-arrow-l),
+::view-transition-old(shop-arrow-r),
+::view-transition-new(shop-arrow-r) {
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-old(shop-hero),
+html:active-view-transition-type(shop-out)::view-transition-new(shop-hero) {
+  display: none;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-hero) {
+  animation: shop-plate-in var(--dur-nav) var(--ease-shop) both;
+  object-fit: fill;
+  width: 100%;
+  height: 100%;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-old(shop-hero) {
+  animation: shop-plate-out var(--dur-nav) var(--ease-shop) both;
+  object-fit: fill;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes shop-plate-in {
+  0% {
+    opacity: 0;
+  }
+  28%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes shop-plate-out {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes shop-card-left {
+  from {
+    opacity: 1;
+    transform: translateX(-65vw);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shop-card-right {
+  from {
+    opacity: 1;
+    transform: translateX(65vw);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shop-card-left-out {
+  to {
+    opacity: 1;
+    transform: translateX(-65vw);
+  }
+}
+
+@keyframes shop-card-right-out {
+  to {
+    opacity: 1;
+    transform: translateX(65vw);
+  }
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-l1),
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-l2) {
+  animation: shop-card-left var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-r1),
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-r2) {
+  animation: shop-card-right var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-l1),
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-l2) {
+  animation: shop-card-left-out var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-r1),
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-r2) {
+  animation: shop-card-right-out var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes shop-arrow-out {
+  0%,
+  15% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes shop-arrow-in {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  85%,
+  100% {
+    opacity: 1;
+  }
+}
+
+::view-transition-image-pair(shop-arrow-l),
+::view-transition-image-pair(shop-arrow-r),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(work-back) {
+  overflow: hidden;
+  border-radius: 50%;
+}
+html:active-view-transition-type(shop-in)::view-transition-old(shop-arrow-l),
+html:active-view-transition-type(shop-in)::view-transition-old(shop-arrow-r) {
+  animation: shop-arrow-out var(--dur-nav) var(--ease-shop) both;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-new(shop-arrow-l),
+html:active-view-transition-type(shop-out)::view-transition-new(shop-arrow-r) {
+  animation: shop-arrow-in var(--dur-nav) var(--ease-shop) both;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-l),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-r) {
+  z-index: 4;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-l1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-r1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-l2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-r2) {
+  overflow: visible;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r2) {
+  z-index: 1;
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-vase) {
+  z-index: 3;
+  overflow: visible;
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-buy) {
+  z-index: 6;
+  overflow: hidden;
+  border-radius: var(--arrow-pill-radius);
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(work-back),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-l),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-r) {
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(work-back) {
+  z-index: 7;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes work-mask-out {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes work-mask-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+

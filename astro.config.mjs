@@ -119,6 +119,9 @@ export default defineConfig({
 
     optimizeDeps: {
       esbuildOptions: {
+        define: {
+          'process.env.NODE_ENV': '"development"',
+        },
         plugins: [
           {
             name: 'stub-astro-env',

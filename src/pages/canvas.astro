@@ -46,31 +46,32 @@ const widths = [
     <title>Canvas · Humansize</title>
     <style is:global>
       @import '../styles/type.css';
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1a1a; }
-      body { font: var(--text-meta)/var(--lh-meta) ui-monospace, SFMono-Regular, Menlo, monospace; color: #8a8a8a; }
+      @import '../styles/tools.css';
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tool-dark-bg); }
+      body { font: var(--text-meta)/var(--lh-meta) ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--tool-dark-muted); }
       #board { position: absolute; inset: 0; cursor: default; touch-action: none; }
       #board.is-panning, body.space #board { cursor: grab; }
       #board.is-panning { cursor: grabbing; }
       #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
       .frame { position: absolute; }
-      .frame-label { position: absolute; left: 0; bottom: 100%; padding-bottom: 8px; white-space: nowrap; color: #8a8a8a; text-decoration: none; font-size: var(--text-meta); line-height: var(--lh-meta); }
-      .frame-label:hover { color: #fff; }
-      .frame-box { background: #fff; overflow: hidden; }
-      .frame-box iframe { display: block; border: 0; width: 100%; height: 100%; background: #fff; }
-      .group-label { position: absolute; color: #fff; font-size: var(--text-ui); line-height: var(--lh-snug); white-space: nowrap; }
+      .frame-label { position: absolute; left: 0; bottom: 100%; padding-bottom: 8px; white-space: nowrap; color: var(--tool-dark-muted); text-decoration: none; font-size: var(--text-meta); line-height: var(--lh-meta); }
+      .frame-label:hover { color: var(--tool-dark-ink); }
+      .frame-box { background: var(--tool-dark-ink); overflow: hidden; }
+      .frame-box iframe { display: block; border: 0; width: 100%; height: 100%; background: var(--tool-dark-ink); }
+      .group-label { position: absolute; color: var(--tool-dark-ink); font-size: var(--text-ui); line-height: var(--lh-snug); white-space: nowrap; }
 
       .frame-box iframe { pointer-events: none; }
       body.interact .frame-box iframe, body.alt .frame-box iframe { pointer-events: auto; }
       body.interact .frame-box, body.alt .frame-box { outline: 1px solid rgba(76, 141, 255, 0.6); outline-offset: 2px; }
       .is-panning iframe, body.space iframe, body.pinch iframe { pointer-events: none !important; }
-      #interact { font: inherit; border: 0; cursor: pointer; position: fixed; left: 16px; bottom: 16px; padding: 4px 8px; border-radius: 4px; background: #000; color: #8a8a8a; font-size: var(--text-meta); line-height: var(--lh-meta); user-select: none; }
-      body.interact #interact { color: #fff; }
-      #grid-toggle { font: inherit; border: 0; cursor: pointer; padding: 4px 8px; border-radius: 4px; background: #000; color: #8a8a8a; font-size: var(--text-meta); line-height: var(--lh-meta); user-select: none; }
+      #interact { font: inherit; border: 0; cursor: pointer; position: fixed; left: 16px; bottom: 16px; padding: 4px 8px; border-radius: 4px; background: var(--tool-dark-pill); color: var(--tool-dark-muted); font-size: var(--text-meta); line-height: var(--lh-meta); user-select: none; }
+      body.interact #interact { color: var(--tool-dark-ink); }
+      #grid-toggle { font: inherit; border: 0; cursor: pointer; padding: 4px 8px; border-radius: 4px; background: var(--tool-dark-pill); color: var(--tool-dark-muted); font-size: var(--text-meta); line-height: var(--lh-meta); user-select: none; }
       .canvas-tools { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; }
       .canvas-tools #interact { position: static; }
-      body.grid #grid-toggle { color: #fff; }
+      body.grid #grid-toggle { color: var(--tool-dark-ink); }
       astro-dev-toolbar { display: none !important; }
-      #zoom { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding: 4px 8px; border-radius: 4px; background: #000; color: #fff; font-size: var(--text-meta); line-height: var(--lh-meta); user-select: none; }
+      #zoom { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding: 4px 8px; border-radius: 4px; background: var(--tool-dark-pill); color: var(--tool-dark-ink); font-size: var(--text-meta); line-height: var(--lh-meta); user-select: none; }
 </style>
   </head>
   <body>

@@ -1,0 +1,16 @@
+export const CMS_COLOR = {
+  ink: '#111',
+  inkSoft: '#444',
+  muted: '#666',
+  bg: '#fff',
+  surface: '#f5f5f5',
+  surfaceAlt: '#f2f2f2',
+  line: '#eee',
+  lineStrong: '#e5e5e5',
+  border: '#ddd',
+  borderStrong: '#ccc',
+  accent: '#2563eb',
+  warn: '#8a5a00',
+  warnBudget: '#9a6700',
+  danger: '#b00020',
+} as const;

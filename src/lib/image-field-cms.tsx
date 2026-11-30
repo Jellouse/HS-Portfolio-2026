@@ -4,6 +4,7 @@ import React, { type ReactNode } from 'react';
 import { withImageOptimize } from './image-field-optimize';
 import { cmsTokenFromCookie, mimeFor } from './cms-media';
 import { typePx } from './type-scale';
+import { CMS_COLOR } from './cms-theme';
 
 type Asset = {
   data: Uint8Array;
@@ -78,7 +79,7 @@ const linkStyle: React.CSSProperties = {
   padding: 0,
   border: 0,
   background: 'none',
-  color: 'var(--ks-colors-accent, #2563eb)',
+  color: `var(--ks-colors-accent, ${CMS_COLOR.accent})`,
   font: 'inherit',
   fontSize: typePx('text-meta'),
   textDecoration: 'underline',

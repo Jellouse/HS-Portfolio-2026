@@ -3,6 +3,7 @@
 import React, { useState, type ReactNode } from 'react';
 import { TOO_BIG_MESSAGE, wouldExceed, startSaveBudgetIndicator } from './save-budget';
 import { typePx } from './type-scale';
+import { CMS_COLOR } from './cms-theme';
 
 const MAX = 3200;
 const JPEG_Q = 0.82;
@@ -117,7 +118,7 @@ export function withImageOptimize(Input: (props: any) => ReactNode) {
       <>
         <Input {...props} onChange={onChange} />
         {error ? (
-          <div role="alert" data-hs-save-budget-error style={{ marginTop: 8, color: '#b00020', fontSize: typePx('text-meta') }}>
+          <div role="alert" data-hs-save-budget-error style={{ marginTop: 8, color: CMS_COLOR.danger, fontSize: typePx('text-meta') }}>
             {error}
           </div>
         ) : null}

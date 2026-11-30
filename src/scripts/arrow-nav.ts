@@ -1,41 +1,30 @@
 import { isTypingTarget, prefersReducedMotion } from '../lib/browser';
-import { bezier, cssEase, cssMs } from '../lib/motion';
+import { cssEase, cssMs } from '../lib/motion';
 import { applyPrices } from './shop-price';
 import { initHeroBlob } from './hero-blob';
 import { mountFaceGlance, type FaceGlance } from './face-glance';
-import { introDebug, introDebugOn } from './intro-debug';
+import { introDebug } from './intro-debug';
 import { playSnick } from './ui-sound';
 import { bindAppViewport, syncAppViewport } from '../lib/viewport-layout';
 import { isTraverse, leaveForRoute, routeAfterSnick, takeRoute } from './arrow-route';
 import type { ArrowDir, ArrowTree } from '../lib/arrow-nav';
 import { shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
+import {
+  clearGalleryMask,
+  clearPin,
+  fadeLines as fadeLinesDom,
+  ghostBox as ghostBoxDom,
+  packDots,
+  pinAt,
+  visibleRect,
+  wheelPixels,
+} from './arrow-nav-dom';
+import { createWarmer } from './arrow-nav-warm';
+import { createIntro } from './arrow-nav-intro';
 
 type Dir = ArrowDir | 'up';
 
-// Landing intro, from the Jitter export (60fps frames in comments).
-// 0f holds the big face, 19.2f starts the shrink, 124.74f is the hand-off
-// frame, 202.2f is where everything has landed. 243.6f is the scene end.
-const INTRO_MS = 3370; // 202.2f
-const INTRO_HOLD_MS = 320; // 19.2f
-const INTRO_EYE_CLOSE_MS = 1199; // 71.94f
-const INTRO_MID_MS = 2079; // 124.74f
-const INTRO_COPY_MS = 2314; // 138.84f
-const INTRO_FACE_FROM = 150 / 38.1; // 3.937
-const INTRO_FACE_MID = 140.68 / 38.1; // 3.692
-const INTRO_PILL_SHIFT = 100;
-const INTRO_COPY_SHIFT = 50;
-const INTRO_EYE_SQUINT = 30 / 119; // wide slit / tall eye, from the export
-const INTRO_FEATURE_SCALE = 1.1; // features are 10% larger until the final shrink
 const SLIDE_MS = 4200;
-
-const easeFaceIn = bezier(0.432, 0, 0.756, 0.4);
-const easeFaceOut = bezier(0.34, 0, 0, 1);
-const EASE_PILL = 'cubic-bezier(0.34, 0, 0, 1)';
-const EASE_INTRO_FADE = 'cubic-bezier(0, 0, 0, 1)';
-const EASE_INTRO_LINE = 'cubic-bezier(0, 0, 0, 1)'; // same curve as the fade
-const EASE_EYE_OPEN = 'cubic-bezier(0.42, 0, 0, 0.999)';
-const EASE_EYE_CLOSE = 'cubic-bezier(0.42, 0, 0, 1)';
-const EASE_EYE_FINAL = 'cubic-bezier(0.34, 0, 0, 1)';
 
 export function initArrowNav(root: ParentNode = document) {
   const nav = root.querySelector<HTMLElement>('[data-arrow-nav]');
@@ -53,34 +42,8 @@ export function initArrowNav(root: ParentNode = document) {
   const moveMs = () => cssMs('--dur-nav');
   const gap = 8;
 
-  const visibleRect = () => {
-    const vv = window.visualViewport;
-    if (document.documentElement.hasAttribute('data-app-inset') && vv) {
-      return {
-        left: Math.round(vv.offsetLeft),
-        top: Math.round(vv.offsetTop),
-        width: Math.round(vv.width),
-        height: Math.round(vv.height),
-        right: Math.round(vv.offsetLeft + vv.width),
-        bottom: Math.round(vv.offsetTop + vv.height),
-      };
-    }
-    return {
-      left: 0,
-      top: 0,
-      width: window.innerWidth,
-      height: window.innerHeight,
-      right: window.innerWidth,
-      bottom: window.innerHeight,
-    };
-  };
-
   let screenId = 'landing';
   let generation = 0;
-  let introOn = true;
-  let introPlaying = true;
-  const introAnims: Animation[] = [];
-  let controlsTimer = 0;
   const faceGlance: FaceGlance = mountFaceGlance(nav);
   let pressed: HTMLElement | null = null;
   let pressFrom: 'key' | 'pointer' | null = null;
@@ -94,6 +57,9 @@ export function initArrowNav(root: ParentNode = document) {
   let fullGen = 0;
   let mediaGen = 0;
   let scrubLock = false;
+
+  const phone = () => matchMedia('(max-width: 759px)').matches;
+  const { warmUrl, warmSlide, warmDestination, warmRoutes, warmGallery, warmShopCards, cancelWarmIdle } = createWarmer(tree, phone);
 
   initHeroBlob(nav);
 
@@ -166,7 +132,7 @@ export function initArrowNav(root: ParentNode = document) {
   const syncGlance = () => {
     const face = nav.querySelector<HTMLElement>('[data-nav-face]');
     const faceOut = !face || face.hidden;
-    faceGlance.setEnabled(!faceOut && !introPlaying && !nav.classList.contains('is-intro'));
+    faceGlance.setEnabled(!faceOut && !intro.isPlaying() && !nav.classList.contains('is-intro'));
   };
 
   const paintChrome = (id: string) => {
@@ -238,161 +204,12 @@ export function initArrowNav(root: ParentNode = document) {
     syncGlance();
   };
 
-  const warmImages = new Map<string, HTMLImageElement>();
-  const warmVideos = new Map<string, HTMLVideoElement>();
-  let warmIdle = 0;
-  let warmGen = 0;
-
-  type WarmItem = { src: string; mobile?: string; poster: string; blur?: string; kind: string; href?: string };
-
-  const warmUrl = (src: string | undefined, priority: 'high' | 'low' | 'auto') => {
-    if (!src || warmImages.has(src)) return;
-    const img = new Image();
-    img.decoding = 'async';
-    img.fetchPriority = priority;
-    img.src = src;
-    img.decode().catch(() => {});
-    warmImages.set(src, img);
-  };
-
-  const warmSlide = (item: WarmItem | undefined, priority: 'high' | 'low' | 'auto') => {
-    if (!item?.src) return;
-    if (item.blur) warmUrl(item.blur, priority === 'low' ? 'low' : 'auto');
-    if (item.mobile && phone()) warmUrl(item.mobile, priority);
-    if (item.kind === 'video') {
-      if (item.poster) warmUrl(item.poster, priority);
-      if (!warmVideos.has(item.src)) {
-        const clip = document.createElement('video');
-        clip.preload = 'auto';
-        clip.muted = true;
-        clip.playsInline = true;
-        clip.src = item.src;
-        warmVideos.set(item.src, clip);
-      }
-      return;
-    }
-    warmUrl(item.src, priority);
-  };
-
-  const warmedPages = new Set<string>();
-
-  const warmDestination = (href: string | undefined) => {
-    if (!href || warmedPages.has(href)) return;
-    warmedPages.add(href);
-    fetch(href)
-      .then((response) => (response.ok ? response.text() : ''))
-      .then((html) => {
-        if (!html) return;
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const entry = doc.querySelector('.is-entry');
-        if (!entry) return;
-        entry.querySelectorAll('img').forEach((img) => {
-          const src = img.getAttribute('src');
-          if (!src) return;
-          const pre = new Image();
-          const srcset = img.getAttribute('srcset');
-          const sizes = img.getAttribute('sizes');
-          if (srcset) pre.srcset = srcset;
-          if (sizes) pre.sizes = sizes;
-          pre.decoding = 'async';
-          pre.src = src;
-          pre.decode().catch(() => {});
-          warmImages.set(src, pre);
-        });
-        entry.querySelectorAll('video').forEach((video) => {
-          const poster = video.getAttribute('poster');
-          const source = video.getAttribute('data-src') || video.getAttribute('src');
-          if (poster) warmSlide({ src: poster, poster: '', kind: 'image' }, 'high');
-          if (source) warmSlide({ src: source, poster: poster || '', kind: 'video' }, 'auto');
-        });
-      })
-      .catch(() => {});
-  };
-
-  const warmRoutes = (id: string) => {
-    tree.nodes.forEach((node) => {
-      if (node.parent !== id) return;
-      if (node.href && !warmedPages.has(node.href)) {
-        warmedPages.add(node.href);
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.href = node.href;
-        document.head.append(link);
-      }
-      if (node.kind === 'gallery' && node.slides[0]) {
-        warmSlide(node.slides[0], 'high');
-        warmDestination(node.slides[0].href);
-      }
-    });
-  };
-
-  const cancelWarmIdle = () => {
-    warmGen += 1;
-    if (!warmIdle) return;
-    if (typeof cancelIdleCallback === 'function') cancelIdleCallback(warmIdle);
-    else clearTimeout(warmIdle);
-    warmIdle = 0;
-  };
-
-  const scheduleWarmIdle = (fn: () => void) => {
-    if (typeof requestIdleCallback === 'function') {
-      warmIdle = requestIdleCallback(fn, { timeout: 1500 });
-    } else {
-      warmIdle = window.setTimeout(fn, 120) as unknown as number;
-    }
-  };
-
-  const warmGallery = (slides: WarmItem[], index: number) => {
-    cancelWarmIdle();
-    const count = slides.length;
-    if (!count) return;
-    const near = new Set<number>();
-    const mark = (i: number, priority: 'high' | 'low' | 'auto') => {
-      const at = (i + count) % count;
-      near.add(at);
-      warmSlide(slides[at], priority);
-      warmDestination(slides[at]?.href);
-    };
-    mark(index, 'high');
-    if (count < 2) return;
-    mark(index + 1, 'high');
-    mark(index - 1, 'auto');
-    if (count > 3) {
-      mark(index + 2, 'auto');
-      mark(index - 2, 'low');
-    }
-    const rest = slides.map((_, i) => i).filter((i) => !near.has(i));
-    if (!rest.length) return;
-    const gen = warmGen;
-    let cursor = 0;
-    const step = () => {
-      if (gen !== warmGen) return;
-      warmIdle = 0;
-      const at = rest[cursor++];
-      if (at == null) return;
-      warmSlide(slides[at], 'low');
-      if (cursor < rest.length) scheduleWarmIdle(step);
-    };
-    scheduleWarmIdle(step);
-  };
-
   const galleryMedia = () => nav.querySelector<HTMLElement>('.arrow-gallery-media')!;
 
   const paintBlur = (blur: string | undefined) => {
     const frame = galleryMedia();
     if (blur) frame.style.setProperty('--gallery-lqip', `url('${blur}')`);
     else frame.style.removeProperty('--gallery-lqip');
-  };
-
-  const packDots = (dots: HTMLElement[]) => {
-    const active = Math.max(0, dots.findIndex((dot) => dot.classList.contains('is-on')));
-    const furthest = Math.max(active, dots.length - 1 - active) - 0.5;
-    dots.forEach((dot, i) => {
-      if (i === 0) return;
-      const dist = furthest <= 0 ? 0 : Math.min(1, (Math.abs(i - 0.5 - active) - 0.5) / furthest);
-      const gap = Math.round(8 * (1 - dist) ** 2);
-      dot.style.marginLeft = `${gap}px`;
-    });
   };
 
   const projectPillMax = () => {
@@ -715,21 +532,6 @@ export function initArrowNav(root: ParentNode = document) {
     wakeProgress();
   };
 
-  const clearPin = (el: HTMLElement) => {
-    el.style.position = '';
-    el.style.left = '';
-    el.style.top = '';
-    el.style.right = '';
-    el.style.bottom = '';
-    el.style.margin = '';
-    el.style.width = '';
-    el.style.height = '';
-    el.style.transform = '';
-    el.style.opacity = '';
-  };
-
-  const phone = () => matchMedia('(max-width: 759px)').matches;
-
   const controlSize = () => {
     const n = parseFloat(getComputedStyle(nav).getPropertyValue('--arrow-control'));
     return Number.isFinite(n) ? Math.round(n) : 64;
@@ -1014,19 +816,6 @@ export function initArrowNav(root: ParentNode = document) {
     });
   };
 
-  const pinAt = (el: HTMLElement, rect: DOMRect) => {
-    const parent = (el.offsetParent as HTMLElement | null)?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    el.style.position = 'absolute';
-    el.style.left = `${Math.round(rect.left - parent.left)}px`;
-    el.style.top = `${Math.round(rect.top - parent.top)}px`;
-    el.style.right = 'auto';
-    el.style.bottom = 'auto';
-    el.style.margin = '0';
-    el.style.width = `${Math.round(rect.width)}px`;
-    el.style.height = `${Math.round(rect.height)}px`;
-    el.style.transform = 'none';
-  };
-
   const hubPoint = () => {
     const slot = nav.querySelector<HTMLElement>('.arrow-slot')!.getBoundingClientRect();
     return { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 };
@@ -1060,123 +849,10 @@ export function initArrowNav(root: ParentNode = document) {
     caption.style.top = `${Math.round((bottom + nav.clientHeight) / 2)}px`;
   };
 
-  const splitLines = (el: HTMLElement) => {
-    const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-    if (!text || el.querySelector('button, a')) return [el];
-    const words = text.split(' ');
-    const probe = document.createElement('span');
-    el.replaceChildren(probe);
-    const holders = words.map((word) => {
-      const span = document.createElement('span');
-      span.textContent = word;
-      return span;
-    });
-    holders.forEach((span, index) => {
-      if (index) probe.append(document.createTextNode(' '));
-      probe.append(span);
-    });
-    const groups: HTMLElement[][] = [];
-    let top = -1;
-    holders.forEach((span) => {
-      const next = span.offsetTop;
-      if (!groups.length || Math.abs(next - top) > 2) {
-        groups.push([span]);
-        top = next;
-      } else groups[groups.length - 1].push(span);
-    });
-    el.replaceChildren();
-    return groups.map((group) => {
-      const line = document.createElement('span');
-      line.className = 'arrow-line';
-      line.textContent = group.map((span) => span.textContent).join(' ');
-      el.append(line);
-      return line;
-    });
-  };
+  const fadeLines = (target: ParentNode) => fadeLinesDom(target, moveMs());
+  const ghostBox = (el: HTMLElement) => ghostBoxDom(nav, el, moveMs());
 
-  const fadeLines = (root: ParentNode) => {
-    const blocks = [...root.querySelectorAll<HTMLElement>('[data-nav-line], [data-nav-caption]')].filter(
-      (el) => !el.closest('[hidden]') && (el.hasAttribute('data-nav-caption') || !el.closest('[data-nav-caption]')) && (el.textContent ?? '').trim(),
-    );
-    const lineDelay = 80;
-    const ease = cssEase('--ease-nav');
-    let index = 0;
-    blocks.forEach((block) => {
-      const project = block.querySelector<HTMLElement>('[data-nav-project]');
-      const buy = block.querySelector<HTMLElement>('[data-nav-buy]');
-      const lines = block.hasAttribute('data-nav-caption')
-        ? [
-            ...[...block.querySelectorAll<HTMLElement>('[data-nav-line]')].filter((line) => !line.hidden).flatMap((line) => splitLines(line)),
-            ...(project && !project.hidden ? [project] : []),
-            ...(buy && !buy.hidden ? [buy] : []),
-          ]
-        : !block.querySelector('button')
-          ? splitLines(block)
-          : [block];
-      lines.forEach((line) => {
-        const anim = line.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: moveMs(),
-          delay: index * lineDelay,
-          easing: ease,
-          fill: 'both',
-        });
-        index += 1;
-        anim.finished.finally(() => anim.cancel()).catch(() => {});
-      });
-    });
-  };
-
-  const ghostBox = (el: HTMLElement) => {
-    const ghost = el.cloneNode(true) as HTMLElement;
-    ghost.querySelectorAll('[data-nav-flight]').forEach((node) => node.remove());
-    if (!(ghost.textContent ?? '').trim()) return;
-    const shape = getComputedStyle(el);
-    const navStyle = getComputedStyle(nav);
-    const lineStyles = [...el.querySelectorAll<HTMLElement>('.arrow-line')].map((line) => getComputedStyle(line));
-    const bodyStyles = [...el.querySelectorAll<HTMLElement>('.arrow-body')].map((body) => getComputedStyle(body));
-    ghost.setAttribute('aria-hidden', 'true');
-    ghost.classList.add('arrow-copy-ghost');
-    for (const prop of ['--arrow-control', '--arrow-fill', '--arrow-pill-h', '--arrow-face']) {
-      const val = navStyle.getPropertyValue(prop).trim();
-      if (val) ghost.style.setProperty(prop, val);
-    }
-    const rect = el.getBoundingClientRect();
-    ghost.style.left = `${Math.round(rect.left)}px`;
-    ghost.style.top = `${Math.round(rect.top)}px`;
-    ghost.style.width = `${Math.round(rect.width)}px`;
-    ghost.style.bottom = 'auto';
-    ghost.style.transform = 'none';
-    ghost.style.fontSize = shape.fontSize;
-    ghost.style.lineHeight = shape.lineHeight;
-    ghost.style.letterSpacing = shape.letterSpacing;
-    ghost.style.textAlign = shape.textAlign;
-    ghost.style.alignItems = shape.alignItems;
-    ghost.style.color = shape.color;
-    ghost.querySelectorAll<HTMLElement>('.arrow-line').forEach((line, index) => {
-      const from = lineStyles[index];
-      if (!from) return;
-      line.style.textAlign = from.textAlign;
-      line.style.color = from.color;
-    });
-    ghost.querySelectorAll<HTMLElement>('.arrow-body').forEach((body, index) => {
-      const from = bodyStyles[index];
-      if (!from) return;
-      body.style.marginTop = from.marginTop;
-      body.style.marginBottom = from.marginBottom;
-    });
-    document.body.append(ghost);
-    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: moveMs(), easing: cssEase('--ease-out'), fill: 'forwards' }).finished.finally(() => ghost.remove());
-  };
-
-let galleryMaskOpen: boolean | null = null;
-
-  const clearGalleryMask = (gallery: HTMLElement) => {
-    gallery.style.transition = 'none';
-    gallery.style.opacity = '';
-    gallery.style.clipPath = '';
-    gallery.getBoundingClientRect();
-    gallery.style.transition = '';
-  };
+  let galleryMaskOpen: boolean | null = null;
 
   const dropFlights = () => {
     nav.querySelectorAll('.arrow-flight').forEach((el) => el.remove());
@@ -1480,22 +1156,9 @@ let galleryMaskOpen: boolean | null = null;
     return true;
   };
 
-  const wheelPixels = (event: WheelEvent) => {
-    let dx = event.deltaX;
-    let dy = event.deltaY;
-    if (event.deltaMode === 1) {
-      dx *= 16;
-      dy *= 16;
-    } else if (event.deltaMode === 2) {
-      dx *= window.innerWidth;
-      dy *= window.innerHeight;
-    }
-    return Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-  };
-
   const travel = (id: string, push: boolean) => {
     if (id === screenId || (id !== 'landing' && !nodes.has(id))) return;
-    if (introPlaying) endIntro();
+    if (intro.isPlaying()) intro.end();
     // Release before cloning flights so a pressed scale does not ride the ghost.
     setPressed(null, null);
     nav.querySelectorAll('.is-pressed').forEach((el) => {
@@ -1565,7 +1228,7 @@ let galleryMaskOpen: boolean | null = null;
     screenId = id;
     paintChrome(id);
     warmRoutes(id);
-    if (wasLanding !== (id === 'landing')) fadeHint(id === 'landing');
+    if (wasLanding !== (id === 'landing')) intro.fadeHint(id === 'landing');
     window.scrollTo(0, 0);
     const enteringGallery = !wasGallery && nav.dataset.kind === 'gallery';
     const outward = depthOf(id) > depthOf(fromId);
@@ -1928,7 +1591,7 @@ let galleryMaskOpen: boolean | null = null;
   };
 
   const onGalleryWheel = (event: WheelEvent) => {
-    if (introOn || pressFrom) return;
+    if (intro.isOn() || pressFrom) return;
     if (event.ctrlKey || event.metaKey) return;
     if (isTypingTarget(event.target)) return;
     if (document.documentElement.classList.contains('is-contact-open')) return;
@@ -1966,12 +1629,12 @@ let galleryMaskOpen: boolean | null = null;
   nav.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     const project = (event.target as Element).closest<HTMLElement>('[data-nav-project]');
-    if (project && !project.hidden && nav.contains(project) && !introOn) {
+    if (project && !project.hidden && nav.contains(project) && !intro.isOn()) {
       playSnick();
       return;
     }
     const button = (event.target as Element).closest<HTMLElement>('[data-dir]');
-    if (!button || button.hidden || introOn || !nav.contains(button)) return;
+    if (!button || button.hidden || intro.isOn() || !nav.contains(button)) return;
     setPressed(button, 'pointer', '');
     try {
       button.setPointerCapture(event.pointerId);
@@ -2039,7 +1702,7 @@ let galleryMaskOpen: boolean | null = null;
   };
 
   galleryEl().addEventListener('click', (event) => {
-    if (introOn || screen()?.kind !== 'gallery') return;
+    if (intro.isOn() || screen()?.kind !== 'gallery') return;
     if (scrubbing) return;
     const target = event.target as Element | null;
     if (target?.closest?.('[data-nav-dots], [data-nav-scrub]')) return;
@@ -2054,7 +1717,7 @@ let galleryMaskOpen: boolean | null = null;
 
   dotsEl().addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
-    if (introOn || scrubbing || pressFrom) return;
+    if (intro.isOn() || scrubbing || pressFrom) return;
     if (!phone()) return;
     const node = screen();
     if (!node || node.kind !== 'gallery' || node.slides.length < 2) return;
@@ -2140,7 +1803,7 @@ let galleryMaskOpen: boolean | null = null;
     if (document.documentElement.classList.contains('is-contact-open')) return;
     if ((event.key === ' ' || event.key === 'Enter') && screen()?.kind === 'gallery') {
       event.preventDefault();
-      if (event.repeat || introOn || pressFrom) return;
+      if (event.repeat || intro.isOn() || pressFrom) return;
       if (screen()?.full) return;
       setFull(!full);
       return;
@@ -2152,8 +1815,8 @@ let galleryMaskOpen: boolean | null = null;
       return;
     }
     event.preventDefault();
-    if (introPlaying) endIntro();
-    if (event.repeat || introOn || pressFrom) return;
+    if (intro.isPlaying()) intro.end();
+    if (event.repeat || intro.isOn() || pressFrom) return;
     const projectLink = nav.querySelector<HTMLElement>('[data-nav-project]');
     const button =
       dir === 'down' && screen()?.kind === 'gallery' && projectLink && !projectLink.hidden
@@ -2186,261 +1849,16 @@ let galleryMaskOpen: boolean | null = null;
     travel(String(id), false);
   });
 
-  const hintEl = () => nav.querySelector<HTMLElement>('[data-nav-hint]');
-  let hintGen = 0;
-
-  const pulseHint = () => {
-    const hint = hintEl();
-    if (!hint || reduce || hint.hidden) return;
-    const pulseMs = 2200;
-    const hintSolid = 0.9;
-    const hintFaint = 0.3;
-    hint.animate([{ opacity: hintSolid }, { opacity: hintFaint }], {
-      duration: pulseMs,
-      easing: 'linear',
-      direction: 'alternate',
-      iterations: Infinity,
-    });
-  };
-
-  const fadeHint = (show: boolean) => {
-    const hint = hintEl();
-    if (!hint) return;
-    const gen = ++hintGen;
-    const wasHidden = hint.hidden;
-    const from = show && wasHidden ? 0 : Number(getComputedStyle(hint).opacity);
-    hint.getAnimations().forEach((anim) => anim.cancel());
-    if (reduce) {
-      hint.hidden = !show;
-      hint.style.opacity = '';
-      if (show) pulseHint();
-      return;
-    }
-    if (show) hint.hidden = false;
-    const anim = hint.animate([{ opacity: Number.isFinite(from) ? from : 1 }, { opacity: show ? 1 : 0 }], {
-      duration: moveMs(),
-      easing: cssEase('--ease-out'),
-      fill: 'forwards',
-    });
-    anim.finished.finally(() => {
-      if (gen !== hintGen) return;
-      anim.cancel();
-      hint.style.opacity = '';
-      if (show) pulseHint();
-      else hint.hidden = true;
-    }).catch(() => {});
-  };
-
-  const introShift = (dir: string): [number, number] => {
-    if (dir === 'up') return [0, -INTRO_PILL_SHIFT];
-    if (dir === 'down') return [0, INTRO_PILL_SHIFT];
-    if (dir === 'left') return [-INTRO_PILL_SHIFT, 0];
-    return [INTRO_PILL_SHIFT, 0];
-  };
-
-  const playIntroControls = () => {
-    const anims: Animation[] = [];
-    const pillMs = INTRO_MS - INTRO_MID_MS;
-    const copyMs = INTRO_MS - INTRO_COPY_MS;
-    nav.querySelectorAll<HTMLElement>('.arrow-pill:not([hidden]), .arrow-back:not([hidden])').forEach((el) => {
-      if (el.getBoundingClientRect().width < 1) return;
-      const dir = el.dataset.dir ?? 'up';
-      const [dx, dy] = introShift(dir);
-      anims.push(
-        el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], {
-          duration: pillMs,
-          delay: INTRO_MID_MS,
-          easing: EASE_PILL,
-          fill: 'both',
-        }),
-      );
-      anims.push(
-        el.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: copyMs,
-          delay: INTRO_COPY_MS,
-          easing: EASE_INTRO_FADE,
-          fill: 'both',
-        }),
-      );
-    });
-    const copy = nav.querySelector<HTMLElement>('.arrow-copy');
-    if (copy && !copy.hidden) {
-      anims.push(
-        copy.animate([{ translate: `0px -${INTRO_COPY_SHIFT}px` }, { translate: '0px 0px' }], {
-          duration: copyMs,
-          delay: INTRO_COPY_MS,
-          easing: EASE_INTRO_LINE,
-          fill: 'both',
-        }),
-      );
-      anims.push(
-        copy.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: copyMs,
-          delay: INTRO_COPY_MS,
-          easing: EASE_INTRO_FADE,
-          fill: 'both',
-        }),
-      );
-    }
-    const hint = nav.querySelector<HTMLElement>('.arrow-hint');
-    if (hint && !hint.hidden && hint.getBoundingClientRect().height > 0) {
-      anims.push(
-        hint.animate([{ translate: `0px ${INTRO_COPY_SHIFT}px` }, { translate: '0px 0px' }], {
-          duration: copyMs,
-          delay: INTRO_COPY_MS,
-          easing: EASE_INTRO_LINE,
-          fill: 'both',
-        }),
-      );
-      anims.push(
-        hint.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: copyMs,
-          delay: INTRO_COPY_MS,
-          easing: EASE_INTRO_FADE,
-          fill: 'both',
-        }),
-      );
-    }
-    introAnims.push(...anims);
-    controlsTimer = window.setTimeout(() => nav.classList.add('is-controls'), INTRO_MID_MS);
-  };
-
-  const playIntroEyes = (ms: number) => {
-    const squint = `scaleY(${INTRO_EYE_SQUINT})`;
-    const open = 'scaleY(1)';
-    const closeAt = Math.round((INTRO_EYE_CLOSE_MS / ms) * 1000) / 1000;
-    const midAt = Math.round((INTRO_MID_MS / ms) * 1000) / 1000;
-    const holdAt = Math.round((INTRO_HOLD_MS / ms) * 1000) / 1000;
-    nav.querySelectorAll<SVGPathElement>('.arrow-face-blob [data-face-eye]').forEach((eye) => {
-      const right = eye.dataset.faceEye === 'right';
-      const frames: Keyframe[] = right
-        ? [
-            { offset: 0, transform: squint, easing: 'linear' },
-            { offset: holdAt, transform: squint, easing: EASE_EYE_OPEN },
-            { offset: closeAt, transform: open, easing: EASE_EYE_CLOSE },
-            { offset: midAt, transform: squint, easing: EASE_EYE_FINAL },
-            { offset: 1, transform: open },
-          ]
-        : [
-            { offset: 0, transform: squint, easing: 'linear' },
-            { offset: closeAt, transform: squint, easing: EASE_EYE_CLOSE },
-            { offset: midAt, transform: open },
-          ];
-      introAnims.push(eye.animate(frames, { duration: ms, easing: 'linear', fill: 'both' }));
-    });
-  };
-
-  const playIntroFeatures = () => {
-    const move = nav.querySelector<SVGGElement>('.arrow-face-blob [data-face-move]');
-    if (!move) return;
-    introAnims.push(
-      move.animate([{ transform: `scale(${INTRO_FEATURE_SCALE})` }, { transform: 'scale(1)' }], {
-        duration: INTRO_MS - INTRO_MID_MS,
-        delay: INTRO_MID_MS,
-        easing: EASE_EYE_FINAL,
-        fill: 'both',
-      }),
-    );
-  };
-
-  function endIntro() {
-    introPlaying = false;
-    introOn = false;
-    clearTimeout(controlsTimer);
-    nav.classList.add('is-controls');
-    introDebug.end();
-    introAnims.splice(0).forEach((anim) => anim.cancel());
-    nav.classList.remove('is-face-svg');
-    const scaleEl = nav.querySelector<HTMLElement>('[data-nav-scale]');
-    const blob = nav.querySelector<HTMLElement>('.arrow-face-blob');
-    scaleEl?.getAnimations().forEach((anim) => anim.cancel());
-    const parts = [scaleEl, blob].filter((el): el is HTMLElement => !!el);
-    const drawn = scaleEl ? getComputedStyle(scaleEl) : null;
-    if (scaleEl && drawn) {
-      const { width, height, transform } = drawn;
-      parts.forEach((el) => {
-        el.style.transition = 'none';
-        el.style.width = width;
-        el.style.height = height;
-      });
-      scaleEl.style.transform = transform;
-    }
-    settleFace();
-    nav.classList.remove('is-intro');
-    parts.forEach((el) => el.getBoundingClientRect());
-    parts.forEach((el) => {
-      el.style.transition = '';
-      el.style.width = '';
-      el.style.height = '';
-    });
-    if (scaleEl) scaleEl.style.transform = '';
-    nav.setAttribute('data-intro-settled', '');
-    syncGlance();
-    pulseHint();
-  }
-
-  const dropFaceFilter = () => {
-    nav.querySelector('.arrow-face-blob g')?.removeAttribute('filter');
-  };
-
-  const showRestingFace = () => {
-    dropFaceFilter();
-    nav.querySelector('.arrow-face-blob')?.classList.add('is-face-settled');
-  };
-
-  const settleFace = () => {
-    showRestingFace();
-  };
-
-  const runIntro = () => {
-    const scaleEl = nav.querySelector<HTMLElement>('[data-nav-scale]')!;
-    if (reduce) {
-      settleFace();
-      nav.classList.remove('is-intro');
-      introOn = false;
-      introPlaying = false;
-      nav.setAttribute('data-intro-settled', '');
-      pulseHint();
-      syncGlance();
-      return;
-    }
-    const phone = matchMedia('(max-width: 759px)').matches;
-    const face = parseFloat(getComputedStyle(nav).getPropertyValue('--arrow-face')) || (phone ? 48 : 70);
-    scaleEl.style.transform = 'none';
-    nav.classList.add('is-face-svg');
-    showRestingFace();
-    introDebug.path('svg');
-    playIntroEyes(INTRO_MS);
-    playIntroFeatures();
-    playIntroControls();
-    const started = performance.now();
-    introDebug.start(started);
-    const frame = (now: number) => {
-      if (!introPlaying) return;
-      const workFrom = introDebugOn ? performance.now() : 0;
-      const t = now - started;
-      let zoom = INTRO_FACE_FROM;
-      if (t > INTRO_HOLD_MS) {
-        const hold = Math.min(1, (t - INTRO_HOLD_MS) / (INTRO_MID_MS - INTRO_HOLD_MS));
-        zoom = INTRO_FACE_FROM + (INTRO_FACE_MID - INTRO_FACE_FROM) * easeFaceIn(hold);
-      }
-      if (t > INTRO_MID_MS) {
-        const land = Math.min(1, (t - INTRO_MID_MS) / (INTRO_MS - INTRO_MID_MS));
-        zoom = INTRO_FACE_MID + (1 - INTRO_FACE_MID) * easeFaceOut(land);
-      }
-      const size = Math.max(1, Math.round(face * zoom));
-      scaleEl.style.width = `${size}px`;
-      scaleEl.style.height = `${size}px`;
-      if (introDebugOn) introDebug.frame(now, performance.now() - workFrom);
-      if (t < INTRO_MS) requestAnimationFrame(frame);
-      else {
-        endIntro();
-        const hash = location.hash.replace('#', '');
-        if (hash && nodes.has(hash)) travel(hash, false);
-      }
-    };
-    requestAnimationFrame(frame);
-  };
+  const intro = createIntro({
+    nav,
+    reduce,
+    moveMs,
+    syncGlance,
+    onSettledHash: () => {
+      const hash = location.hash.replace('#', '');
+      if (hash && nodes.has(hash)) travel(hash, false);
+    },
+  });
 
   const hash = location.hash.replace('#', '');
   const start = nav.dataset.start && nodes.has(nav.dataset.start) ? nav.dataset.start : '';
@@ -2461,44 +1879,6 @@ let galleryMaskOpen: boolean | null = null;
     nav.classList.add('is-full', 'is-cover');
   }
   warmRoutes(screenId);
-  const warmedCards = new Set<string>();
-  const warmShopCards = (href: string) => {
-    if (warmedCards.has(href)) return Promise.resolve();
-    warmedCards.add(href);
-    const job = fetch(href)
-      .then((res) => res.text())
-      .then((html) => {
-        const urls = new Set<string>();
-        const decode = (value: string) => urls.add(value.replaceAll('&amp;', '&').replaceAll('&#38;', '&'));
-        for (const chunk of html.split(/data-vt="[lr]1"/).slice(1)) {
-          const img = chunk.match(/<img\b[^>]*>/);
-          if (!img) continue;
-          const src = img[0].match(/\ssrc="([^"]+)"/);
-          const set = img[0].match(/\ssrcset="([^"]+)"/);
-          if (src) decode(src[1]);
-          if (set) {
-            for (const part of set[1].split(',')) {
-              const url = part.trim().split(/\s+/)[0];
-              if (url) decode(url);
-            }
-          }
-          const bg = chunk.match(/background-image:url\(&#34;([^"&]+)/);
-          if (bg) decode(bg[1]);
-        }
-        return Promise.all([...urls].map((src) => new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve(null);
-          img.onerror = () => resolve(null);
-          img.src = src;
-        })));
-      })
-      .catch(() => {
-        warmedCards.delete(href);
-      });
-    const root = window as Window & { __shopWarm?: Promise<unknown> };
-    root.__shopWarm = job;
-    return job;
-  };
   const restoreShopFrame = (photo: HTMLImageElement) => {
     const frame = photo.parentElement;
     if (!frame) return;
@@ -2622,21 +2002,8 @@ let galleryMaskOpen: boolean | null = null;
   window.addEventListener('resize', relayout);
   const pillResize = new ResizeObserver(() => fitProjectLink());
   pillResize.observe(nav);
-  if (opened === 'landing') runIntro();
-  else {
-    introPlaying = false;
-    introOn = false;
-    const still = [...nav.querySelectorAll<HTMLElement>('.arrow-face-scale, .arrow-face-blob')];
-    still.forEach((el) => (el.style.transition = 'none'));
-    nav.classList.remove('is-intro');
-    still.forEach((el) => el.getBoundingClientRect());
-    requestAnimationFrame(() => still.forEach((el) => (el.style.transition = '')));
-    nav.classList.add('is-controls');
-    settleFace();
-    nav.setAttribute('data-intro-settled', '');
-    const hint = nav.querySelector<HTMLElement>('[data-nav-hint]');
-    if (hint) hint.hidden = true;
-  }
+  if (opened === 'landing') intro.run();
+  else intro.skipImmediately();
   const flyHome = (to: string) => {
     requestAnimationFrame(() => requestAnimationFrame(() => travel(to, false)));
   };

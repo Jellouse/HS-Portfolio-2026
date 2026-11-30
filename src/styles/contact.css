@@ -1,0 +1,372 @@
+html.is-contact-open,
+html.is-contact-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.contact-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--page-bg);
+  color: var(--ink);
+  outline: none;
+}
+
+.contact-panel.is-closed {
+  display: none;
+}
+
+/* The opening fade runs from ContactDrawer: the panel is created hidden, so an
+   animation declared here would never start. `is-entered` is still the flag that
+   says the enter is done, and a step change must not replay it. */
+.contact-panel.is-entered {
+  animation: none;
+}
+
+.contact-hub {
+  height: 100%;
+  color: inherit;
+}
+
+.contact-hub[data-chrome-vt] :is(.contact-ask, .contact-field):not([hidden]) {
+  view-transition-name: contact-field;
+}
+
+.contact-hub[data-chrome-vt] .arrow-pill[data-dir='down'] {
+  view-transition-name: contact-pill-down;
+}
+
+.contact-hub .arrow-stage:has(.contact-center) {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  align-items: center;
+}
+
+.contact-center {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  grid-row: 2;
+  pointer-events: none;
+}
+
+.contact-center .contact-ask,
+.contact-center .contact-field {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  pointer-events: auto;
+}
+
+.contact-ask {
+  box-sizing: border-box;
+  /* Wide enough for the widest row of pills, because this box is the snapshot
+     the step transition animates. A narrower box would clip the pill ends. */
+  width: max-content;
+  max-width: calc(100% - 2 * var(--margin));
+  margin: 0;
+  text-align: center;
+}
+
+.contact-ask-title {
+  margin: 0 0 var(--space-md);
+  font-size: var(--text);
+  line-height: var(--lh);
+  font-weight: 400;
+  letter-spacing: var(--track);
+}
+
+.contact-options {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.contact-options-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-panel[data-step='1'] .contact-ask-title,
+  .contact-panel[data-step='1'] .contact-options-row {
+    animation: contact-ask-in var(--dur-media) var(--ease-out-expo) both;
+  }
+
+  .contact-panel[data-step='1'] .contact-options-row:not(:first-child) {
+    animation-delay: 30ms;
+  }
+}
+
+@keyframes contact-ask-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+.contact-option {
+  --press: 1;
+  box-sizing: border-box;
+  margin: 0;
+  height: var(--arrow-pill-h);
+  padding: 0 var(--space-md);
+  display: grid;
+  place-items: center;
+  font-size: var(--text);
+  line-height: var(--lh);
+  letter-spacing: var(--track);
+  color: var(--ink);
+  white-space: nowrap;
+  background: var(--arrow-fill);
+  border-radius: var(--arrow-pill-radius);
+  transform-origin: center;
+  scale: var(--press);
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out),
+    scale 0ms linear;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Only after the pointer has actually moved inside the form. On open the
+     pointer still rests where the landing's Down button was, which lands on the
+     bottom option and made it look pre-selected. */
+  .contact-hub[data-pointer] .contact-option:hover:not(.is-pressed):not(:focus-visible) {
+    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+  }
+}
+
+/* Opening with the keyboard focuses the first option so Tab and arrows have a
+   place to start. That must not tint it. Left and Right choose one, and the
+   red fill is what shows the choice. */
+.contact-hub .contact-option:focus-visible {
+  outline: none;
+}
+
+.contact-option[data-chosen] {
+  background: var(--red);
+  color: var(--bg);
+}
+
+.contact-option[data-chosen]:focus-visible {
+  background: var(--red);
+  color: var(--bg);
+}
+
+.contact-option.is-pressed {
+  background: var(--red);
+  color: var(--bg);
+}
+
+/* Back and Next sit in the leftover bands above and below the form, the same
+   way the landing chrome sits in the space around the face. */
+.contact-hub .arrow-back,
+.contact-hub .arrow-pill[data-dir='down'] {
+  position: relative;
+  left: auto;
+  top: auto;
+  bottom: auto;
+  transform: none;
+  /* No centering translate here — individual scale is safe again. */
+  scale: var(--press);
+}
+
+.contact-hub .arrow-back {
+  grid-row: 1;
+}
+
+.contact-hub .arrow-pill[data-dir='down'] {
+  grid-row: 3;
+}
+
+@media (max-width: 759px) {
+  .contact-options,
+  .contact-options-row {
+    gap: 6px;
+  }
+
+  .contact-option {
+    /* The three-wide row is about 15em of text. Whatever is left over becomes padding. */
+    padding: 0 min(10px, calc((100vw - 2 * var(--margin) - 15em - 12px) / 6));
+  }
+
+  /* Step 1 on a phone: pick a service to continue, no Next chrome.
+     390x695 is the reference. Gap and padding take the leftover width after
+     the three labels, so the row stays inside the viewport as the phone
+     narrows. Label size drops a step when the row is tight. */
+  .contact-panel[data-step='1'] .contact-hub .arrow-pill[data-dir='down'] {
+    display: none;
+  }
+
+  .contact-panel[data-step='1'] .contact-hub .arrow-stage {
+    container-type: inline-size;
+    container-name: contact-step;
+  }
+
+  .contact-panel[data-step='1'] .contact-ask {
+    --contact-ask-free: calc(100vw - var(--gutter) - 14em);
+    --contact-ask-gap: clamp(6px, calc(var(--contact-ask-free) / 6.5), var(--space-2xs));
+    --contact-ask-pad: clamp(6px, calc((var(--contact-ask-free) - 2 * var(--contact-ask-gap)) / 6), var(--space-sm));
+    --contact-ask-h: clamp(40px, 13.333vw, 52px);
+    width: max-content;
+    max-width: calc(100vw - var(--gutter));
+    font-size: var(--text);
+  }
+
+  .contact-panel[data-step='1'] .contact-ask-title {
+    font-size: var(--text-hint);
+    line-height: var(--lh-hint);
+  }
+
+  .contact-panel[data-step='1'] .contact-options,
+  .contact-panel[data-step='1'] .contact-options-row {
+    gap: var(--contact-ask-gap);
+    max-width: 100%;
+  }
+
+  .contact-panel[data-step='1'] .contact-option {
+    height: var(--contact-ask-h);
+    padding: 0 var(--contact-ask-pad);
+    border-radius: calc(var(--contact-ask-h) / 2);
+    font-size: var(--text);
+    line-height: var(--lh);
+  }
+
+  @container contact-step (max-width: 359px) {
+    .contact-ask {
+      --text: var(--text-ui);
+      --lh: var(--lh-ui);
+    }
+  }
+
+  @container contact-step (max-width: 329px) {
+    .contact-ask {
+      --text: var(--text-hint-sm);
+      --lh: var(--lh-hint-sm);
+    }
+  }
+}
+
+.contact-field {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: min(25em, calc(100% - 2 * var(--margin)));
+  min-height: var(--arrow-control);
+  max-height: calc(var(--lh) * 8 + 16px + 16px);
+  padding: 16px var(--space-md);
+  background: var(--arrow-fill);
+  /* Half the control height, the same pill as the option buttons, so a
+     one-line field has fully round ends. */
+  border-radius: var(--arrow-pill-radius);
+}
+
+.contact-field textarea,
+.contact-field input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text);
+  line-height: var(--lh);
+  letter-spacing: var(--track);
+  color: var(--ink);
+  text-align: center;
+  background: none;
+  border: 0;
+  outline: none;
+  resize: none;
+}
+
+.contact-field textarea {
+  height: var(--lh);
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.contact-field.is-multi textarea {
+  text-align: left;
+}
+
+.contact-field.is-full textarea {
+  overflow-y: auto;
+}
+
+.contact-field ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.contact-field :is(textarea, input):focus-visible {
+  outline: none;
+}
+
+.contact-hub .arrow-pill:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.contact-done-stack {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  width: min(24em, calc(100% - 2 * var(--margin)));
+  transform: translate(-50%, -50%);
+}
+
+.contact-done {
+  margin: 0;
+  font-size: var(--text);
+  line-height: var(--lh);
+  letter-spacing: var(--track);
+  color: var(--ink);
+  text-align: center;
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-done-stack {
+    animation: text-blur-in 550ms var(--ease-out-expo) both;
+  }
+
+  html[data-contact-vt] .contact-done-stack {
+    animation: none;
+  }
+}
+
+.project-menu > a,
+.project-menu > button {
+  color: var(--muted);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+
+.project-menu:has(> :hover) > :not(:hover) {
+  color: var(--muted);
+}
+
+.project-menu > :hover,
+.project-menu > :focus-visible {
+  color: var(--ink);
+}
+

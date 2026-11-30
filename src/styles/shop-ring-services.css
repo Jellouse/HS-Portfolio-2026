@@ -1,0 +1,530 @@
+.shop-page {
+  position: relative;
+  padding-top: var(--intro-name-top, round(77.2svh, 1px));
+}
+
+.shop-head {
+  --ring-w: min(100vw, round(100svh, 1px));
+  display: block;
+  margin: 0;
+  text-align: center;
+}
+
+.shop-head .shop-head-title,
+.shop-head .shop-head-sub {
+  text-align: center;
+}
+
+.shop-head .shop-head-sub {
+  color: var(--muted);
+}
+
+.shop-ring-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.shop-ring {
+  position: absolute;
+  top: calc(var(--ring-w) / -2);
+  left: 50%;
+  box-sizing: border-box;
+  width: var(--ring-w, min(100vw, round(100svh, 1px)));
+  height: var(--ring-w, min(100vw, round(100svh, 1px)));
+  margin-left: calc(var(--ring-w) / -2);
+  overflow: clip;
+  pointer-events: auto;
+}
+
+.js .shop-head:not([data-ring-ready]) .shop-ring {
+  visibility: hidden;
+}
+
+.shop-ring .shop-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  grid-column: auto;
+  justify-self: auto;
+  transform: rotate(90deg);
+}
+
+@media (max-width: 759px) {
+  .shop-page {
+    padding-top: var(--intro-name-top, round(calc(75svh - var(--lh) / 2), 1px));
+  }
+
+  .shop-head {
+    --ring-w: min(100vw, round(100svh, 1px));
+    margin-bottom: 96px;
+  }
+}
+
+
+:root {
+  --small-menu-top: 70px;
+  --small-menu-bridge: 16px;
+  --small-menu-push: 162px;
+}
+
+@media (max-width: 759px) {
+  :root {
+    --small-menu-top: 57px;
+    --small-menu-bridge: 3px;
+    --small-menu-push: 124px;
+  }
+}
+
+/* The focus ring follows the element's own shape. Rounding it to 2px flattened
+   the contact pills and anything else with a large radius. */
+:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.shop-menu {
+  margin-top: 0;
+}
+
+@keyframes text-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-panel,
+  .project-menu > a,
+  .project-menu > button {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 759px) {
+  body:has(.hero[data-intro]) .site-header {
+    top: var(--intro-name-top, round(calc(75svh - var(--lh) / 2), 1px));
+  }
+}
+
+.js .hero[data-intro]:not([data-intro-ready]) .mark-blob { visibility: hidden; }
+
+.brand-toggle {
+  padding: 0;
+  font: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.brand-at,
+.brand-pad {
+  display: none;
+}
+
+.brand-stack,
+.brand-word,
+.brand-shift {
+  display: inline;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 760px) {
+  .brand-toggle {
+    display: inline-block;
+  }
+
+  .brand-stack {
+    display: inline-block;
+    white-space: nowrap;
+    vertical-align: baseline;
+  }
+
+  .brand-word {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0;
+    letter-spacing: var(--track);
+  }
+
+  .brand-shift {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    transform: translateX(-50%);
+    transition: transform var(--dur-hover) var(--ease-out);
+  }
+
+  .brand-at,
+  .brand-name,
+  .brand-pad {
+    font: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    white-space: nowrap;
+  }
+
+  .brand-at {
+    display: block;
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+
+  .brand-name {
+    position: absolute;
+    left: 100%;
+    top: 0;
+  }
+
+  .brand-pad {
+    display: block;
+    visibility: hidden;
+    user-select: none;
+  }
+
+  .brand-toggle:hover .brand-shift,
+  .brand-toggle:focus-visible .brand-shift {
+    transform: none;
+  }
+
+  .brand-toggle:hover .brand-at,
+  .brand-toggle:focus-visible .brand-at {
+    opacity: 1;
+  }
+}
+
+.site-menu[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.has-scroll-motion .site-header .site-menu[data-main-menu] :is(a, button),
+  html.has-scroll-motion .site-header .brand-toggle {
+    animation: none;
+    filter: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.shop-ring .shop-mark {
+  position: relative;
+}
+
+.shop-ring-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+
+.shop-ring .shop-mark.has-canvas.at-top .shop-ring-canvas {
+  visibility: visible;
+}
+
+.shop-ring .shop-mark.has-canvas.at-top svg {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-split .reveal-word.price-swap,
+  .price-swap {
+    animation: text-in 400ms var(--ease-out-expo) both;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-word {
+    white-space: nowrap;
+  }
+
+  .brand-toggle:not(.is-motion-ready),
+  .project-hero h1:not(.is-motion-ready),
+  .shop-head-title:not(.is-motion-ready),
+  .site-header .site-menu[data-main-menu] :is(a, button):not(.is-motion-ready),
+  .shop-head .shop-menu :is(a, button):not(.is-motion-ready),
+  main .services-menu :is(a, button):not(.is-motion-ready),
+  [data-letter-intro]:not(.is-motion-ready) {
+    visibility: hidden;
+  }
+
+  html.js .scroll-media {
+    opacity: 0;
+  }
+
+  html.has-scroll-motion.js .scroll-media img,
+  html.has-scroll-motion.js .scroll-media img.is-ready {
+    opacity: 1;
+    transition: none;
+  }
+
+  html.is-scroll-intro-pending main .scroll-media {
+    visibility: hidden;
+  }
+
+  html.has-scroll-motion.js.fade-ready .fade-in,
+  html.has-scroll-motion.js.fade-ready .fade-in:not(.is-in),
+  html.has-scroll-motion.js.fade-ready .fade-in.is-in,
+  html.has-scroll-motion.js.fade-ready .card.fade-in:not(.is-in) > *,
+  html.has-scroll-motion.js.fade-ready .card.fade-in.is-in > * {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+.site-header {
+  transform-origin: top center;
+}
+
+body.is-services-landing {
+  overflow: hidden;
+}
+
+body.is-services-landing main#content {
+  min-height: 100svh;
+}
+
+.services-landing.page-grid {
+  padding-inline: 0;
+}
+
+.services-landing {
+  height: 100svh;
+  max-height: 100svh;
+  overflow: hidden;
+}
+
+.services-landing .services-split {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100svh;
+  max-height: 100svh;
+  position: relative;
+}
+
+.services-landing .services-split::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: var(--service-divider-top);
+  bottom: var(--pad);
+  width: 1px;
+  background: var(--image-stroke);
+  pointer-events: none;
+}
+
+.services-landing-mark {
+  position: absolute;
+  left: calc(50% - var(--service-mark-shift));
+  top: var(--service-mark-top);
+  z-index: 1;
+  width: 95px;
+  aspect-ratio: 95 / 88;
+  height: auto;
+  transform: none;
+  pointer-events: none;
+}
+
+.services-landing-mark img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.services-panel {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.services-panel-inner {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: calc(100% - var(--space-md));
+}
+
+.services-panel-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  text-align: center;
+  margin: 0 0 var(--space-sm);
+}
+
+.services-panel-copy h2,
+.services-panel-copy .services-tag {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 400;
+  line-height: var(--lh);
+  white-space: nowrap;
+}
+
+.services-landing .shop-button,
+.services-landing .shop-buy-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 10px 20px;
+  line-height: 1;
+}
+
+.services-tag {
+  color: var(--muted);
+}
+
+.services-panel-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.services-landing .shop-button {
+  border-color: var(--image-stroke);
+  background: var(--bg);
+}
+
+@media (hover: hover) {
+  .services-landing .shop-button:hover {
+    background: var(--button-fill);
+    color: var(--ink);
+  }
+}
+
+.services-panel-actions .shop-buy-button {
+  border: 0;
+}
+
+@media (min-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .services-panel-copy h2,
+  .services-panel-copy .services-tag,
+  .services-panel-actions > * {
+    animation: text-in var(--dur-sheet) var(--ease-out-expo) both;
+  }
+
+  .services-panel-copy .services-tag {
+    animation-delay: 30ms;
+  }
+
+  .services-panel-actions > :nth-child(1) {
+    animation-delay: calc(30ms * 2);
+  }
+
+  .services-panel-actions > :nth-child(2) {
+    animation-delay: calc(30ms * 3);
+  }
+
+  .services-panel-copy :is(h2, .services-tag)[data-letter-intro],
+  .services-panel-actions > [data-letter-intro] {
+    animation: none;
+  }
+}
+
+.content-placeholder {
+  padding: 0 4px;
+  background: rgb(255 230 130 / 55%);
+}
+
+@media (max-width: 759px) {
+  body.is-services-landing {
+    overflow: auto;
+  }
+
+  .services-landing.page-grid {
+    padding-inline: var(--margin);
+    box-sizing: border-box;
+  }
+
+  .services-landing {
+    min-height: 100svh;
+    height: auto;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: var(--space-sm);
+    box-sizing: border-box;
+    overflow: visible;
+  }
+
+  .services-landing .services-split {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-lg);
+    height: auto;
+    max-height: none;
+  }
+
+  .services-landing .services-split::before {
+    display: none;
+  }
+
+  .services-landing-mark {
+    position: static;
+    transform: none;
+    height: 52px;
+    overflow: hidden;
+    aspect-ratio: auto;
+  }
+
+  .services-panel {
+    height: auto;
+    width: 100%;
+  }
+
+  .services-panel-inner {
+    max-width: 100%;
+  }
+
+  .services-panel-copy {
+    margin-bottom: var(--space-xs);
+  }
+
+}
+
+.frame.is-alpha {
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-split.is-letter-host {
+    opacity: 1;
+    transition: none;
+  }
+}
+

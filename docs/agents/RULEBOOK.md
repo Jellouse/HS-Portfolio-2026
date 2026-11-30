@@ -139,7 +139,7 @@ Image `sizes` use 760 and 1440 for the same break. A new width query waits for J
 
 Reuse a component from `src/components/` or `src/components/sections/` before adding markup. The map is `docs/agents/COMPONENTS.md`. Pages compose those components. A page does not paste a section that already has a root class in the registry.
 
-Styles go in `src/styles/global.css` or `src/styles/type.css`, using the tokens above. A one-off `style` attribute is drift. Two patterns already exist and stay: a custom property only (`--i` on the project menu) and the blur placeholder `background-image` on `BlurImage`.
+Styles go in `src/styles/` (imported in cascade order by `src/styles/global.css`), `src/styles/type.css`, or `src/styles/tools.css` (shared `:root` tokens for `/admin`, `/canvas`, `/keystatic-upload`; Keystatic React widgets share `CMS_COLOR` in `src/lib/cms-theme.ts`), using the tokens above. A one-off `style` attribute is drift. Two patterns already exist and stay: a custom property only (`--i` on the project menu) and the blur placeholder `background-image` on `BlurImage`.
 
 ## Checks
 
