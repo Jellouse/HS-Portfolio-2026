@@ -35,6 +35,8 @@ const ogType = 'image/jpeg';
 const json = jsonLd
   ? JSON.stringify(jsonLd).replace(/</g, '\u003c')
   : '';
+const llmsHref = new URL('/llms.txt', Astro.site ?? 'https://humansize.de').href;
+const llms = !noindex && path !== '/404' && path !== '/404/';
 ---
 
 <title>{title}</title>
@@ -44,6 +46,7 @@ const json = jsonLd
 ) : (
   <link rel="canonical" href={canonical.href} />
 )}
+{llms && <link rel="alternate" type="text/plain" href={llmsHref} title="llms.txt" />}
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:type" content={type} />
