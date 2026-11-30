@@ -6,7 +6,8 @@ import { galleryCategoryValues } from './gallery-categories';
 import { isProcessVideo, processVideoPoster, processVideoSrc } from './project-blocks.mjs';
 import { imageHasAlpha } from './image-alpha';
 import { resolveImage, tryResolveImage } from './images';
-import { getProducts, priceText, seedEur, type ProductEntry } from './shop';
+import { visibleProducts } from './agent-index';
+import { priceText, seedEur, type ProductEntry } from './shop';
 import { shopMasterPath } from './shop-viewer-layout.mjs';
 
 export type ArrowDir = 'left' | 'right' | 'up' | 'down';
@@ -195,7 +196,7 @@ async function viewerSlide(product: ProductEntry, alt: string): Promise<ArrowSli
 }
 
 async function shopSlides(): Promise<ArrowSlide[]> {
-  const products = (await getProducts()).filter((product) => product.data.overview.show !== false);
+  const products = await visibleProducts();
   const slides: ArrowSlide[] = [];
   for (const product of products) {
     const viewer = product.data.viewer;

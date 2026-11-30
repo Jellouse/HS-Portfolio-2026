@@ -1,4 +1,5 @@
 ---
+import AgentIndex from './AgentIndex.astro';
 import BackArrow from './BackArrow.astro';
 import HeroBlob from './HeroBlob.astro';
 import type { ArrowTree } from '../lib/arrow-nav';
@@ -109,6 +110,7 @@ const { tree, startScreen, backHref } = Astro.props;
   </div>
   <p class="arrow-hint" data-nav-hint>{tree.landing.hint}</p>
   <script type="application/json" data-nav-tree set:html={JSON.stringify(tree)}></script>
+  <AgentIndex shopFirst={startScreen === 'shop'} />
 </div>
 
 <script is:inline>
