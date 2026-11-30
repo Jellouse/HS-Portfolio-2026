@@ -215,6 +215,20 @@ const products = defineCollection({
         wildTitle: z.string().optional(),
         wild: z.array(productPhoto.extend({ src: z.string() })).default([]),
         info: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+        cards: z
+          .array(
+            z.object({
+              src: z.string().nullish(),
+              alt: z.string().default(''),
+              label: z.string().default(''),
+              kind: z.enum(['caption', 'callout']).default('caption'),
+              pointX: z.number().default(700),
+              pointY: z.number().default(500),
+              fit: z.enum(['cover', 'contain']).default('cover'),
+              hero: z.boolean().default(false),
+            }),
+          )
+          .default([]),
       })
       .default({}),
   }),

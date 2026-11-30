@@ -27,24 +27,11 @@ import { join, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import sharp from 'sharp';
+import { SHOP_FRAMES, shopViewerPlace } from '../src/lib/shop-viewer-layout.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CONTENT = join(ROOT, 'src/content/products');
-
-const FRAMES = {
-  desktop: { width: 2880, height: 1800 }, // 16:10 at 2x
-  mobile: { width: 1170, height: 2085 }, // 390x695 at 3x
-};
-
-// Desktop reference frame was 680×425. Image tops sat at 15.4px, top faces at 289.7px.
-// Phone reference frame was 556×993. Vase bottoms sat at 787px. The Type 28 top
-// face sat at 458px, and that is the shared line. `smaller` aligns a point 2%
-// of the image height above the real centre, which shortens the vase a little.
-const LINES = {
-  desktop: { top: 15.38 / 425, face: 289.66 / 425 },
-  mobile: { bottom: 787 / 993, face: 458.41 / 993 },
-};
-const SMALLER = 0.02;
+const FRAMES = SHOP_FRAMES;
 
 const NAMES = {
   '660': ['660', 'product photos (1) 1'],
@@ -83,21 +70,9 @@ function faceOf(slug) {
   return { x: x / 1000, y: y / 1000, smaller: yaml?.viewer?.smaller === true };
 }
 
-function layoutFor(kind, frame, image, face) {
-  const faceX = face.x * image.width;
-  const faceY = face.y * image.height;
-  if (kind === 'desktop') {
-    const top = LINES.desktop.top * frame.height;
-    const line = LINES.desktop.face * frame.height;
-    const scale = (line - top) / faceY;
-    return { scale, left: frame.width / 2 - faceX * scale, top };
-  }
-  const bottom = LINES.mobile.bottom * frame.height;
-  const line = LINES.mobile.face * frame.height;
-  const anchorY = face.smaller ? faceY - SMALLER * image.height : faceY;
-  const scale = (bottom - line) / (image.height - anchorY);
-  const height = image.height * scale;
-  return { scale, left: frame.width / 2 - faceX * scale, top: bottom - height };
+function layoutFor(kind, _frame, image, face) {
+  const place = shopViewerPlace(kind, image, face);
+  return { scale: image.width ? place.width / image.width : 1, left: place.left, top: place.top };
 }
 
 async function frameImage(master, kind, face) {

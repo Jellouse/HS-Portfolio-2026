@@ -1,10 +1,24 @@
 import { bindArrowControls } from './arrow-controls';
 
-/** Projects step through their sections with the arrow keys. Products do not. */
-export function initProjectBack(sections = false) {
+export function initProjectBack(
+  sections = false,
+  options?: {
+    beforeBack?: () => void | Promise<void>;
+    down?: HTMLElement | null;
+    horizontal?: { left: () => boolean; right: () => boolean } | null;
+  },
+) {
   const back = document.querySelector<HTMLAnchorElement>('[data-project-back]');
   const root = back?.parentElement;
   if (!back || !root || back.dataset.bound) return;
   back.dataset.bound = 'true';
-  bindArrowControls({ root, back, backMode: 'arrow-return', sections });
+  bindArrowControls({
+    root,
+    back,
+    down: options?.down,
+    horizontal: options?.horizontal,
+    backMode: 'arrow-return',
+    sections,
+    beforeBack: options?.beforeBack,
+  });
 }

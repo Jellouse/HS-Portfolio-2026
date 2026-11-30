@@ -1,15 +1,21 @@
 ---
+import Price from './Price.astro';
+import { priceText, seedEur } from '../../lib/shop';
+
 interface Props {
   slug: string;
 }
 
 const { slug } = Astro.props;
+const price = priceText(seedEur(slug), 'suffix');
 ---
 
 <div class="shop-buy-bar">
   <form class="shop-buy-form" method="post" action="/api/shop/buy">
     <input type="hidden" name="slug" value={slug} />
-    <button class="shop-buy-button" type="submit" data-buy={slug}>Buy</button>
+    <button class="shop-buy-button" type="submit" data-buy={slug}>
+      <span data-buy-verb>Buy</span>{price ? <span data-buy-rest> <Price slug={slug} mode="suffix" text={price} /></span> : null}
+    </button>
   </form>
   <p class="shop-buy-note" data-buy-note hidden></p>
 </div>

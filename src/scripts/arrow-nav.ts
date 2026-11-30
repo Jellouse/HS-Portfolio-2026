@@ -1,4 +1,6 @@
 import { isTypingTarget, prefersReducedMotion } from '../lib/browser';
+import { bezier, cssEase, cssMs } from '../lib/motion';
+import { applyPrices } from './shop-price';
 import { initHeroBlob } from './hero-blob';
 import { mountFaceGlance, type FaceGlance } from './face-glance';
 import { introDebug, introDebugOn } from './intro-debug';
@@ -6,6 +8,7 @@ import { playSnick } from './ui-sound';
 import { bindAppViewport, syncAppViewport } from '../lib/viewport-layout';
 import { isTraverse, leaveForRoute, routeAfterSnick, takeRoute } from './arrow-route';
 import type { ArrowDir, ArrowTree } from '../lib/arrow-nav';
+import { shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
 
 type Dir = ArrowDir | 'up';
 
@@ -33,42 +36,6 @@ const EASE_INTRO_LINE = 'cubic-bezier(0, 0, 0, 1)'; // same curve as the fade
 const EASE_EYE_OPEN = 'cubic-bezier(0.42, 0, 0, 0.999)';
 const EASE_EYE_CLOSE = 'cubic-bezier(0.42, 0, 0, 1)';
 const EASE_EYE_FINAL = 'cubic-bezier(0.34, 0, 0, 1)';
-
-function bezier(x1: number, y1: number, x2: number, y2: number) {
-  return (t: number) => {
-    const cx = 3 * x1;
-    const bx = 3 * (x2 - x1) - cx;
-    const ax = 1 - cx - bx;
-    const cy = 3 * y1;
-    const by = 3 * (y2 - y1) - cy;
-    const ay = 1 - cy - by;
-    const sampleX = (u: number) => ((ax * u + bx) * u + cx) * u;
-    const sampleY = (u: number) => ((ay * u + by) * u + cy) * u;
-    const slopeX = (u: number) => (3 * ax * u + 2 * bx) * u + cx;
-    let u = t;
-    for (let i = 0; i < 6; i++) {
-      const x = sampleX(u) - t;
-      const d = slopeX(u);
-      if (Math.abs(x) < 1e-4 || Math.abs(d) < 1e-4) break;
-      u = Math.min(1, Math.max(0, u - x / d));
-    }
-    return sampleY(u);
-  };
-}
-
-function cssEase(name: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value || 'ease';
-}
-
-function cssMs(name: string) {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const n = parseFloat(raw);
-  if (!Number.isFinite(n)) return 0;
-  if (raw.endsWith('ms')) return Math.round(n);
-  if (raw.endsWith('s')) return Math.round(n * 1000);
-  return Math.round(n);
-}
 
 export function initArrowNav(root: ParentNode = document) {
   const nav = root.querySelector<HTMLElement>('[data-arrow-nav]');
@@ -449,6 +416,12 @@ export function initArrowNav(root: ParentNode = document) {
       return;
     }
     const item = screen()?.slides[slide];
+    if (item?.priceSlug) {
+      action.hidden = false;
+      if (!action.dataset.price) action.textContent = item.action || '';
+      finish();
+      return;
+    }
     const full = item?.action || '';
     const short = full === 'View project' ? 'View' : full;
     const compact = phone() && full === 'Learn more' ? '+' : full;
@@ -529,8 +502,12 @@ export function initArrowNav(root: ParentNode = document) {
     const buy = caption.querySelector<HTMLElement>('[data-nav-buy]')!;
     const slug = caption.querySelector<HTMLInputElement>('[data-nav-buy-slug]')!;
     const gallery = nav.querySelector<HTMLElement>('[data-nav-gallery]')!;
+    const shopShot = nav.dataset.screen === 'shop';
+    const photoSrc = shopShot && phone() && item.mobile ? item.mobile : item.src;
+    if (shopShot) restoreShopFrame(photo);
+    if (shopShot && item.href) warmShopCards(item.href);
     if (source) {
-      if (item.kind === 'image' && item.mobile) source.srcset = item.mobile;
+      if (!shopShot && item.kind === 'image' && item.mobile) source.srcset = item.mobile;
       else source.removeAttribute('srcset');
     }
     const cutout = !!item.alpha;
@@ -581,29 +558,38 @@ export function initArrowNav(root: ParentNode = document) {
       clip.removeAttribute('poster');
       clip.load();
       clip.style.opacity = '0';
-      const samePhoto = photo.getAttribute('src') === item.src && photo.complete && photo.naturalWidth > 0;
+      const samePhoto = photo.getAttribute('src') === photoSrc && photo.complete && photo.naturalWidth > 0;
       photo.hidden = false;
       photo.fetchPriority = 'high';
       photo.alt = item.alt;
       const revealPhoto = () => {
         if (!stillCurrent()) return;
         photo.style.opacity = '';
+        layoutShopPhoto();
       };
       if (!samePhoto) {
         photo.style.opacity = '0';
         photo.removeAttribute('src');
         photo.addEventListener('load', revealPhoto, { once: true });
         photo.addEventListener('error', revealPhoto, { once: true });
-        photo.src = item.src;
+        photo.src = photoSrc;
       }
       if (photo.complete && photo.naturalWidth > 0) revealPhoto();
     }
     fitGallery(item, morph && !full);
     title.textContent = item.title;
     body.innerHTML = item.caption;
+    const shopScreen = nav.dataset.screen === 'shop';
     if (item.href) {
       projectLink.hidden = false;
       projectLink.href = item.href;
+      if (shopScreen) {
+        projectLink.setAttribute('data-nav-flight', '');
+        projectLink.dataset.dir = 'down';
+      } else {
+        projectLink.removeAttribute('data-nav-flight');
+        projectLink.removeAttribute('data-dir');
+      }
       projectTitle.textContent = item.title;
       projectAction.textContent = item.action;
       title.hidden = true;
@@ -613,6 +599,8 @@ export function initArrowNav(root: ParentNode = document) {
       else delete gallery.dataset.project;
     } else {
       projectLink.hidden = true;
+      projectLink.removeAttribute('data-nav-flight');
+      projectLink.removeAttribute('data-dir');
       delete projectLink.dataset.return;
       delete gallery.dataset.project;
       title.hidden = !item.title;
@@ -620,16 +608,48 @@ export function initArrowNav(root: ParentNode = document) {
     }
     slug.value = item.product;
     buy.hidden = !item.product;
-    caption.hidden = !item.title && !item.caption && !item.product;
+    caption.hidden = !item.title && !item.caption && !item.product && !item.priceSlug;
     fitProjectLink();
+    if (item.priceSlug && item.action) {
+      title.hidden = true;
+      projectLink.classList.remove('shop-buy-button');
+      delete projectTitle.dataset.price;
+      delete projectTitle.dataset.priceStyle;
+      delete projectTitle.dataset.priceLead;
+      projectTitle.textContent = item.title;
+      projectAction.hidden = false;
+      projectAction.dataset.price = item.priceSlug;
+      projectAction.dataset.priceStyle = 'suffix';
+      delete projectAction.dataset.priceLead;
+      projectAction.textContent = item.action;
+      paintShopPrice();
+      loadShopPrices();
+      placeGalleryArrows();
+      layoutShopPhoto();
+    } else {
+      projectLink.classList.remove('shop-buy-button');
+      projectLink.removeAttribute('data-nav-flight');
+      projectLink.removeAttribute('data-dir');
+      delete projectAction.dataset.price;
+      delete projectAction.dataset.priceStyle;
+      delete projectAction.dataset.priceLead;
+      projectAction.hidden = false;
+      layoutShopPhoto();
+    }
     const dots = nav.querySelector<HTMLElement>('[data-nav-dots]')!;
-    const built = node.slides.map((_, i) => {
-      const dot = document.createElement('span');
-      dot.className = i === slide ? 'arrow-dot is-on' : 'arrow-dot';
-      return dot;
-    });
-    dots.replaceChildren(...built);
-    packDots(built);
+    if (shopScreen) {
+      dots.hidden = true;
+      dots.replaceChildren();
+    } else {
+      dots.hidden = false;
+      const built = node.slides.map((_, i) => {
+        const dot = document.createElement('span');
+        dot.className = i === slide ? 'arrow-dot is-on' : 'arrow-dot';
+        return dot;
+      });
+      dots.replaceChildren(...built);
+      packDots(built);
+    }
     progressStart = performance.now();
     videoTime = 0;
     if (autoplay) wakeProgress();
@@ -689,6 +709,7 @@ export function initArrowNav(root: ParentNode = document) {
     if (reduce) return;
     const node = screen();
     if (!node || node.kind !== 'gallery' || node.slides.length < 2) return;
+    if (nav.dataset.screen === 'shop') return;
     autoplay = true;
     progressStart = performance.now();
     wakeProgress();
@@ -846,6 +867,7 @@ export function initArrowNav(root: ParentNode = document) {
 
   const resetCover = () => {
     nav.classList.remove('is-full', 'is-cover', 'is-zoom');
+    delete nav.dataset.closing;
     const gallery = galleryEl();
     gallery.style.position = '';
     gallery.style.left = '';
@@ -1077,16 +1099,16 @@ export function initArrowNav(root: ParentNode = document) {
       (el) => !el.closest('[hidden]') && (el.hasAttribute('data-nav-caption') || !el.closest('[data-nav-caption]')) && (el.textContent ?? '').trim(),
     );
     const lineDelay = 80;
-    const ease = cssEase('--ease-out');
+    const ease = cssEase('--ease-nav');
     let index = 0;
     blocks.forEach((block) => {
+      const project = block.querySelector<HTMLElement>('[data-nav-project]');
+      const buy = block.querySelector<HTMLElement>('[data-nav-buy]');
       const lines = block.hasAttribute('data-nav-caption')
         ? [
             ...[...block.querySelectorAll<HTMLElement>('[data-nav-line]')].filter((line) => !line.hidden).flatMap((line) => splitLines(line)),
-            ...(!block.querySelector<HTMLElement>('[data-nav-project]')?.hidden
-              ? [block.querySelector<HTMLElement>('[data-nav-project]')!]
-              : []),
-            ...(!block.querySelector<HTMLElement>('[data-nav-buy]')?.hidden ? [block.querySelector<HTMLElement>('[data-nav-buy]')!] : []),
+            ...(project && !project.hidden ? [project] : []),
+            ...(buy && !buy.hidden ? [buy] : []),
           ]
         : !block.querySelector('button')
           ? splitLines(block)
@@ -1106,15 +1128,27 @@ export function initArrowNav(root: ParentNode = document) {
 
   const ghostBox = (el: HTMLElement) => {
     const ghost = el.cloneNode(true) as HTMLElement;
+    ghost.querySelectorAll('[data-nav-flight]').forEach((node) => node.remove());
+    if (!(ghost.textContent ?? '').trim()) return;
     const shape = getComputedStyle(el);
+    const navStyle = getComputedStyle(nav);
     const lineStyles = [...el.querySelectorAll<HTMLElement>('.arrow-line')].map((line) => getComputedStyle(line));
+    const bodyStyles = [...el.querySelectorAll<HTMLElement>('.arrow-body')].map((body) => getComputedStyle(body));
     ghost.setAttribute('aria-hidden', 'true');
     ghost.classList.add('arrow-copy-ghost');
+    for (const prop of ['--arrow-control', '--arrow-fill', '--arrow-pill-h', '--arrow-face']) {
+      const val = navStyle.getPropertyValue(prop).trim();
+      if (val) ghost.style.setProperty(prop, val);
+    }
     const rect = el.getBoundingClientRect();
     ghost.style.left = `${Math.round(rect.left)}px`;
     ghost.style.top = `${Math.round(rect.top)}px`;
     ghost.style.width = `${Math.round(rect.width)}px`;
+    ghost.style.bottom = 'auto';
     ghost.style.transform = 'none';
+    ghost.style.fontSize = shape.fontSize;
+    ghost.style.lineHeight = shape.lineHeight;
+    ghost.style.letterSpacing = shape.letterSpacing;
     ghost.style.textAlign = shape.textAlign;
     ghost.style.alignItems = shape.alignItems;
     ghost.style.color = shape.color;
@@ -1123,6 +1157,12 @@ export function initArrowNav(root: ParentNode = document) {
       if (!from) return;
       line.style.textAlign = from.textAlign;
       line.style.color = from.color;
+    });
+    ghost.querySelectorAll<HTMLElement>('.arrow-body').forEach((body, index) => {
+      const from = bodyStyles[index];
+      if (!from) return;
+      body.style.marginTop = from.marginTop;
+      body.style.marginBottom = from.marginBottom;
     });
     document.body.append(ghost);
     ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: moveMs(), easing: cssEase('--ease-out'), fill: 'forwards' }).finished.finally(() => ghost.remove());
@@ -1143,6 +1183,7 @@ let galleryMaskOpen: boolean | null = null;
     document.querySelectorAll('.arrow-copy-ghost').forEach((el) => el.remove());
     flights().forEach((el) => restoreFlightHome(el));
     nav.querySelectorAll('.arrow-clip-plane').forEach((el) => el.remove());
+    faceEl().getAnimations().forEach((anim) => anim.cancel());
     galleryEl().getAnimations().forEach((anim) => anim.cancel());
     clearGalleryMask(galleryEl());
     galleryMaskOpen = null;
@@ -1455,6 +1496,12 @@ let galleryMaskOpen: boolean | null = null;
   const travel = (id: string, push: boolean) => {
     if (id === screenId || (id !== 'landing' && !nodes.has(id))) return;
     if (introPlaying) endIntro();
+    // Release before cloning flights so a pressed scale does not ride the ghost.
+    setPressed(null, null);
+    nav.querySelectorAll('.is-pressed').forEach((el) => {
+      el.classList.remove('is-pressed');
+      el.removeAttribute('aria-pressed');
+    });
     const wasGallery = nav.dataset.kind === 'gallery';
     const closeBox = wasGallery ? { width: galleryEl().offsetWidth, height: galleryEl().offsetHeight } : null;
     const closingFull = full && !reduce && wasGallery;
@@ -1478,17 +1525,20 @@ let galleryMaskOpen: boolean | null = null;
     }
     const oldState = new Map<string, { rect: DOMRect; label: string; mode: string; clone: HTMLElement; opacity: number }>();
     flights()
-      .filter((el) => !el.hidden)
+      .filter((el) => !el.hidden && !el.closest('[hidden]'))
       .forEach((el) => {
         const clone = el.cloneNode(true) as HTMLElement;
         const shape = getComputedStyle(el);
         const opacity = Number(shape.opacity);
         clone.classList.add('arrow-flight');
+        clone.classList.remove('is-pressed');
         clone.removeAttribute('data-nav-flight');
         clone.removeAttribute('data-dir');
         clone.dataset.ghostDir = el.dataset.dir || '';
         clone.removeAttribute('aria-pressed');
         clone.setAttribute('aria-hidden', 'true');
+        // Press shrink must not ride the ghost for the whole travel.
+        clone.style.scale = '1';
         clone.tabIndex = -1;
         clone.inert = true;
         clone.style.boxSizing = 'border-box';
@@ -1521,6 +1571,14 @@ let galleryMaskOpen: boolean | null = null;
     const outward = depthOf(id) > depthOf(fromId);
     const nowGallery = nav.dataset.kind === 'gallery';
     if (!nowGallery && !closingFull) resetCover();
+    if (!nowGallery && closingFull && fromId === 'shop') nav.dataset.closing = 'shop';
+    if (!nowGallery) {
+      const proj = nav.querySelector<HTMLElement>('[data-nav-project]');
+      if (proj) {
+        proj.removeAttribute('data-nav-flight');
+        proj.removeAttribute('data-dir');
+      }
+    }
     if (nowGallery && screen()?.full) {
       full = true;
       nav.classList.add('is-full', 'is-cover');
@@ -1532,7 +1590,25 @@ let galleryMaskOpen: boolean | null = null;
         clearGalleryMedia();
         galleryEl().hidden = false;
         galleryEl().style.opacity = '1';
-        if (!reduce) faceEl().hidden = false;
+        const face = faceEl();
+        face.getAnimations().forEach((a) => a.cancel());
+        if (!reduce) {
+          face.hidden = false;
+          const fade = face.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: Math.round(moveMs() * 0.45),
+            easing: cssEase('--ease-out'),
+            fill: 'both',
+          });
+          fade.finished
+            .finally(() => {
+              if (gen !== generation) return;
+              face.hidden = true;
+              fade.cancel();
+            })
+            .catch(() => {});
+        } else {
+          face.hidden = true;
+        }
         showSlide(0, false);
       } else if (wasGallery) {
         pendingGallerySlide = true;
@@ -1540,6 +1616,21 @@ let galleryMaskOpen: boolean | null = null;
         clearGalleryMedia();
         showSlide(0, false);
       }
+    } else if (wasGallery && !reduce) {
+      const face = faceEl();
+      face.getAnimations().forEach((a) => a.cancel());
+      face.hidden = false;
+      const fade = face.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: moveMs(),
+        easing: cssEase('--ease-nav'),
+        fill: 'both',
+      });
+      fade.finished
+        .finally(() => {
+          if (gen !== generation) return;
+          fade.cancel();
+        })
+        .catch(() => {});
     }
     placeCopy();
     placeCaption();
@@ -1581,7 +1672,7 @@ let galleryMaskOpen: boolean | null = null;
     const shifted = (from: DOMRect, to: DOMRect) =>
       Math.abs(from.left + from.width / 2 - (to.left + to.width / 2)) > 4 ||
       Math.abs(from.top + from.height / 2 - (to.top + to.height / 2)) > 4;
-    const arriving = flights().filter((el) => !el.hidden);
+    const arriving = flights().filter((el) => !el.hidden && !el.closest('[hidden]'));
     const placed = arriving.map((el) => {
       const rect = el.getBoundingClientRect();
       const prev = oldState.get(el.dataset.dir || '');
@@ -1594,6 +1685,7 @@ let galleryMaskOpen: boolean | null = null;
     const verticalDir = (dir: string) => dir === 'up' || dir === 'down';
     const far = Math.max(window.innerWidth, window.innerHeight) * 2;
     const planes = new Map<string, HTMLElement>();
+    const shopFlight = id === 'shop' || fromId === 'shop';
     const planeFor = (dir: string) => {
       let plane = planes.get(dir);
       if (plane) return plane;
@@ -1601,7 +1693,7 @@ let galleryMaskOpen: boolean | null = null;
       plane.className = 'arrow-clip-plane';
       plane.setAttribute('aria-hidden', 'true');
       plane.style.position = 'absolute';
-      plane.style.overflow = 'hidden';
+      plane.style.overflow = shopFlight ? 'visible' : 'hidden';
       plane.style.pointerEvents = 'none';
       plane.style.zIndex = '6';
       plane.style.margin = '0';
@@ -1739,12 +1831,12 @@ let galleryMaskOpen: boolean | null = null;
       );
       const done = anim.finished.finally(() => {
         if (gen !== generation) return;
-        if (nav.dataset.kind === 'gallery') {
+        if (nav.dataset.kind === 'gallery' && dir !== 'down') {
           anim.cancel();
           el.style.opacity = '';
           el.style.zIndex = '';
           el.style.willChange = '';
-          el.style.transform = '';
+          el.style.transform = 'none';
         } else {
           restoreFlightHome(el);
         }
@@ -1758,6 +1850,10 @@ let galleryMaskOpen: boolean | null = null;
       if (gen !== generation) return;
       if (nav.dataset.kind === 'gallery') {
         flights().forEach((el) => {
+          if (el.dataset.dir === 'down') {
+            restoreFlightHome(el);
+            return;
+          }
           const home = flightHomes.get(el);
           if (home?.parent.isConnected) home.parent.insertBefore(el, home.next);
           flightHomes.delete(el);
@@ -1788,7 +1884,7 @@ let galleryMaskOpen: boolean | null = null;
     if (push) history.pushState({ arrow: id }, '', id === 'landing' ? location.pathname + location.search : `#${id}`);
   };
 
-  const activate = (dir: Dir) => {
+  const activate = (dir: Dir, from: 'key' | 'pointer' | null = pressFrom) => {
     const node = screen();
     const backHref = nav.dataset.backHref;
     if (dir === 'up' && backHref && (full || screenId === start)) {
@@ -1818,8 +1914,10 @@ let galleryMaskOpen: boolean | null = null;
     }
     const next = child(screenId, dir);
     if (!next) return;
+    // Key releases clear `pressFrom` before activate runs, so the source has to
+    // be passed in. Pointer already gets a native click on the Contact pill.
     if (next.kind === 'contact') {
-      if (pressFrom === 'key') nav.querySelector<HTMLElement>(`[data-dir="${dir}"]`)?.click();
+      if (from === 'key') nav.querySelector<HTMLElement>(`[data-dir="${dir}"]`)?.click();
       return;
     }
     if (next.href && !tree.nodes.some((node) => node.parent === next.id)) {
@@ -1891,16 +1989,17 @@ let galleryMaskOpen: boolean | null = null;
     if (holdPointer && event.pointerId !== holdPointer) return;
     const button = pressed;
     const dir = button.dataset.dir as Dir;
+    const from = pressFrom;
     const releasedOn = (event.target as Element | null)?.closest?.('[data-dir]') === button;
     const wasFlip = flipping;
     stopHold(cancelled ? false : wasFlip);
     setPressed(null, null);
     releasePointer();
-    if (!cancelled && !wasFlip && releasedOn) activate(dir);
+    if (!cancelled && !wasFlip && releasedOn) activate(dir, from);
   };
 
-  window.addEventListener('pointerup', (event) => onPointerEnd(event, false));
-  window.addEventListener('pointercancel', (event) => onPointerEnd(event, true));
+  window.addEventListener('pointerup', (event) => onPointerEnd(event, false), true);
+  window.addEventListener('pointercancel', (event) => onPointerEnd(event, true), true);
   nav.addEventListener('lostpointercapture', (event) => onPointerEnd(event, true));
   window.addEventListener('blur', abandonHold);
   window.addEventListener('pagehide', abandonHold);
@@ -1921,11 +2020,34 @@ let galleryMaskOpen: boolean | null = null;
 
   window.addEventListener('wheel', onGalleryWheel, { passive: false });
 
+  let shopPriceData: Parameters<typeof applyPrices>[0] = null;
+  let shopPriceStarted = false;
+  const paintShopPrice = () => {
+    if (shopPriceData) applyPrices(shopPriceData);
+  };
+  const loadShopPrices = () => {
+    if (shopPriceStarted || nav.dataset.screen !== 'shop') return;
+    shopPriceStarted = true;
+    fetch('/api/shop/stock', { signal: AbortSignal.timeout(4000) })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || data.error) return;
+        shopPriceData = data;
+        paintShopPrice();
+      })
+      .catch(() => {});
+  };
+
   galleryEl().addEventListener('click', (event) => {
     if (introOn || screen()?.kind !== 'gallery') return;
     if (scrubbing) return;
     const target = event.target as Element | null;
     if (target?.closest?.('[data-nav-dots], [data-nav-scrub]')) return;
+    if (nav.dataset.screen === 'shop') {
+      const link = nav.querySelector<HTMLAnchorElement>('[data-nav-project]');
+      if (link && !link.hidden) link.click();
+      return;
+    }
     if (screen()?.full) return;
     setFull(!full);
   });
@@ -2042,14 +2164,21 @@ let galleryMaskOpen: boolean | null = null;
     if (backKey(event.key) || !startHold(dir)) playSnick();
   });
 
-  window.addEventListener('keyup', (event) => {
-    const dir = keyDir[event.key];
-    if (!dir || pressFrom !== 'key' || !pressed || event.key !== pressKey) return;
-    const wasFlip = flipping;
-    stopHold(wasFlip);
-    if (!wasFlip) activate(event.key === 'Escape' ? 'up' : dir);
-    setPressed(null, null);
-  });
+  // Capture phase so press clears before any other keyup work / paint, and
+  // before travel clones the control for the flight ghost.
+  window.addEventListener(
+    'keyup',
+    (event) => {
+      const dir = keyDir[event.key];
+      if (!dir || pressFrom !== 'key' || !pressed || event.key !== pressKey) return;
+      const from = pressFrom;
+      const wasFlip = flipping;
+      stopHold(wasFlip);
+      setPressed(null, null);
+      if (!wasFlip) activate(event.key === 'Escape' ? 'up' : dir, from);
+    },
+    true,
+  );
 
   window.addEventListener('popstate', () => {
     const id = (history.state && history.state.arrow) || 'landing';
@@ -2332,7 +2461,141 @@ let galleryMaskOpen: boolean | null = null;
     nav.classList.add('is-full', 'is-cover');
   }
   warmRoutes(screenId);
-  if (opened !== 'landing' && nodes.get(opened)?.kind === 'gallery') showSlide(0, false);
+  const warmedCards = new Set<string>();
+  const warmShopCards = (href: string) => {
+    if (warmedCards.has(href)) return Promise.resolve();
+    warmedCards.add(href);
+    const job = fetch(href)
+      .then((res) => res.text())
+      .then((html) => {
+        const urls = new Set<string>();
+        const decode = (value: string) => urls.add(value.replaceAll('&amp;', '&').replaceAll('&#38;', '&'));
+        for (const chunk of html.split(/data-vt="[lr]1"/).slice(1)) {
+          const img = chunk.match(/<img\b[^>]*>/);
+          if (!img) continue;
+          const src = img[0].match(/\ssrc="([^"]+)"/);
+          const set = img[0].match(/\ssrcset="([^"]+)"/);
+          if (src) decode(src[1]);
+          if (set) {
+            for (const part of set[1].split(',')) {
+              const url = part.trim().split(/\s+/)[0];
+              if (url) decode(url);
+            }
+          }
+          const bg = chunk.match(/background-image:url\(&#34;([^"&]+)/);
+          if (bg) decode(bg[1]);
+        }
+        return Promise.all([...urls].map((src) => new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(null);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        })));
+      })
+      .catch(() => {
+        warmedCards.delete(href);
+      });
+    const root = window as Window & { __shopWarm?: Promise<unknown> };
+    root.__shopWarm = job;
+    return job;
+  };
+  const restoreShopFrame = (photo: HTMLImageElement) => {
+    const frame = photo.parentElement;
+    if (!frame) return;
+    let saved: { left: string; top: string; width: string; height: string; photoL: string; photoT: string; photoW: string; photoH: string } | null = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem('shop-frame') || 'null');
+    } catch {
+      saved = null;
+    }
+    if (!saved?.width || !saved.height) return;
+    frame.style.position = 'absolute';
+    frame.style.display = 'block';
+    frame.style.overflow = 'hidden';
+    frame.style.left = saved.left;
+    frame.style.top = saved.top;
+    frame.style.width = saved.width;
+    frame.style.height = saved.height;
+    photo.hidden = false;
+    photo.style.opacity = '1';
+    photo.style.position = 'absolute';
+    photo.style.maxWidth = 'none';
+    photo.style.objectFit = 'fill';
+    photo.style.width = saved.photoW;
+    photo.style.height = saved.photoH;
+    photo.style.left = saved.photoL;
+    photo.style.top = saved.photoT;
+  };
+  const layoutShopPhoto = () => {
+    const photo = nav.querySelector<HTMLImageElement>('[data-nav-photo]');
+    const frame = photo?.parentElement;
+    if (!photo || !frame) return;
+    const clear = () => {
+      photo.style.position = '';
+      photo.style.width = '';
+      photo.style.height = '';
+      photo.style.left = '';
+      photo.style.top = '';
+      photo.style.maxWidth = '';
+      photo.style.objectFit = '';
+      frame.style.position = '';
+      frame.style.display = '';
+      frame.style.overflow = '';
+      frame.style.left = '';
+      frame.style.top = '';
+      frame.style.width = '';
+      frame.style.height = '';
+    };
+    const item = screen()?.slides[slide];
+    if (nav.dataset.screen !== 'shop' || photo.hidden || !item?.viewer) {
+      clear();
+      return;
+    }
+    const box = galleryMedia().getBoundingClientRect();
+    const nw = photo.naturalWidth;
+    const nh = photo.naturalHeight;
+    if (!nw || !nh || !box.width || !box.height) return;
+    const kind = phone() ? 'mobile' : 'desktop';
+    const place = shopViewerPlace(kind, { width: nw, height: nh }, item.viewer);
+    const cover = kind === 'mobile';
+    const frameScale = cover
+      ? Math.max(box.width / place.frame.width, box.height / place.frame.height)
+      : Math.min(box.width / place.frame.width, box.height / place.frame.height);
+    const frameW = Math.round(place.frame.width * frameScale);
+    const frameH = Math.round(place.frame.height * frameScale);
+    const frameLeft = Math.round((box.width - frameW) / 2);
+    const frameTop = cover ? Math.round((box.height - frameH) / 2) : 0;
+    frame.style.position = 'absolute';
+    frame.style.display = 'block';
+    frame.style.overflow = 'hidden';
+    frame.style.left = `${frameLeft}px`;
+    frame.style.top = `${frameTop}px`;
+    frame.style.width = `${frameW}px`;
+    frame.style.height = `${frameH}px`;
+    photo.style.position = 'absolute';
+    photo.style.maxWidth = 'none';
+    photo.style.objectFit = 'fill';
+    photo.style.width = `${Math.round(place.width * frameScale)}px`;
+    photo.style.height = `${Math.round(place.height * frameScale)}px`;
+    photo.style.left = `${Math.round(place.left * frameScale)}px`;
+    photo.style.top = `${Math.round(place.top * frameScale)}px`;
+  };
+  const shopStart = () => {
+    if (opened !== 'shop') return 0;
+    let slug = '';
+    try {
+      slug = sessionStorage.getItem('shop-slide') || '';
+      sessionStorage.removeItem('shop-slide');
+    } catch {
+      slug = '';
+    }
+    if (!slug) return 0;
+    const node = nodes.get('shop');
+    const slides = node && node.kind === 'gallery' ? node.slides : [];
+    const index = slides.findIndex((item) => item.href.includes(`/shop/${slug}/`));
+    return index > 0 ? index : 0;
+  };
+  if (opened !== 'landing' && nodes.get(opened)?.kind === 'gallery') showSlide(shopStart(), false);
   placeCopy();
   placeCaption();
   placeGalleryArrows();
@@ -2345,6 +2608,7 @@ let galleryMaskOpen: boolean | null = null;
       box.style.aspectRatio = '';
     }
     if (current && !full) fitGallery(current, false);
+    layoutShopPhoto();
     placeCopy();
     placeCaption();
     placeGalleryArrows();

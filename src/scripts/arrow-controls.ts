@@ -3,25 +3,38 @@ import { routeAfterSnick } from './arrow-route';
 import { projectSections } from './project-sections';
 import { playSnick } from './ui-sound';
 
+interface HorizontalStepper {
+  left: () => boolean;
+  right: () => boolean;
+}
+
 interface Props {
   root: HTMLElement;
   back?: HTMLElement | null;
+  down?: HTMLElement | null;
   left?: HTMLElement | null;
   right?: HTMLElement | null;
   pressSelector?: string;
   backMode?: 'referrer' | 'arrow-return';
   /** On a project, the arrow keys step through its sections. */
   sections?: boolean;
+  /** Horizontal stepper (e.g. shop detail strip) using the same hold/repeat rhythm. */
+  horizontal?: HorizontalStepper | null;
+  /** Optional step to finish before leaving via the back control. */
+  beforeBack?: () => void | Promise<void>;
 }
 
 export function bindArrowControls({
   root,
   back,
+  down,
   left,
   right,
   pressSelector = '.arrow-pill, .arrow-back',
   backMode = 'referrer',
   sections = false,
+  horizontal = null,
+  beforeBack,
 }: Props) {
   const press = (el: HTMLElement) => {
     root.querySelectorAll('.is-pressed').forEach((item) => item.classList.remove('is-pressed'));
@@ -30,24 +43,39 @@ export function bindArrowControls({
   };
 
   if (back) {
+    let leaving = false;
     back.addEventListener('click', (event) => {
       if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
-      if (backMode === 'arrow-return') {
-        if (sessionStorage.getItem('arrow-return') === '1' && history.length >= 2) {
-          sessionStorage.removeItem('arrow-return');
-          event.preventDefault();
+      if (leaving) {
+        event.preventDefault();
+        return;
+      }
+      const finish = () => {
+        if (backMode === 'arrow-return') {
+          if (sessionStorage.getItem('arrow-return') === '1' && history.length >= 2) {
+            sessionStorage.removeItem('arrow-return');
+            history.back();
+            return;
+          }
+        } else if (document.referrer.startsWith(location.origin) && history.length >= 2) {
           history.back();
           return;
         }
-      } else if (document.referrer.startsWith(location.origin) && history.length >= 2) {
-        event.preventDefault();
-        history.back();
+        const href = back.getAttribute('href');
+        if (!href) return;
+        routeAfterSnick(href);
+      };
+      event.preventDefault();
+      const pending = beforeBack?.();
+      if (pending && typeof (pending as Promise<void>).then === 'function') {
+        leaving = true;
+        pending.finally(() => {
+          leaving = false;
+          finish();
+        });
         return;
       }
-      const href = back.getAttribute('href');
-      if (!href) return;
-      event.preventDefault();
-      routeAfterSnick(href);
+      finish();
     });
   }
 
@@ -63,21 +91,18 @@ export function bindArrowControls({
 
   const steps = sections ? projectSections(root) : null;
 
-  /**
-   * On a project, Up and Down belong to the section stepping, even when there
-   * is nowhere left to go. Handing them back to the browser would let it
-   * scroll its own nudge and push the page off the stop it is sitting on.
-   */
   const stepControl = (key: string) => {
-    if (!steps) return false;
-    if (key === 'ArrowDown') return steps.down();
-    if (key === 'ArrowUp') return steps.up();
-    // Up at the very top is the Back press, so it falls through to the control.
+    if (steps) {
+      if (key === 'ArrowDown') return steps.down();
+      if (key === 'ArrowUp') return steps.up();
+    }
+    if (horizontal) {
+      if (key === 'ArrowLeft') return horizontal.left();
+      if (key === 'ArrowRight') return horizontal.right();
+    }
     return false;
   };
 
-  // Holding an arrow keeps stepping, after the same first pause the gallery
-  // uses. Each repeat comes a little sooner, so it eases into a run.
   const HOLD_FIRST_MS = 480;
   const HOLD_FAST_MS = 180;
   const HOLD_DECAY = 0.78;
@@ -108,6 +133,7 @@ export function bindArrowControls({
   const keyControl = (key: string) => {
     if (key === 'ArrowLeft') return left && !left.hidden ? left : null;
     if (key === 'ArrowRight') return right && !right.hidden ? right : null;
+    if (key === 'ArrowDown') return down && !down.hidden && !(down as HTMLButtonElement).disabled ? down : null;
     if (isExitKey(key)) return back ?? null;
     return null;
   };
@@ -117,18 +143,13 @@ export function bindArrowControls({
     if (document.documentElement.classList.contains('is-contact-open')) return;
 
     const el = keyControl(event.key);
+    const isVerticalStep = !!steps && (event.key === 'ArrowDown' || event.key === 'ArrowUp');
+    const isHorizontalStep = !!horizontal && (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
 
-    // On a project, Up and Down belong to the section stepping. Block the
-    // browser's own key repeat before anything else: while a key is held it
-    // fires keydown over and over, and any one of those left un-prevented lets
-    // the browser scroll natively alongside our steps. That is what turned a
-    // held arrow into a couple of steps and then a slow linear crawl. Our own
-    // repeat below does the stepping instead.
-    if (steps && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    if (isVerticalStep || isHorizontalStep) {
       event.preventDefault();
       if (event.repeat) return;
       if (stepControl(event.key)) startHold(event.key);
-      // Up at the very top is the Back press, handled on keyup.
       else if (el) press(el);
       return;
     }

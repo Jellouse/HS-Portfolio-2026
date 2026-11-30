@@ -41,6 +41,30 @@ const { tree, startScreen, backHref } = Astro.props;
             <source data-nav-source media="(max-width: 759px)" />
             <img alt="" data-nav-photo hidden />
           </picture>
+          <script is:inline>
+            try {
+              var savedFrame = JSON.parse(sessionStorage.getItem('shop-frame') || 'null');
+              var backPhoto = document.querySelector('[data-nav-photo]');
+              var backFrame = backPhoto && backPhoto.parentElement;
+              if (savedFrame && savedFrame.width && backFrame && (location.hash === '#shop' || location.pathname.replace(/\/$/, '') === '/shop')) {
+                backFrame.style.position = 'absolute';
+                backFrame.style.display = 'block';
+                backFrame.style.overflow = 'hidden';
+                backFrame.style.left = savedFrame.left;
+                backFrame.style.top = savedFrame.top;
+                backFrame.style.width = savedFrame.width;
+                backFrame.style.height = savedFrame.height;
+                backPhoto.hidden = false;
+                backPhoto.style.opacity = '1';
+                backPhoto.style.position = 'absolute';
+                backPhoto.style.width = savedFrame.photoW;
+                backPhoto.style.height = savedFrame.photoH;
+                backPhoto.style.left = savedFrame.photoL;
+                backPhoto.style.top = savedFrame.photoT;
+                if (savedFrame.src && !backPhoto.getAttribute('src')) backPhoto.src = savedFrame.src;
+              }
+            } catch (err) {}
+          </script>
           <video data-nav-video hidden muted loop playsinline preload="auto"></video>
         </div>
         <div class="arrow-dots" data-nav-dots></div>
@@ -89,12 +113,14 @@ const { tree, startScreen, backHref } = Astro.props;
 
 <script is:inline>
   (function () {
-    // Hashed galleries are painted here, during parse, so the return from a
-    // project shares one snapshot. The frame size matches frameFor in arrow-nav.ts.
-    var hash = location.hash.replace('#', '');
-    if (!hash) return;
+    // Hashed galleries and startScreen (/shop) are painted here, during parse,
+    // so the return from a project or product detail shares one snapshot.
     var raw = document.querySelector('[data-nav-tree]');
     if (!raw) return;
+    var nav = raw.closest('[data-arrow-nav]');
+    if (!nav) return;
+    var hash = location.hash.replace('#', '') || nav.dataset.start || '';
+    if (!hash) return;
     var tree;
     try {
       tree = JSON.parse(raw.textContent || '');
@@ -107,9 +133,20 @@ const { tree, startScreen, backHref } = Astro.props;
       if (nodes[i].id === hash) node = nodes[i];
     }
     if (!node || node.kind !== 'gallery' || !node.slides || !node.slides.length) return;
-    var nav = raw.closest('[data-arrow-nav]');
-    if (!nav) return;
     var slide = node.slides[0];
+    if (hash === 'shop') {
+      try {
+        var wanted = sessionStorage.getItem('shop-slide');
+        if (wanted) {
+          for (var si = 0; si < node.slides.length; si++) {
+            if (node.slides[si].priceSlug === wanted || node.slides[si].href === '/shop/' + wanted + '/') {
+              slide = node.slides[si];
+              break;
+            }
+          }
+        }
+      } catch (e) {}
+    }
     nav.dataset.kind = 'gallery';
     nav.dataset.screen = hash;
     nav.classList.remove('is-intro');
@@ -179,6 +216,10 @@ const { tree, startScreen, backHref } = Astro.props;
     if (link && slide.href) {
       link.hidden = false;
       link.href = slide.href;
+      var pt = link.querySelector('[data-nav-project-title]');
+      var pa = link.querySelector('[data-nav-project-action]');
+      if (pt && slide.title) pt.textContent = slide.title;
+      if (pa && slide.action) pa.textContent = slide.action;
     }
   })();
 </script>
@@ -187,6 +228,6 @@ const { tree, startScreen, backHref } = Astro.props;
   import { initArrowNav } from '../scripts/arrow-nav';
   // Hash opens (the way back from a project) paint in the inline script above,
   // before the document snapshot. This pass fills in the rest.
-  if (location.hash) initArrowNav();
+  if (location.hash || document.querySelector('[data-arrow-nav]')?.getAttribute('data-start')) initArrowNav();
   else requestAnimationFrame(() => initArrowNav());
 </script>

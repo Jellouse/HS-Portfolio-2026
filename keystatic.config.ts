@@ -392,10 +392,66 @@ export default config({
             ),
             info: fields.array(
               fields.object({ label: fields.text({ label: 'Label' }), value: fields.text({ label: 'Value' }) }),
-              { label: 'Info rows', description: 'Price and Shipping are added after these automatically.', itemLabel: (props) => props.fields.label.value || 'Row' },
+              { label: 'Info rows', description: 'Kept with the product. The detail page does not list these.', itemLabel: (props) => props.fields.label.value || 'Row' },
+            ),
+            cards: fields.array(
+              fields.object({
+                hero: fields.checkbox({
+                  label: 'Shop gallery vase',
+                  description: 'The overview shrinks into this card. One per product. Leave the image empty to use the shop gallery picture.',
+                  defaultValue: false,
+                }),
+                src: {
+                  ...fields.image({
+                    label: 'Image',
+                    directory: 'src/content/products',
+                    publicPath: '/src/content/products',
+                  }),
+                },
+                alt: fields.text({ label: 'Alt text' }),
+                label: fields.text({
+                  label: 'Label',
+                  description: 'The words on the card. Empty on the vase card uses the product name, such as Type 120.',
+                }),
+                kind: fields.select({
+                  label: 'Label style',
+                  description: 'Caption sits under the picture with a short tick. A line sits on the picture and points at a spot.',
+                  options: [
+                    { label: 'Caption under the picture', value: 'caption' },
+                    { label: 'Line pointing at the picture', value: 'callout' },
+                  ],
+                  defaultValue: 'caption',
+                }),
+                pointX: fields.integer({
+                  label: 'Point across',
+                  description: 'Thousandths of the card width. 0 is the left edge. Used when the label is a line. The words sit on the side with more room.',
+                  defaultValue: 700,
+                }),
+                pointY: fields.integer({
+                  label: 'Point down',
+                  description: 'Thousandths of the card height, from the top. Used when the label is a line.',
+                  defaultValue: 500,
+                }),
+                fit: fields.select({
+                  label: 'Picture fit',
+                  description: 'Fill crops the picture to the card. Sit keeps the whole picture, with the card colour around it. The vase card should sit.',
+                  options: [
+                    { label: 'Fill the card', value: 'cover' },
+                    { label: 'Sit in the card', value: 'contain' },
+                  ],
+                  defaultValue: 'cover',
+                }),
+              }),
+              {
+                label: 'Cards',
+                description:
+                  'Left to right on the detail page. Empty keeps the pictures already on this product, with the shop vase in the middle. A label is the line of text on that card.',
+                itemLabel: (props) =>
+                  props.fields.label.value || (props.fields.hero.value ? 'Vase' : 'Card'),
+              },
             ),
           },
-          { label: 'Detail page', description: 'The /shop/<slug> page.' },
+          { label: 'Detail page', description: 'The /shop/<slug> page. A horizontal strip of cards.' },
         ),
       },
     }),

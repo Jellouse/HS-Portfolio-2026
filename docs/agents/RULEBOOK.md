@@ -52,7 +52,7 @@ The spacing system is the custom properties in `src/styles/global.css`. Use the 
 
 Raw pixels that already recur, and are allowed when no token is the job, are 1, 3, 4, 6, 8, 10, 12, 16, 20, 40, and 96. 1px is the link underline and the hairline. 3px is the underline offset. 16px is `--gutter`. 20px is `--pad`. Counts of those raw steps in margin, padding, and gap are the high ones on the site.
 
-Radius uses `--radius` (31px) and `--radius-sm` (15px).
+Radius uses `--radius` (31px), `--radius-sm` (15px), and `--arrow-pill-radius` (35px). Every single-line pill button (`height: var(--arrow-control)`) must use `border-radius: var(--arrow-pill-radius)` so its ends are always semicircular pills, never rounded rectangles.
 
 A new margin, padding, gap, or radius pixel that is not in this list waits for Johann.
 
@@ -71,24 +71,22 @@ Tokens on `:root` in `src/styles/global.css`:
 | `--service-face` | `#b0b0b0` | The services detail face. Same drawing as the homepage mark. |
 | `--line` | `#d6d6d6` | Hairline rules. |
 | `--image-stroke` | `#e5e5e5` | Image outline. |
-| `--button-fill` | `#f2f2f2` | Buy button fill. |
+| `--button-fill` | `#f2f2f2` | Buy button and card fill. |
+| `--surface-soft` | `#f8f8f8` | Soft decorative SVG fill (peeps). |
 | `--page-bg` | `var(--bg)` | The painted page. |
 
 New color uses a token. A raw hex outside a token declaration is drift.
 
 ## Motion
 
-The common pair is `var(--dur-hover)` with `var(--ease-out)`. Opacity on menus often uses `var(--dur-fast)` or `var(--dur-sheet)` with `var(--ease-out)`. Media fades use `var(--dur-media)`.
+The common pair is `var(--dur-hover)` with `var(--ease-out)`. Opacity on menus often uses `var(--dur-fast)` or `var(--dur-sheet)` with `var(--ease-out)`. Media fades use `var(--dur-media)`. Navigation, gallery, and shop transitions all share `var(--dur-nav)` with `var(--ease-nav)`.
 
 | Token | Value |
 | --- | --- |
-| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` |
-| `--ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` |
-| `--ease-out-quad` | `cubic-bezier(0.25, 0.46, 0.45, 0.94)` |
-| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` |
-| `--ease-in-out-expo` | `cubic-bezier(0.65, 0, 0.15, 1)` |
-| `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` |
-| `--ease-nav` | `cubic-bezier(0.53, 0, 0.12, 0.99)` |
+| `--ease-nav` | `cubic-bezier(0.53, 0, 0.12, 0.99)` (all navigation, gallery, and shop transitions) |
+| `--ease-shop` | `var(--ease-nav)` (alias for shop overview ↔ detail) |
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` (hover, UI, fades, menus) |
+| `--ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` (text and mark reveals) |
 | `--ease-glance` | `cubic-bezier(0.82, 0, 0.12, 1)` (landing face glance) |
 | `--dur-fast` | 150ms |
 | `--dur-hover` | 160ms |
@@ -100,6 +98,16 @@ The common pair is `var(--dur-hover)` with `var(--ease-out)`. Opacity on menus o
 | `--dur-nav` | 500ms |
 
 `linear` is the timing on the delayed visibility handoff (`0s linear`). `30ms` is the reveal stagger already used on text lines. `transition: none` is the reduced-motion stop.
+
+JS animations and programmatic scrolls read these tokens through `src/lib/motion.ts` (`cssEase`, `cssMs`, `cssBezierFn`, `animateFade`) and `src/scripts/scroll-spring.ts` (`createScrollSpring` for velocity-preserving stepped navigation; `animateScroll` for `--ease-nav` / `--dur-nav` transitional scrolls). Do not duplicate bezier or CSS-token parsers in page scripts.
+
+Shared transition invariants:
+
+- **Global face fade-out**: Navigating from a screen or page with a visible face to one without a face always fades the face out. `chromeFace()` in `Base.astro` ignores hidden or zero-height `.arrow-face-scale` nodes so cross-document transitions do not falsely trigger `chrome-shrink`.
+- **Shop overview ↔ detail**: `shop-in` / `shop-out` scale `shop-vase` and `shop-hero` dynamically around the live hero rect while flanking cards slide in/out from `±65vw`. Leaving `/shop/[slug]/` runs in two steps when scrolled away from the hero card: Step 1 recenters the hero card via `animateScroll` (`--ease-nav` / `--dur-nav`), Step 2 triggers `shop-out`.
+- **Stepped keyboard navigation**: Both vertical project stepping (`project-sections.ts`) and horizontal shop strip stepping (`shop-strip.ts`) share `createScrollSpring` (`STEP_MS = 360`) and the hold/repeat cadence in `arrow-controls.ts` (`480ms` initial pause, `0.78` decay, `180ms` floor, `preventDefault()` before `event.repeat`).
+- **Shop flight backdrop blur**: Keep `backdrop-filter: blur(20px)` active on `[data-closing='shop']` as well as `[data-screen='shop']`, and keep `overflow: visible` on `.arrow-clip-plane` during shop flights so Chromium/WebKit does not isolate and disable backdrop blur mid-flight.
+- **Ghost clones**: `ghostBox()` in `arrow-nav.ts` strips `[data-nav-flight]` descendants and copies `--arrow-*` tokens plus computed typography and `.arrow-body` margins so fading clones never shift size or spacing when appended to `document.body`.
 
 New motion uses these tokens. A new duration or a new cubic-bezier waits for Johann.
 

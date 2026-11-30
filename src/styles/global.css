@@ -68,6 +68,7 @@
   --image-stroke: #e5e5e5;
   --image-stroke-night: #333333;
   --button-fill: #f2f2f2;
+  --surface-soft: #f8f8f8;
   --scroll-nudge: 100px;
   --space-title: 80px;
   --cols: 10;
@@ -99,18 +100,16 @@
   --service-divider-top: 78px;
   --radius: 31px;
   --radius-sm: 15px;
+  --arrow-pill-radius: 35px;
+  --arrow-pill-pad: var(--space-md);
   --gallery-radius: 48px;
   --pad: 20px;
   --mark-stretch-max: 1.35;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-expo: cubic-bezier(0.65, 0, 0.15, 1);
-  --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-nav: cubic-bezier(0.53, 0, 0.12, 0.99);
+  --ease-shop: var(--ease-nav);
   --ease-glance: cubic-bezier(0.82, 0, 0.12, 1);
   --face-glance-rest: 4px;
   --face-glance: var(--face-glance-rest);
@@ -349,7 +348,6 @@ html[data-sky-ink='white'] body:has([data-sky]) {
   color: var(--bg);
 }
 
-.shop-buy-button,
 .services-landing .shop-button {
   --ink: var(--ink-fixed);
   --ink-40: var(--ink-40-fixed);
@@ -698,7 +696,7 @@ html:has([data-sky]) body {
   height: var(--rest);
   overflow: visible;
   transform-origin: 0 50%;
-  fill: #f8f8f8;
+  fill: var(--surface-soft);
 }
 
 .frame :is(img, video) {
@@ -752,6 +750,7 @@ html:has([data-sky]) body {
 .project,
 .shop-detail {
   --arrow-control: 70px;
+  --arrow-pill-h: var(--arrow-control);
   --arrow-fill: rgb(0 0 0 / 6%);
   position: relative;
 }
@@ -1635,7 +1634,7 @@ html:active-view-transition-type(hs-shrink)::view-transition-new(hs-mark) {
 }
 
 ::view-transition-new(root) {
-  animation: vt-in 300ms var(--ease-out-quad) both;
+  animation: vt-in var(--dur-media) var(--ease-out) both;
 }
 
 html[data-chrome-vt-run] ::view-transition-old(root) {
@@ -1671,7 +1670,9 @@ html[data-chrome-vt-run] ::view-transition-new(root) {
 ::view-transition-group(contact-pill-down),
 ::view-transition-group(contact-field),
 ::view-transition-group(work-frame),
-::view-transition-group(work-back) {
+::view-transition-group(work-back),
+::view-transition-group(shop-vase),
+::view-transition-group(shop-buy) {
   animation-duration: var(--dur-nav);
   animation-timing-function: var(--ease-nav);
 }
@@ -1853,6 +1854,312 @@ html:active-view-transition-type(work)::view-transition-new(root) {
   animation: vt-in var(--dur-nav) var(--ease-nav) both;
 }
 
+html:active-view-transition-type(shop-detail)::view-transition-old(root) {
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
+html:active-view-transition-type(shop-detail)::view-transition-new(root) {
+  animation: vt-in var(--dur-nav) var(--ease-nav) both;
+}
+
+/* Named pieces move on the sky. The root snapshot stays out so the settled cards do not sit on top of the move. */
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-old(root),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-new(root) {
+  animation: none;
+  opacity: 0;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(root) {
+  z-index: 0;
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-image-pair(shop-vase) {
+  overflow: visible;
+  background: transparent;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-old(shop-vase),
+html:active-view-transition-type(shop-out)::view-transition-new(shop-vase) {
+  display: none;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-vase),
+html:active-view-transition-type(shop-out)::view-transition-old(shop-vase) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+::view-transition-image-pair(shop-buy) {
+  overflow: hidden;
+  background: var(--arrow-fill);
+  border-radius: var(--arrow-pill-radius);
+}
+
+::view-transition-old(shop-buy),
+::view-transition-new(shop-buy) {
+  mix-blend-mode: normal;
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: center;
+}
+
+::view-transition-old(shop-buy) {
+  animation: shop-buy-out var(--dur-nav) var(--ease-shop) both;
+}
+
+::view-transition-new(shop-buy) {
+  animation: shop-buy-in var(--dur-nav) var(--ease-shop) both;
+}
+
+@keyframes shop-buy-out {
+  0% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+@keyframes shop-buy-in {
+  0%,
+  18% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  62%,
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+}
+
+::view-transition-image-pair(shop-hero) {
+  overflow: clip;
+  background: transparent;
+  border-radius: var(--radius-sm);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-hero) {
+  z-index: 2;
+  overflow: clip;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+::view-transition-old(shop-hero),
+::view-transition-new(shop-hero),
+::view-transition-old(shop-arrow-l),
+::view-transition-new(shop-arrow-l),
+::view-transition-old(shop-arrow-r),
+::view-transition-new(shop-arrow-r) {
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-old(shop-hero),
+html:active-view-transition-type(shop-out)::view-transition-new(shop-hero) {
+  display: none;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-hero) {
+  animation: shop-plate-in var(--dur-nav) var(--ease-shop) both;
+  object-fit: fill;
+  width: 100%;
+  height: 100%;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-old(shop-hero) {
+  animation: shop-plate-out var(--dur-nav) var(--ease-shop) both;
+  object-fit: fill;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes shop-plate-in {
+  0% {
+    opacity: 0;
+  }
+  28%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes shop-plate-out {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes shop-card-left {
+  from {
+    opacity: 1;
+    transform: translateX(-65vw);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shop-card-right {
+  from {
+    opacity: 1;
+    transform: translateX(65vw);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shop-card-left-out {
+  to {
+    opacity: 1;
+    transform: translateX(-65vw);
+  }
+}
+
+@keyframes shop-card-right-out {
+  to {
+    opacity: 1;
+    transform: translateX(65vw);
+  }
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-l1),
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-l2) {
+  animation: shop-card-left var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-r1),
+html:active-view-transition-type(shop-in)::view-transition-new(shop-card-r2) {
+  animation: shop-card-right var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-l1),
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-l2) {
+  animation: shop-card-left-out var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-r1),
+html:active-view-transition-type(shop-out)::view-transition-old(shop-card-r2) {
+  animation: shop-card-right-out var(--dur-nav) var(--ease-shop) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes shop-arrow-out {
+  0%,
+  15% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes shop-arrow-in {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  85%,
+  100% {
+    opacity: 1;
+  }
+}
+
+::view-transition-image-pair(shop-arrow-l),
+::view-transition-image-pair(shop-arrow-r),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(work-back) {
+  overflow: hidden;
+  border-radius: 50%;
+}
+html:active-view-transition-type(shop-in)::view-transition-old(shop-arrow-l),
+html:active-view-transition-type(shop-in)::view-transition-old(shop-arrow-r) {
+  animation: shop-arrow-out var(--dur-nav) var(--ease-shop) both;
+}
+
+html:active-view-transition-type(shop-out)::view-transition-new(shop-arrow-l),
+html:active-view-transition-type(shop-out)::view-transition-new(shop-arrow-r) {
+  animation: shop-arrow-in var(--dur-nav) var(--ease-shop) both;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-l),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-r) {
+  z-index: 4;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-l1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-r1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-l2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-image-pair(shop-card-r2) {
+  overflow: visible;
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r1),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-l2),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-card-r2) {
+  z-index: 1;
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-vase) {
+  z-index: 3;
+  overflow: visible;
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-buy) {
+  z-index: 6;
+  overflow: hidden;
+  border-radius: var(--arrow-pill-radius);
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(work-back),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-l),
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(shop-arrow-r) {
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-shop);
+}
+
+html:is(:active-view-transition-type(shop-in), :active-view-transition-type(shop-out))::view-transition-group(work-back) {
+  z-index: 7;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
 @keyframes vt-in {
   from {
     opacity: 0;
@@ -1985,7 +2292,7 @@ html:active-view-transition-type(work)::view-transition-new(root) {
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
-  color: #8a8a8a;
+  color: var(--muted);
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
   letter-spacing: var(--track-none);
@@ -2006,7 +2313,7 @@ html:active-view-transition-type(work)::view-transition-new(root) {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   font-size: var(--text-fine);
   line-height: var(--lh-fine);
-  color: #111;
+  color: var(--ink);
   backdrop-filter: blur(8px);
 }
 .hero-dials__title {
@@ -2031,7 +2338,7 @@ html:active-view-transition-type(work)::view-transition-new(root) {
 .hero-dials__value {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #444;
+  color: var(--muted);
 }
 .hero-dials__input[type='range'] {
   width: 100%;
@@ -2056,13 +2363,13 @@ html:active-view-transition-type(work)::view-transition-new(root) {
   padding: 0 6px;
   border-radius: 4px;
   border: 1px solid rgba(0, 0, 0, 0.16);
-  background: #fff;
+  background: var(--bg);
   font-size: var(--text-fine);
   line-height: var(--lh-fine);
   cursor: pointer;
 }
 .hero-dials__btn:hover {
-  background: #f4f4f4;
+  background: var(--button-fill);
 }
 
 body .site-header.is-menu-open .who .time,
@@ -2108,6 +2415,7 @@ body .site-header.is-menu-fade:not(.is-menu-open) .who .time {
   margin: 0;
 }
 .shop-button {
+  --press: 1;
   display: inline-block;
   padding: 10px 20px;
   border: 1px solid var(--ink);
@@ -2115,12 +2423,17 @@ body .site-header.is-menu-fade:not(.is-menu-open) .who .time {
   corner-shape: squircle;
   color: var(--ink);
   text-decoration: none;
-  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transform-origin: center;
+  scale: var(--press);
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out),
+    scale 0ms linear;
 }
 @media (hover: hover) {
   .shop-button:hover {
     background: var(--ink);
-    color: #fff;
+    color: var(--bg);
   }
 }
 
@@ -2210,17 +2523,20 @@ body .site-header.is-menu-fade:not(.is-menu-open) .who .time {
 }
 
 .shop-detail {
-  padding-top: calc(var(--space-lg) + var(--arrow-control) + var(--space-lg));
-  padding-bottom: 116px;
+  --shop-card-w: calc((100vw - 2 * var(--margin) - 2 * var(--gutter)) / 3);
+  --shop-card-h: min(calc(var(--shop-card-w) * 4 / 3), calc(100svh - var(--space-section)));
+  min-height: 100svh;
+  padding: 0;
 }
 .shop-detail > .project-back {
-  grid-column: 1 / -1;
+  position: fixed;
+  top: calc((100svh - var(--shop-card-h)) / 4 - var(--arrow-control) / 2);
+  bottom: auto;
+  left: 50%;
+  z-index: 6;
   width: var(--arrow-control);
-}
-.shop-detail > * {
-  grid-column: calc((var(--cols) - var(--content-span)) / 2 + 1) / span var(--content-span);
-  width: auto;
-  min-width: 0;
+  margin: 0;
+  transform: translateX(-50%);
 }
 .shop-detail-mark {
   display: flex;
@@ -2318,49 +2634,246 @@ body .site-header.is-menu-fade:not(.is-menu-open) .who .time {
   pointer-events: auto;
 }
 .shop-buy-button {
+  --press: 1;
+  position: relative;
   pointer-events: auto;
   font: inherit;
   letter-spacing: inherit;
   border: 0;
   cursor: pointer;
-  display: inline-block;
-  padding: 10px 20px 9px;
-  border-radius: var(--radius-sm);
-  corner-shape: squircle;
-  background: var(--button-fill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  height: var(--arrow-pill-h);
+  padding: 0 var(--arrow-pill-pad);
+  border-radius: var(--arrow-pill-radius);
+  background: var(--arrow-fill);
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transform-origin: center;
+  scale: var(--press);
+  transition:
+    background-color var(--dur-media) var(--ease-nav),
+    color var(--dur-media) var(--ease-nav),
+    scale 0ms linear;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .shop-buy-button:hover {
-    background: var(--red);
-    color: #fff;
+    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+    color: var(--ink);
     opacity: 1;
   }
+}
+.shop-buy-button [data-buy-rest] {
+  color: color-mix(in srgb, currentColor 40%, transparent);
 }
 .shop-buy-button:disabled {
   color: var(--muted);
   cursor: default;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .shop-buy-button:disabled:hover {
-    background: var(--button-fill);
+    background: var(--arrow-fill);
     color: var(--muted);
   }
 }
 .shop-buy-button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  outline: none;
 }
+.shop-strip {
+  height: 100svh;
+}
+.shop-strip-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--gutter);
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding-inline: calc(50% - var(--shop-card-w) / 2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shop-strip-track::-webkit-scrollbar {
+  display: none;
+}
+.shop-card {
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--shop-card-w);
+  flex-direction: column;
+  width: var(--shop-card-w);
+  height: var(--shop-card-h);
+  margin: 0;
+  overflow: visible;
+  scroll-snap-align: center;
+  border-radius: var(--radius-sm);
+  corner-shape: squircle;
+  background: var(--button-fill);
+}
+.shop-card[data-vt-slot='hero'] {
+  view-transition-name: shop-hero;
+}
+.shop-card[data-vt-slot='hero'] .shop-card-desk {
+  view-transition-name: shop-vase;
+}
+.shop-card[data-vt-slot='l1'] { view-transition-name: shop-card-l1; }
+.shop-card[data-vt-slot='r1'] { view-transition-name: shop-card-r1; }
+.shop-card[data-vt-slot='l2'] { view-transition-name: shop-card-l2; }
+.shop-card[data-vt-slot='r2'] { view-transition-name: shop-card-r2; }
+.shop-card:not([data-vt-slot]) {
+  view-transition-name: none;
+}
+.shop-card-media {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background-color: var(--button-fill);
+}
+.shop-card-media :is(img, .frame) {
+  width: 100%;
+  height: 100%;
+}
+.shop-card .frame,
+.shop-card .frame img {
+  border-radius: 0;
+  corner-shape: unset;
+  opacity: 1;
+}
+.shop-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+.shop-card.is-contain .shop-card-media img {
+  object-fit: contain;
+}
+.shop-card.is-contain .shop-card-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shop-card.is-hero .shop-card-media {
+  box-sizing: border-box;
+  padding-top: var(--space-md);
+}
+.shop-card.is-contain .shop-card-media img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+.shop-card-phone {
+  display: none;
+}
+.shop-card-caption,
+.shop-card-callout,
+.shop-card-label {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 400;
+  line-height: var(--lh);
+}
+.shop-card-caption {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--pad) var(--space-md);
+  color: var(--ink-fixed);
+  text-align: center;
+}
+.shop-card-tick,
+.shop-card-rule {
+  display: block;
+  background: var(--ink-fixed);
+}
+.shop-card-tick {
+  width: 1px;
+  height: var(--pad);
+}
+.shop-card-callout {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--y) * 1%);
+  right: var(--pad);
+  left: var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-xs);
+  color: var(--ink-fixed);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.shop-card-callout[data-side='right'] {
+  justify-content: flex-end;
+}
+.shop-card-rule {
+  width: var(--space-lg);
+  height: 1px;
+  flex: 0 0 auto;
+}
+.shop-detail .shop-buy-bar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-lg);
+  z-index: 6;
+  margin: 0;
+  transform: translateX(-50%);
+  view-transition-name: none;
+}
+.shop-detail .shop-buy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  height: var(--arrow-pill-h);
+  padding: 0 var(--arrow-pill-pad);
+  border-radius: var(--arrow-pill-radius);
+  corner-shape: unset;
+  view-transition-name: shop-buy;
+}
+
 @media (max-width: 759px) {
   .shop-detail {
-    padding-top: calc(var(--space-lg) + var(--arrow-control) + var(--space-lg));
-    padding-right: var(--margin);
-    padding-bottom: 96px;
-    padding-left: var(--margin);
+    --shop-card-w: calc(100vw - 80px);
+    --shop-card-h: calc(100svh - var(--space-section) - var(--space-lg));
   }
+  .shop-detail .shop-buy-bar {
+    bottom: var(--pad);
+  }
+  .shop-card-media .shop-card-phone {
+    display: block;
+  }
+  .shop-card-media:has(.shop-card-phone) .shop-card-desk {
+    display: none;
+  }
+  .shop-card[data-vt-slot='hero']:has(.shop-card-phone) .shop-card-desk {
+    view-transition-name: none;
+  }
+  .shop-card[data-vt-slot='hero'] .shop-card-phone {
+    view-transition-name: shop-vase;
+  }
+}
+
+@media (max-width: 759px) {
   .shop-detail-mark {
     margin-bottom: 96px;
   }
@@ -2682,6 +3195,7 @@ html.is-contact-open body {
 }
 
 .contact-option {
+  --press: 1;
   box-sizing: border-box;
   margin: 0;
   height: var(--arrow-pill-h);
@@ -2695,9 +3209,12 @@ html.is-contact-open body {
   white-space: nowrap;
   background: var(--arrow-fill);
   border-radius: var(--arrow-pill-radius);
+  transform-origin: center;
+  scale: var(--press);
   transition:
     background-color var(--dur-hover) var(--ease-out),
-    color var(--dur-hover) var(--ease-out);
+    color var(--dur-hover) var(--ease-out),
+    scale 0ms linear;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2740,6 +3257,8 @@ html.is-contact-open body {
   top: auto;
   bottom: auto;
   transform: none;
+  /* No centering translate here — individual scale is safe again. */
+  scale: var(--press);
 }
 
 .contact-hub .arrow-back {
@@ -3466,8 +3985,6 @@ body:has(.arrow-nav:not(.contact-hub)) {
   --arrow-control: 70px;
   --arrow-gap: var(--space-lg);
   --arrow-pill-h: var(--arrow-control);
-  --arrow-pill-radius: 35px;
-  --arrow-pill-pad: var(--space-md);
   --arrow-fill: rgb(0 0 0 / 6%);
   position: relative;
   height: var(--app-vh);
@@ -3693,13 +4210,21 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 .arrow-pill,
 .arrow-back,
 .arrow-flight {
+  --press: 1;
   z-index: 1;
   background: var(--arrow-fill);
   color: var(--ink);
   border-radius: var(--arrow-pill-radius);
+  transform-origin: center;
+  /* Flight ghosts only use the individual scale. Positioned pills bake press
+     into `transform` with their centering translate — a separate `scale` plus
+     translateX/Y(-50%) shifts the visual origin off-center. */
+  scale: var(--press);
   transition:
     background-color var(--dur-media) var(--ease-nav),
-    color var(--dur-media) var(--ease-nav);
+    color var(--dur-media) var(--ease-nav),
+    transform 0ms linear,
+    scale 0ms linear;
 }
 
 .arrow-nav :is(.arrow-pill, .arrow-back, .arrow-project):hover:not(.is-pressed) {
@@ -3715,7 +4240,8 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   display: grid;
   place-items: center;
   white-space: nowrap;
-  transform: translateY(-50%);
+  scale: none;
+  transform: translateY(-50%) scale(var(--press));
 }
 
 .contact-done-stack .contact-home {
@@ -3723,6 +4249,7 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   top: auto;
   left: auto;
   transform: none;
+  scale: var(--press);
 }
 
 .arrow-pill[data-dir='left'] {
@@ -3736,7 +4263,7 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 .arrow-pill[data-dir='down'] {
   left: 50%;
   top: calc(50% + var(--arrow-face) / 2 + var(--arrow-gap));
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(var(--press));
 }
 
 .arrow-back {
@@ -3749,7 +4276,8 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  transform: translateX(-50%);
+  scale: none;
+  transform: translateX(-50%) scale(var(--press));
 }
 
 .arrow-nav[data-kind='gallery'] .arrow-pill:not(.arrow-flight, [hidden]) {
@@ -3771,11 +4299,13 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 }
 
 .arrow-nav :is(.arrow-pill, .arrow-back, .arrow-project, .service-inquire):focus-visible,
+.shop-buy-button:focus-visible,
 .project-back:focus-visible {
   outline: none;
 }
 
 .arrow-nav :is(.arrow-pill, .arrow-back, .arrow-project, .service-inquire):focus-visible::after,
+.shop-buy-button:focus-visible::after,
 .project-back:focus-visible::after {
   content: '';
   position: absolute;
@@ -3797,6 +4327,50 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   color: var(--bg);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  /* Class only — not :active. View-transition snapshots keep :active on the
+     clicked control, which froze the shrink for the whole page morph. */
+  .arrow-pill.is-pressed,
+  .arrow-back.is-pressed,
+  .arrow-project.is-pressed,
+  .service-inquire.is-pressed,
+  .contact-option.is-pressed,
+  .shop-buy-button.is-pressed:not(:disabled),
+  .shop-button.is-pressed {
+    --press: 0.97;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out),
+      transform var(--dur-hover) var(--ease-out),
+      scale var(--dur-hover) var(--ease-out);
+  }
+}
+
+/* Outgoing VT snapshot stays full size. Only --press: positioned pills bake
+   scale into transform via var(--press); forcing `scale: 1` here would stack. */
+html:active-view-transition :is(
+    .arrow-pill,
+    .arrow-back,
+    .arrow-project,
+    .arrow-flight,
+    .shop-buy-button,
+    .shop-button,
+    .service-inquire,
+    .contact-option
+  ),
+html[data-vt-press-clear] :is(
+    .arrow-pill,
+    .arrow-back,
+    .arrow-project,
+    .arrow-flight,
+    .shop-buy-button,
+    .shop-button,
+    .service-inquire,
+    .contact-option
+  ) {
+  --press: 1;
+}
+
 .arrow-project.is-pressed .arrow-project-action {
   color: inherit;
 }
@@ -3806,18 +4380,18 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   z-index: 6;
 }
 
-/* Same fill as the other buttons, a step more opaque, so the label stays
-   readable when the picture behind the blur is dark. */
-.arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):not(.is-pressed) {
-  background: color-mix(in srgb, var(--button-fill) 80%, transparent);
-  color: var(--ink-fixed);
+.arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):not(.is-pressed),
+.shop-detail .shop-buy-button:not(:disabled) {
+  background: var(--arrow-fill);
+  color: var(--ink);
   backdrop-filter: blur(20px);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):hover:not(.is-pressed) {
-    background: color-mix(in srgb, var(--button-fill) 86%, var(--ink-fixed));
-    color: var(--ink-fixed);
+  .arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):hover:not(.is-pressed),
+  .shop-detail .shop-buy-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+    color: var(--ink);
   }
 }
 
@@ -3858,7 +4432,7 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   position: absolute;
   z-index: 2;
   margin: 0;
-  border-radius: var(--radius);
+  border-radius: var(--arrow-pill-radius);
   pointer-events: none;
   transition: none;
 }
@@ -4051,8 +4625,8 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 .arrow-scrub-window {
   width: 96px;
   overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent);
+  mask-image: linear-gradient(to right, transparent, var(--ink) 28%, var(--ink) 72%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 28%, var(--ink) 72%, transparent);
 }
 
 .arrow-scrub-track {
@@ -4159,24 +4733,84 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   z-index: 7;
 }
 
-/* The shop gallery is full from the start, so its caption stays: the product
-   pill is the only way through to the product page. */
+/* The shop gallery is full from the start, so its caption stays. The pill and
+   the vase both open the detail page. */
 .arrow-nav.is-cover[data-screen='shop'] .arrow-caption {
   top: auto;
-  bottom: calc(48px + var(--space-md));
+  bottom: 48px;
   z-index: 6;
   opacity: 1;
   pointer-events: auto;
   transform: translateX(-50%);
 }
 
-.arrow-nav.is-cover[data-screen='shop'] .arrow-gallery {
-  cursor: default;
+.arrow-nav.is-cover[data-screen='shop'] .arrow-gallery,
+.arrow-nav.is-full[data-screen='shop'] .arrow-gallery {
+  cursor: pointer;
+}
+
+/* Desktop shop pictures sit 35px below the top of the screen. */
+@media (min-width: 760px) {
+  .arrow-nav.is-cover:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery-media,
+  .arrow-nav.is-full:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery-media {
+    top: 35px;
+    height: calc(100% - 35px);
+  }
+
+  .arrow-nav.is-cover:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery :is(img, video),
+  .arrow-nav.is-full:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery :is(img, video) {
+    object-fit: contain;
+    object-position: center top;
+  }
+}
+
+.arrow-nav:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery {
+  overflow: hidden;
+}
+.arrow-nav[data-screen='shop'] .arrow-gallery-picture {
+  display: block;
+  view-transition-name: shop-hero;
+}
+.arrow-nav[data-screen='shop'] [data-nav-photo] {
+  view-transition-name: shop-vase;
+}
+.arrow-nav[data-screen='shop'] .arrow-pill[data-dir='left'] {
+  view-transition-name: shop-arrow-l;
+}
+.arrow-nav[data-screen='shop'] .arrow-pill[data-dir='right'] {
+  view-transition-name: shop-arrow-r;
+}
+.arrow-nav:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery-media,
+.arrow-nav[data-start='shop'] .arrow-gallery-media,
+.arrow-nav:is([data-screen='shop'], [data-closing='shop']) .arrow-gallery.is-alpha .arrow-gallery-media {
+  background: transparent;
+}
+.arrow-nav[data-screen='shop'] .arrow-back,
+.arrow-nav[data-start='shop'] .arrow-back {
+  view-transition-name: work-back;
+}
+.arrow-nav[data-screen='shop'] .arrow-project,
+.arrow-nav[data-start='shop'] .arrow-project {
+  height: var(--arrow-pill-h);
+  border-radius: var(--arrow-pill-radius);
+  view-transition-name: shop-buy;
+}
+.arrow-nav[data-screen='landing'] .arrow-pill[data-dir='down'] {
+  view-transition-name: shop-buy;
+}
+.arrow-nav:is([data-screen='shop'], [data-start='shop'], [data-closing='shop']) :is(.arrow-back, .arrow-project, .arrow-pill) {
+  backdrop-filter: blur(20px);
+}
+.arrow-nav[data-screen='shop'] .arrow-dots,
+.arrow-nav[data-start='shop'] .arrow-dots,
+.arrow-nav[data-screen='shop'] .arrow-scrub,
+.arrow-nav[data-start='shop'] .arrow-scrub {
+  display: none;
 }
 
 @media (max-width: 759px) {
   .arrow-nav.is-cover[data-screen='shop'] .arrow-caption {
-    bottom: calc(var(--margin) + var(--space-md));
+    bottom: var(--margin);
   }
 }
 
@@ -4202,6 +4836,7 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 }
 
 .arrow-project {
+  --press: 1;
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -4212,11 +4847,17 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   max-width: calc(100vw - 2 * var(--margin));
   margin-top: var(--space-sm);
   margin-inline: auto;
+  border-radius: var(--arrow-pill-radius);
   padding: 0 var(--space-md);
-  border-radius: var(--radius);
   background: var(--arrow-fill);
   color: var(--ink);
   text-decoration: none;
+  transform-origin: center;
+  scale: var(--press);
+  transition:
+    background-color var(--dur-media) var(--ease-nav),
+    color var(--dur-media) var(--ease-nav),
+    scale 0ms linear;
 }
 
 .arrow-project [data-nav-project-title] {
@@ -4228,13 +4869,19 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 
 .arrow-project-action {
   flex-shrink: 0;
-  color: var(--muted);
+  /* Quiet weight of the button's own ink, including when the sky flips. */
+  color: color-mix(in srgb, currentColor 40%, transparent);
   white-space: nowrap;
 }
 
 .arrow-nav.is-cover .arrow-project,
 .arrow-nav.is-full .arrow-project {
   view-transition-name: none;
+}
+
+.arrow-nav.is-cover[data-screen='shop'] .arrow-project,
+.arrow-nav.is-full[data-screen='shop'] .arrow-project {
+  view-transition-name: shop-buy;
 }
 
 .arrow-copy-ghost {
@@ -4265,7 +4912,7 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 }
 
 @media (min-width: 760px) {
-  .arrow-nav[data-screen='landing'] .arrow-hint {
+  .arrow-hint {
     bottom: var(--space-md);
     font-size: var(--text-hint-sm);
     line-height: var(--lh-hint-sm);
@@ -4310,7 +4957,8 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   }
 
   .arrow-pill,
-  .arrow-project {
+  .arrow-project,
+  .shop-detail .shop-buy-button {
     padding: 0 var(--space-sm);
   }
 
@@ -4611,6 +5259,7 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
 }
 
 .service-inquire {
+  --press: 1;
   position: absolute;
   left: 50%;
   bottom: var(--space-lg);
@@ -4618,10 +5267,17 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   height: var(--arrow-control);
   margin: 0;
   padding: 0 var(--space-md);
-  border-radius: var(--radius);
+  border-radius: var(--arrow-pill-radius);
   background: var(--arrow-fill);
   color: var(--ink);
-  transform: translateX(-50%);
+  transform-origin: center;
+  scale: none;
+  transform: translateX(-50%) scale(var(--press));
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out),
+    transform 0ms linear,
+    scale 0ms linear;
 }
 
 @media (max-width: 759px) {

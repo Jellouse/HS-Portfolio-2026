@@ -3,16 +3,12 @@ export const prerender = true;
 
 import BackArrow from '../../components/BackArrow.astro';
 import ShopBuyBar from '../../components/sections/ShopBuyBar.astro';
-import ShopCopy from '../../components/sections/ShopCopy.astro';
-import ShopDetailHead from '../../components/sections/ShopDetailHead.astro';
-import ShopDetailSection from '../../components/sections/ShopDetailSection.astro';
-import ShopFigure from '../../components/sections/ShopFigure.astro';
-import ShopInfo from '../../components/sections/ShopInfo.astro';
-import ShopWild from '../../components/sections/ShopWild.astro';
+import ShopStrip from '../../components/sections/ShopStrip.astro';
 import Base from '../../layouts/Base.astro';
 import { getImage } from 'astro:assets';
 import { resolveImageSource } from '../../lib/images';
-import { getProducts, priceText, seedEur, SHIPPING, type ProductEntry } from '../../lib/shop';
+import { shopCards } from '../../lib/shop-cards';
+import { getProducts, seedEur, type ProductEntry } from '../../lib/shop';
 import { productJsonLd } from '../../lib/shop/jsonld';
 
 export async function getStaticPaths() {
@@ -29,25 +25,29 @@ const d = product.data;
 const detail = d.detail;
 const title = detail.title || d.overview.title || d.name;
 const eur = seedEur(product.id);
-const intro = detail.description || d.description;
-const images = detail.images;
-const info = [
-  ...detail.info,
-  ...(eur == null ? [] : [{ label: 'Price', value: priceText(eur, 'prefix'), priceSlug: product.id }]),
-  { label: 'Shipping', value: SHIPPING },
-];
+const cards = shopCards(product);
 
-const packshot = images.find((i) => /packshot/i.test(i.alt)) ?? images[0];
-const packshotSrc = packshot ? resolveImageSource(packshot.src) : undefined;
-const ogImage = packshotSrc && typeof packshotSrc !== 'string' ? packshotSrc : undefined;
 const site = Astro.site!;
 const imageUrls = await Promise.all(
-  images.map(async (i) => {
-    const src = resolveImageSource(i.src);
+  cards.map(async (card) => {
+    const src = resolveImageSource(card.src);
     if (typeof src === 'string') return new URL(src, site).href;
     return new URL((await getImage({ src, width: Math.min(1200, src.width), format: 'jpeg', quality: 80 })).src, site).href;
   }),
 );
+const hero = cards.find((card) => card.hero);
+const heroSrc = hero ? resolveImageSource(hero.src) : undefined;
+const neighbourPaints = (
+  await Promise.all(
+    cards.filter((card) => card.vt || card.hero).map(async (card) => {
+      const src = resolveImageSource(card.src);
+      if (!src || typeof src === 'string') return '';
+      if (card.hero) return (await getImage({ src, width: Math.min(3200, src.width), format: 'avif', quality: 62 })).src;
+      return (await getImage({ src, width: Math.min(800, src.width), format: 'webp' })).src;
+    }),
+  )
+).filter(Boolean);
+const ogImage = heroSrc && typeof heroSrc !== 'string' ? heroSrc : undefined;
 const jsonLd = await productJsonLd({
   slug: product.id,
   name: title,
@@ -56,8 +56,6 @@ const jsonLd = await productJsonLd({
   images: imageUrls,
   eur,
 });
-const big = '(min-width: 760px) calc(5 * var(--col) + 4 * var(--gutter)), calc(100vw - 40px)';
-const half = '(min-width: 760px) 272px, calc((100vw - 48px) / 2)';
 ---
 
 <Base
@@ -66,30 +64,29 @@ const half = '(min-width: 760px) 272px, calc((100vw - 48px) / 2)';
   image={ogImage}
   jsonLd={jsonLd}
   hideFooter
+  preloads={neighbourPaints}
 >
-  <article class="shop-detail page-grid" data-slug={product.id}>
+  <article class="shop-detail" data-slug={product.id} data-no-reveal>
     <a class="arrow-back project-back" href="/#shop" data-project-back aria-label="Back">
       <BackArrow />
     </a>
-    <ShopDetailHead title={title} slug={product.id} eur={eur} />
-    <ShopCopy text={intro} />
-    {images.map((img, i) => (
-      <ShopFigure src={img.src} alt={img.alt} outline={img.outline === true} sizes={big} priority={i < 1} />
-    ))}
-    {detail.sections.map((section) => (
-      <ShopDetailSection heading={section.heading} text={section.text} image={section.image} sizes={big} />
-    ))}
-    {detail.wild.length > 0 && <ShopWild title={detail.wildTitle} images={detail.wild} sizes={half} />}
-    <ShopInfo items={info} />
+    <ShopStrip cards={cards} />
     <ShopBuyBar slug={product.id} />
   </article>
 </Base>
 
 <script>
-  import { applyStock } from '../../lib/shop/label.mjs';
+  import { applyDetailBuy, showBuyNote } from '../../scripts/shop-price';
   import { initProjectBack } from '../../scripts/project-back';
-  import { applyPrices, showBuyNote } from '../../scripts/shop-price';
-  initProjectBack();
+  import { initShopStrip } from '../../scripts/shop-strip';
+  const strip = document.querySelector<HTMLElement>('[data-shop-strip]');
+  const stripApi = strip ? initShopStrip(strip) : null;
+  const buyBtn = document.querySelector<HTMLButtonElement>('[data-buy]');
+  initProjectBack(false, {
+    beforeBack: () => stripApi?.centerHero(),
+    down: buyBtn,
+    horizontal: stripApi,
+  });
   showBuyNote();
 
   const refreshBuy = async () => {
@@ -98,10 +95,9 @@ const half = '(min-width: 760px) 272px, calc((100vw - 48px) / 2)';
     try {
       const res = await fetch('/api/shop/stock', { signal: AbortSignal.timeout(4000) });
       const data = res.ok ? await res.json() : null;
-      applyStock(btn, btn.dataset.buy!, data);
-      applyPrices(data);
+      applyDetailBuy(btn, data);
     } catch {
-      applyStock(btn, btn.dataset.buy!, null);
+      applyDetailBuy(btn, null);
     }
   };
   refreshBuy();

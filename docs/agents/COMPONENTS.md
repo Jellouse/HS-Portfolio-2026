@@ -15,12 +15,13 @@ These were repeated, or the same menu and price markup copied across pages. The 
 | CornerMark | `src/components/sections/CornerMark.astro` | `class`, `href`, `label`, slot for the mark | dev catalogue |
 | IntroHero | `src/components/sections/IntroHero.astro` | `variant` (`home` or `shop`), `site?`, illustration slot | dev catalogue |
 | ShopIntro | `src/components/sections/ShopIntro.astro` | none | dev catalogue |
-| ShopDetailHead | `src/components/sections/ShopDetailHead.astro` | `title`, `slug`, `eur` | `/shop/:slug` |
-| ShopCopy | `src/components/sections/ShopCopy.astro` | `text` | `/shop/:slug` |
-| ShopFigure | `src/components/sections/ShopFigure.astro` | `src`, `alt`, `sizes`, `outline?`, `priority?` | `/shop/:slug` |
-| ShopDetailSection | `src/components/sections/ShopDetailSection.astro` | `heading?`, `text?`, `sizes`, `image?` | `/shop/:slug` |
-| ShopWild | `src/components/sections/ShopWild.astro` | `title?`, `sizes`, `images` | `/shop/:slug` |
-| ShopInfo | `src/components/sections/ShopInfo.astro` | `items` | `/shop/:slug` |
+| ShopDetailHead | `src/components/sections/ShopDetailHead.astro` | `title`, `slug`, `eur` | dev catalogue |
+| ShopCopy | `src/components/sections/ShopCopy.astro` | `text` | dev catalogue |
+| ShopFigure | `src/components/sections/ShopFigure.astro` | `src`, `alt`, `sizes`, `outline?`, `priority?` | dev catalogue |
+| ShopDetailSection | `src/components/sections/ShopDetailSection.astro` | `heading?`, `text?`, `sizes`, `image?` | dev catalogue |
+| ShopWild | `src/components/sections/ShopWild.astro` | `title?`, `sizes`, `images` | dev catalogue |
+| ShopInfo | `src/components/sections/ShopInfo.astro` | `items` | dev catalogue |
+| ShopStrip | `src/components/sections/ShopStrip.astro` | `cards` | `/shop/:slug` |
 | ShopBuyBar | `src/components/sections/ShopBuyBar.astro` | `slug` | `/shop/:slug` |
 | NotFound | `src/components/sections/NotFound.astro` | none | `/404` |
 
@@ -63,9 +64,11 @@ These were already shared. Pages and other components keep using them.
 
 ## Shop gallery
 
-`/shop` and the homepage Shop screen are the same fullscreen gallery. Both render `src/components/ArrowNav.astro`, which is also the homepage. The slides come from `shopSlides()` in `src/lib/arrow-nav.ts`: one per product with `overview.show` on, in `order`, from the product's `viewer.desktop` and `viewer.mobile` images. `/shop` passes `startScreen="shop"` and `backHref="/"`, so it opens on the gallery and the back control is a plain link home. The `full` flag on the Shop screen in `arrow-nav.yaml` makes it open fullscreen on both.
+`/shop` and the homepage Shop screen are the same fullscreen gallery. Both render `src/components/ArrowNav.astro`, which is also the homepage. The slides come from `shopSlides()` in `src/lib/arrow-nav.ts`: one per product with `overview.show` on, in `order`. Each slide is the uncropped `viewer/master.webp`, placed in the same desktop or phone frame as the cropped exports (`src/lib/shop-viewer-layout.mjs`). The detail vase is that same picture, so the frame can open on the way in. `/shop` passes `startScreen="shop"` and `backHref="/"`, so it opens on the gallery and the back control is a plain link home. The `full` flag on the Shop screen in `arrow-nav.yaml` makes it open fullscreen on both.
 
-The gallery is the only place `overview` is read, and it needs just `show` and `title`. `viewer` is required for a product to appear: a product without `viewer.desktop.src` is skipped. The product photos in `detail`, `overview`, and the project Gallery field no longer feed the shop, so they carry no Gallery choice.
+The gallery is the only place `overview` is read, and it needs just `show` and `title`. `viewer` is required for a product to appear: a product without `viewer.desktop.src` is skipped. The product photos in `detail`, `overview`, and the project Gallery field no longer feed the shop gallery, so they carry no Gallery choice.
+
+The shop screen has no dot indicator. Its pill reads `Type 120 150€` and opens `/shop/<slug>/`. Clicking the vase does the same. The detail page is `ShopStrip`: a horizontal row of cards. The vase card shares a view transition with the gallery picture and shrinks into a frame the colour of the buy button. Cards set on the product (`detail.cards`) are the row, left to right. One card is the shop vase. A caption sits under its picture. A callout is a line on the picture, aimed with Point across and Point down in thousandths. With no cards, the page uses the detail pictures already on the product and puts the shop vase in the middle. The detail button reads `Buy 150€`.
 
 ## Proposed
 

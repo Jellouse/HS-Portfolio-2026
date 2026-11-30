@@ -5,8 +5,9 @@ import { getProjects, renderInline } from './content';
 import { galleryCategoryValues } from './gallery-categories';
 import { isProcessVideo, processVideoPoster, processVideoSrc } from './project-blocks.mjs';
 import { imageHasAlpha } from './image-alpha';
-import { resolveImage } from './images';
-import { getProducts, type ProductEntry } from './shop';
+import { resolveImage, tryResolveImage } from './images';
+import { getProducts, priceText, seedEur, type ProductEntry } from './shop';
+import { shopMasterPath } from './shop-viewer-layout.mjs';
 
 export type ArrowDir = 'left' | 'right' | 'up' | 'down';
 
@@ -26,6 +27,10 @@ export type ArrowSlide = {
   slug: string;
   href: string;
   action: string;
+  /** Shop gallery only. The pill shows the type name plus this product's price. */
+  priceSlug?: string;
+  /** Shop gallery only. Top-face centre of the uncropped vase, as fractions. */
+  viewer?: { x: number; y: number; smaller: boolean };
 };
 
 const GALLERY_MAX = 2000;
@@ -160,23 +165,18 @@ async function imageSlide(piece: Piece, title: string, caption: string, slug: st
   };
 }
 
-async function viewerSlide(
-  product: ProductEntry,
-  desktop: { src?: string | null; alt?: string },
-  mobile?: { src?: string | null; alt?: string },
-): Promise<ArrowSlide> {
-  const file = resolveImage(desktop.src!);
-  // The shop frames are cut out, so the page background shows around the vase.
+async function viewerSlide(product: ProductEntry, alt: string): Promise<ArrowSlide> {
+  const master = tryResolveImage(shopMasterPath(product.id));
+  const file = master ?? resolveImage(product.data.viewer?.desktop?.src || '');
   const alpha = await imageHasAlpha(file);
   const still = await galleryStill(file, alpha, 62, SHOP_MAX, 'avif');
-  const phone = mobile?.src ? resolveImage(mobile.src) : null;
-  const phoneAlpha = phone ? await imageHasAlpha(phone) : false;
+  const face = product.data.viewer?.face;
   return {
     src: still.src,
-    mobile: phone ? (await galleryStill(phone, phoneAlpha, 62, SHOP_MAX, 'avif')).src : '',
+    mobile: '',
     poster: '',
     blur: still.blur,
-    alt: desktop.alt || mobile?.alt || product.data.name,
+    alt: alt || product.data.name,
     title: product.data.name,
     caption: '',
     product: '',
@@ -186,7 +186,11 @@ async function viewerSlide(
     height: file.height,
     slug: '',
     href: `/shop/${product.id}/`,
-    action: 'Learn more',
+    action: priceText(seedEur(product.id), 'suffix'),
+    priceSlug: product.id,
+    viewer: master
+      ? { x: (face?.x ?? 500) / 1000, y: (face?.y ?? 500) / 1000, smaller: product.data.viewer?.smaller === true }
+      : undefined,
   };
 }
 
@@ -196,7 +200,7 @@ async function shopSlides(): Promise<ArrowSlide[]> {
   for (const product of products) {
     const viewer = product.data.viewer;
     if (!viewer?.desktop?.src) continue;
-    slides.push(await viewerSlide(product, viewer.desktop, viewer.mobile));
+    slides.push(await viewerSlide(product, viewer.desktop?.alt || viewer.mobile?.alt || ''));
   }
   return slides;
 }

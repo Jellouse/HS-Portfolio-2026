@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom';
 import { prefersReducedMotion } from './browser';
+import { clearPressScaleForVt } from './press-scale';
 
 export type ChromeVtType = 'chrome-shrink' | 'chrome-grow';
 
@@ -16,11 +17,14 @@ export function canChromeVt() {
   return typeof document.startViewTransition === 'function' && !reduceMotion();
 }
 export function runChromeVt(update: () => void, opts: ChromeVtOptions = {}): Promise<void> {
+  const root = document.documentElement;
+  // Old VT snapshot must not include a pressed shrink.
+  clearPressScaleForVt();
   if (!canChromeVt()) {
     update();
+    delete root.dataset.vtPressClear;
     return Promise.resolve();
   }
-  const root = document.documentElement;
   const flag = opts.flag ?? '';
   root.dataset.chromeVtRun = flag;
   if (flag === 'contact') {
@@ -30,6 +34,7 @@ export function runChromeVt(update: () => void, opts: ChromeVtOptions = {}): Pro
   const finish = () => {
     delete root.dataset.chromeVtRun;
     delete root.dataset.contactVt;
+    delete root.dataset.vtPressClear;
   };
 
   try {

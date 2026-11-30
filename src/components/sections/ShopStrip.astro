@@ -1,0 +1,148 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image, getImage } from 'astro:assets';
+import BlurImage from '../BlurImage.astro';
+import { resolveImageSource } from '../../lib/images';
+import type { ShopCardSource } from '../../lib/shop-cards';
+
+interface Props {
+  cards: ShopCardSource[];
+}
+
+const { cards } = Astro.props;
+const sizes = '(max-width: 759px) calc(100vw - 80px), calc((100vw - 2 * var(--margin) - 2 * var(--gutter)) / 3)';
+const widthsFor = (src: ImageMetadata | string) => {
+  if (typeof src === 'string') return undefined;
+  const picked = [480, 768, 1100, 1600].filter((width) => width <= src.width);
+  return picked.length ? picked : [src.width];
+};
+const ready = await Promise.all(cards.map(async (card, index) => {
+  const image = resolveImageSource(card.src);
+  let paint = '';
+  let heroSrc = '';
+  if (card.vt && image && typeof image !== 'string') {
+    const built = await getImage({ src: image, width: Math.min(800, image.width), format: 'webp' });
+    paint = built.src;
+  } else if (card.hero && image && typeof image !== 'string') {
+    const built = await getImage({ src: image, width: Math.min(3200, image.width), format: 'avif', quality: 62 });
+    heroSrc = built.src;
+  }
+  return {
+    ...card,
+    image,
+    paint,
+    heroSrc,
+    slot: card.hero ? 'hero' : card.vt || '',
+    phone: card.mobile ? resolveImageSource(card.mobile) : null,
+  };
+}));
+---
+
+<div class="shop-strip" data-shop-strip>
+  <div class="shop-strip-track" data-shop-track>
+    {
+      ready.map((card, index) => {
+        const pointSide = card.pointX >= 500 ? 'left' : 'right';
+        const words = <span class="shop-card-label">{card.label}</span>;
+        const callout = (
+          <>
+            {pointSide === 'right' && <span class="shop-card-rule" aria-hidden="true" />}
+            {words}
+            {pointSide === 'left' && <span class="shop-card-rule" aria-hidden="true" />}
+          </>
+        );
+        const caption = (
+          <>
+            <span class="shop-card-tick" aria-hidden="true" />
+            {words}
+          </>
+        );
+        return (
+          <article
+            class:list={['shop-card', { 'is-hero': card.hero, 'is-contain': card.fit === 'contain', 'is-callout': card.kind === 'callout' && card.label }]}
+            data-vt={card.vt || undefined}
+            data-vt-slot={card.slot || undefined}
+            data-side={card.side || undefined}
+            data-index={index}
+            aria-label={card.label || card.alt}
+          >
+            <div class="shop-card-media">
+              {card.vt && card.paint ? (
+                <img src={card.paint} alt={card.alt} loading="eager" decoding="sync" />
+              ) : card.hero && card.heroSrc && typeof card.image !== 'string' ? (
+                <>
+                  <img class="shop-card-desk" src={card.heroSrc} alt={card.alt} width={card.image.width} height={card.image.height} loading="eager" decoding="sync" />
+                  {card.phone && <Image class="shop-card-phone" src={card.phone} alt="" widths={widthsFor(card.phone)} sizes={sizes} loading="eager" decoding="sync" />}
+                </>
+              ) : card.hero ? (
+                <>
+                  <Image class="shop-card-desk" src={card.image} alt={card.alt} widths={widthsFor(card.image)} sizes={sizes} loading="eager" decoding="sync" />
+                  {card.phone && <Image class="shop-card-phone" src={card.phone} alt="" widths={widthsFor(card.phone)} sizes={sizes} loading="eager" decoding="sync" />}
+                </>
+              ) : (
+                <BlurImage src={card.image} alt={card.alt} sizes={sizes} priority={index < 3} fade={false} />
+              )}
+            </div>
+            {card.kind === 'callout' && card.label && (
+              card.hero ? (
+                <h1 class="shop-card-callout" data-side={pointSide} style={`--x:${card.pointX / 10};--y:${card.pointY / 10}`}>{callout}</h1>
+              ) : (
+                <p class="shop-card-callout" data-side={pointSide} style={`--x:${card.pointX / 10};--y:${card.pointY / 10}`}>{callout}</p>
+              )
+            )}
+            {card.kind === 'caption' && card.label && (
+              card.hero ? (
+                <h1 class="shop-card-caption">{caption}</h1>
+              ) : (
+                <p class="shop-card-caption">{caption}</p>
+              )
+            )}
+          </article>
+        );
+      })
+    }
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    var root = document.currentScript && document.currentScript.previousElementSibling;
+    var track = root && root.querySelector('[data-shop-track]');
+    if (!track || track.dataset.seeded) return;
+    track.dataset.seeded = 'true';
+    var seed = Array.prototype.slice.call(track.querySelectorAll('.shop-card'));
+    if (seed.length > 1) {
+      var copy = function (card, end) {
+        var clone = card.cloneNode(true);
+        clone.dataset.clone = end;
+        clone.removeAttribute('data-vt-slot');
+        clone.inert = true;
+        clone.setAttribute('aria-hidden', 'true');
+        return clone;
+      };
+      var before = seed.map(function (c) { return copy(c, 'before'); });
+      var after = seed.map(function (c) { return copy(c, 'after'); });
+      for (var i = before.length - 1; i >= 0; i--) track.insertBefore(before[i], track.firstChild);
+      for (var j = 0; j < after.length; j++) track.appendChild(after[j]);
+    }
+    var hero = track.querySelector('.shop-card.is-hero:not([data-clone])') || seed[0];
+    if (!hero) return;
+    track.style.scrollSnapType = 'none';
+    track.scrollLeft = Math.round(hero.offsetLeft - (track.clientWidth - hero.offsetWidth) / 2);
+    track.style.scrollSnapType = '';
+    var all = track.querySelectorAll('.shop-card');
+    for (var k = 0; k < all.length; k++) all[k].removeAttribute('data-vt-slot');
+    hero.setAttribute('data-vt-slot', 'hero');
+    var l1 = hero.previousElementSibling;
+    if (l1 && l1.classList.contains('shop-card')) {
+      l1.setAttribute('data-vt-slot', 'l1');
+      var l2 = l1.previousElementSibling;
+      if (l2 && l2.classList.contains('shop-card')) l2.setAttribute('data-vt-slot', 'l2');
+    }
+    var r1 = hero.nextElementSibling;
+    if (r1 && r1.classList.contains('shop-card')) {
+      r1.setAttribute('data-vt-slot', 'r1');
+      var r2 = r1.nextElementSibling;
+      if (r2 && r2.classList.contains('shop-card')) r2.setAttribute('data-vt-slot', 'r2');
+    }
+  })();
+</script>

@@ -43,7 +43,11 @@ const read = (page) => page.evaluate(() => {
     pill: (pill?.textContent || '').replace(/\s+/g, ' ').trim(),
     pillBox: pill ? box(pill) : [0, 0, 0, 0],
     href: pill?.getAttribute('href') || '',
-    dots: document.querySelectorAll('.arrow-dot').length,
+    dots: (() => {
+      const el = document.querySelector('[data-nav-dots]');
+      if (!el || el.hidden || getComputedStyle(el).display === 'none') return 0;
+      return el.querySelectorAll('.arrow-dot').length;
+    })(),
     on: [...document.querySelectorAll('.arrow-dot')].indexOf(document.querySelector('.arrow-dot.is-on')),
     back: box(document.querySelector('[data-dir="up"]')),
     prev: box(document.querySelector('[data-dir="left"]')),
@@ -64,10 +68,14 @@ for (const [name, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
     first.gallery[0] === 0 && first.gallery[1] === 0 && first.gallery[2] === vp.width && first.gallery[3] === vp.height,
     `${name}: gallery covers the viewport (${first.gallery.join('x')})`,
   );
-  check(first.photo[2] === vp.width && first.photo[3] === vp.height, `${name}: the photo fills the frame (${first.photo.join('x')})`);
-  check(first.dots === 4, `${name}: four vases (${first.dots})`);
-  check(/^Type \d+/.test(first.pill) && first.href.startsWith('/shop/'), `${name}: pill reads "${first.pill}" -> ${first.href}`);
-  check(mobile ? first.pill.endsWith('+') : first.pill.endsWith('Learn more'), `${name}: pill action "${first.pill}"`);
+  if (!mobile) {
+    check(
+      first.photo[1] + first.photo[3] > vp.height,
+      `${name}: the vase continues past the frame (${first.photo.join('x')})`,
+    );
+  }
+  check(first.dots === 0, `${name}: no gallery indicator`);
+  check(/^Type \d+ \d+€$/.test(first.pill) && first.href.startsWith('/shop/'), `${name}: pill reads "${first.pill}" -> ${first.href}`);
 
   const pad = mobile ? 20 : 48;
   const gapX = (start, end, size) => Math.round(start + (end - start - size) / 2);
@@ -77,14 +85,12 @@ for (const [name, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
   check(first.next[0] === nextX, `${name}: next sits in its side gap (${first.next[0]}, expected ${nextX})`);
   check(first.back[1] === pad, `${name}: back sits ${pad}px from the top (${first.back[1]})`);
 
-  // the mobile file is a different crop, not the desktop file scaled
-  check(first.natural[0] > 0, `${name}: photo loaded (${first.natural.join('x')})`);
-  check(mobile ? first.natural[1] > first.natural[0] : first.natural[0] > first.natural[1], `${name}: ${mobile ? 'portrait' : 'landscape'} crop (${first.natural.join('x')})`);
+  check(first.natural[0] > 0 && first.natural[1] > first.natural[0], `${name}: uncropped portrait (${first.natural.join('x')})`);
 
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(500);
   const second = await read(page);
-  check(second.on === 1 && second.src !== first.src, `${name}: next moves to the second vase`);
+  check(second.src !== first.src, `${name}: next moves to the second vase`);
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(500);
   check((await read(page)).src === first.src, `${name}: previous returns to the first vase`);

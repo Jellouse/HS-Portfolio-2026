@@ -1,3 +1,4 @@
+import { clearPressScaleForVt } from '../lib/press-scale';
 import { snickRemaining } from './ui-sound';
 
 export const ROUTE_KEY = 'arrow-route';
@@ -20,6 +21,7 @@ const write = (key: string, value: string | null) => {
 };
 
 export function leaveForRoute(id: string, href: string) {
+  clearPressScaleForVt();
   write(ROUTE_KEY, id);
   write(ROUTE_SWAP_KEY, '1');
   location.assign(href);
@@ -27,6 +29,7 @@ export function leaveForRoute(id: string, href: string) {
 
 /** Leave the document only after the click sound has had time to play. */
 export function routeAfterSnick(href: string) {
+  clearPressScaleForVt();
   const wait = snickRemaining();
   if (wait > 0) window.setTimeout(() => location.assign(href), wait);
   else location.assign(href);

@@ -23,6 +23,25 @@ viewer:
     src: /src/content/products/120/viewer/mobile/src.webp
     alt: Type-120 aluminium vase with fritillaria
 detail:
+  cards:
+    - src: /src/content/products/120/detail/images/0/src.jpg
+      alt: Type-120 aluminium vase with a textured extrusion surface
+      label: Solid aluminium
+      kind: callout
+      pointX: 620
+      pointY: 520
+      fit: cover
+      hero: false
+    - hero: true
+      label: Type 120
+      kind: caption
+      fit: contain
+    - src: /src/content/products/120/detail/images/2/src.jpg
+      alt: Thistle in the Type-120 vase
+      label: ''
+      kind: caption
+      fit: cover
+      hero: false
   description: >-
     A single aluminium extrusion profile with a textured, architectural surface.
     Finished by hand with a 3D-printed base sealed in epoxy and a laser-cut cork

@@ -22,6 +22,7 @@ interface Props {
   footerText?: string;
   hideFooter?: boolean;
   landing?: boolean;
+  preloads?: string[];
 }
 
 const {
@@ -35,6 +36,7 @@ const {
   footerText,
   hideFooter = false,
   landing = false,
+  preloads = [],
 } = Astro.props;
 const site = await getSite();
 ---
@@ -44,6 +46,7 @@ const site = await getSite();
     <meta charset="utf-8" />
     
     <style is:inline>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+    {preloads.map((href) => <link rel="preload" as="image" href={href} fetchpriority="high" />)}
     <link rel="expect" href="#content" blocking="render" />
     <style is:inline>.reveal-gate:not(.canvas-mode) :is(main :is(p,h1,h2,h3,h4,li,blockquote,figcaption,summary,.caption,.project-summary),.site-footer :is(p,li)):not(.is-split,.is-split *,.sr-only,[data-no-reveal],[data-no-reveal] *){opacity:0}.is-split{transition:opacity 350ms cubic-bezier(.16,1,.3,1)}</style>
     <script is:inline>
@@ -51,9 +54,154 @@ const site = await getSite();
       function chromeFace() {
         var els = document.querySelectorAll('.arrow-face-scale');
         for (var i = 0; i < els.length; i++) {
-          if (getComputedStyle(els[i]).viewTransitionName === 'services-face') return els[i];
+          if (els[i].closest('[hidden]')) continue;
+          if (getComputedStyle(els[i]).viewTransitionName !== 'services-face') continue;
+          if (els[i].getBoundingClientRect().height > 0) return els[i];
         }
         return null;
+      }
+      function shopGroup(name) {
+        var anims = document.getAnimations();
+        for (var i = 0; i < anims.length; i++) {
+          var effect = anims[i].effect;
+          if (effect && effect.pseudoElement === '::view-transition-group(' + name + ')') return anims[i];
+        }
+        return null;
+      }
+      function shopBox(anim) {
+        var cs = getComputedStyle(document.documentElement, anim.effect.pseudoElement);
+        var width = parseFloat(cs.width);
+        var height = parseFloat(cs.height);
+        var x = 0;
+        var y = 0;
+        var match = cs.transform && cs.transform.match(/matrix\(([^)]+)\)/);
+        if (match) {
+          var parts = match[1].split(',');
+          x = parseFloat(parts[4]) || 0;
+          y = parseFloat(parts[5]) || 0;
+        }
+        if (!width || !height) return null;
+        return { x: x, y: y, w: width, h: height };
+      }
+      function shopStatic(name) {
+        var cs = getComputedStyle(document.documentElement, '::view-transition-group(' + name + ')');
+        var width = parseFloat(cs.width);
+        var height = parseFloat(cs.height);
+        if (!width || !height || cs.display === 'none') return null;
+        var x = 0;
+        var y = 0;
+        var match = cs.transform && cs.transform.match(/matrix\(([^)]+)\)/);
+        if (match) {
+          var parts = match[1].split(',');
+          x = parseFloat(parts[4]) || 0;
+          y = parseFloat(parts[5]) || 0;
+        }
+        return { x: x, y: y, w: width, h: height };
+      }
+      function shopClip(box) {
+        var cs = getComputedStyle(document.documentElement, '::view-transition-image-pair(shop-vase)');
+        var match = cs.clipPath && cs.clipPath.match(/inset\(([^)]+)\)/);
+        var edge = { t: 0, r: 0, b: 0, l: 0 };
+        if (!match || !box) return edge;
+        var parts = match[1].trim().split(/\s+/);
+        var len = function (token, size) {
+          if (!token) return 0;
+          if (token.charAt(token.length - 1) === '%') return (parseFloat(token) / 100) * size;
+          return parseFloat(token) || 0;
+        };
+        var horizontal = parts.length > 1 ? parts[1] : parts[0];
+        edge.t = len(parts[0], box.h);
+        edge.r = len(horizontal, box.w);
+        edge.b = len(parts.length > 2 ? parts[2] : parts[0], box.h);
+        edge.l = len(parts.length > 3 ? parts[3] : horizontal, box.w);
+        return edge;
+      }
+      function shopSeen(box) {
+        var inset = shopClip(box);
+        var x = Math.max(0, box.x + inset.l);
+        var y = Math.max(0, box.y + inset.t);
+        var right = Math.min(window.innerWidth, box.x + box.w - inset.r);
+        var bottom = Math.min(window.innerHeight, box.y + box.h - inset.b);
+        return { x: x, y: y, w: Math.max(0, right - x), h: Math.max(0, bottom - y) };
+      }
+      var shopVaseRectMemo = null;
+      function rideShopPill() {
+        var vaseAnim = shopGroup('shop-vase');
+        var buyAnim = shopGroup('shop-buy');
+        var heroAnim = shopGroup('shop-hero');
+        if (!vaseAnim || !buyAnim || !buyAnim.effect || !buyAnim.effect.getComputedTiming) return;
+        var dur = buyAnim.effect.getComputedTiming().duration;
+        if (typeof dur !== 'number' || !dur) return;
+        var shopEase = getComputedStyle(document.documentElement).getPropertyValue('--ease-shop').trim();
+        if (!shopEase) return;
+        vaseAnim.pause();
+        buyAnim.pause();
+        if (heroAnim) heroAnim.pause();
+        try {
+          var at = function (anim, t) {
+            anim.currentTime = Math.round(dur * t);
+            return shopBox(anim);
+          };
+          var lock = function (anim, from, to, easing) {
+            if (!anim || !anim.effect || !from || !to) return;
+            var frame = function (rect, offset) {
+              return {
+                offset: offset,
+                width: Math.round(rect.w) + 'px',
+                height: Math.round(rect.h) + 'px',
+                transform: 'translate(' + Math.round(rect.x) + 'px, ' + Math.round(rect.y) + 'px)',
+              };
+            };
+            anim.effect.setKeyframes([frame(from, 0), frame(to, 1)]);
+            anim.effect.updateTiming({ duration: dur, easing: easing, fill: 'both' });
+          };
+          var buy0 = at(buyAnim, 0);
+          var buy1 = at(buyAnim, 1);
+          if (!buy0 || !buy1) return;
+          var inbound = !!document.querySelector('.shop-strip');
+          var vaseAt0 = at(vaseAnim, 0);
+          var vaseAt1 = at(vaseAnim, 1);
+          var saved = shopVaseRectMemo;
+          var validSaved = saved && saved.w > 1 && saved.h > 1 ? saved : null;
+          var vase0 = inbound ? (validSaved || vaseAt0) : vaseAt0;
+          var vase1 = inbound ? vaseAt1 : (validSaved || vaseAt1);
+          if (vase0 && vase1) {
+            lock(vaseAnim, vase0, vase1, shopEase);
+          }
+          if (heroAnim && heroAnim.effect && vase0 && vase1) {
+            var plate0 = at(heroAnim, 0);
+            var plate1 = at(heroAnim, 1);
+            var detailCard = inbound ? plate1 : plate0;
+            var detailVase = inbound ? vase1 : vase0;
+            var overVase = inbound ? vase0 : vase1;
+            if (detailCard && detailVase && overVase && detailVase.w > 1 && detailVase.h > 1) {
+              var sx = overVase.w / detailVase.w;
+              var sy = overVase.h / detailVase.h;
+              var overCard = {
+                x: overVase.x - (detailVase.x - detailCard.x) * sx,
+                y: overVase.y - (detailVase.y - detailCard.y) * sy,
+                w: detailCard.w * sx,
+                h: detailCard.h * sy,
+              };
+              lock(heroAnim, inbound ? overCard : detailCard, inbound ? detailCard : overCard, shopEase);
+            }
+          }
+          lock(buyAnim, buy0, buy1, shopEase);
+          ['work-back', 'shop-card-l1', 'shop-card-r1', 'shop-card-l2', 'shop-card-r2', 'shop-arrow-l', 'shop-arrow-r'].forEach(function (name) {
+            var anim = shopGroup(name);
+            if (anim && anim.effect) anim.effect.updateTiming({ easing: shopEase });
+          });
+        } catch (err) {
+        } finally {
+          vaseAnim.currentTime = 0;
+          buyAnim.currentTime = 0;
+          vaseAnim.play();
+          buyAnim.play();
+          if (heroAnim) {
+            heroAnim.currentTime = 0;
+            heroAnim.play();
+          }
+        }
       }
       function routeSwap(clear) {
         try {
@@ -84,14 +232,56 @@ const site = await getSite();
           vt.types.add('hs-grow');
         }
         var from = typeof navigation !== 'undefined' && navigation.activation && navigation.activation.from && navigation.activation.from.url;
+        var fromUrl = null;
         var fromPath = '';
-        try { fromPath = from ? new URL(from, location.href).pathname : ''; } catch (err) {}
+        try { fromUrl = from ? new URL(from, location.href) : null; fromPath = fromUrl ? fromUrl.pathname : ''; } catch (err) {}
         var fromWork = /\/work\/[^/]+\/?$/.test(fromPath);
-        if (document.querySelector('[data-project-back]') || (fromWork && document.querySelector('[data-arrow-nav]'))) {
-          vt.types.add('work');
+        var shopGallery = function (url) {
+          if (!url) return false;
+          var path = url.pathname.replace(/\/$/, '') || '/';
+          return path === '/shop' || (path === '/' && url.hash === '#shop');
+        };
+        var shopDetail = function (path) { return /\/shop\/[^/]+\/?$/.test(path); };
+        if (shopDetail(location.pathname) || (fromUrl && shopDetail(fromUrl.pathname))) vt.types.add('shop-detail');
+        if (shopDetail(location.pathname) && fromUrl && shopGallery(fromUrl)) vt.types.add('shop-in');
+        if (fromUrl && shopDetail(fromUrl.pathname) && shopGallery(location)) vt.types.add('shop-out');
+        var vaseRect = null;
+        try {
+          vaseRect = JSON.parse(sessionStorage.getItem('shop-vase-rect') || 'null');
+        } catch (err) {}
+        if (!shopDetail(location.pathname)) {
+          if (document.querySelector('[data-project-back]') || (fromWork && document.querySelector('[data-arrow-nav]'))) {
+            vt.types.add('work');
+          }
+          if (document.querySelector('.project [data-project-back]')) vt.types.add('work-in');
+          else if (fromWork && document.querySelector('[data-arrow-nav]')) vt.types.add('work-out');
         }
-        if (document.querySelector('.project [data-project-back]')) vt.types.add('work-in');
-        else if (fromWork && document.querySelector('[data-arrow-nav]')) vt.types.add('work-out');
+        shopVaseRectMemo = vaseRect;
+        if (vt.types.has('shop-out')) {
+          try {
+            var savedFrame = JSON.parse(sessionStorage.getItem('shop-frame') || 'null');
+            var backPhoto = document.querySelector('[data-nav-photo]');
+            var backFrame = backPhoto && backPhoto.parentElement;
+            if (savedFrame && savedFrame.width && backFrame) {
+              backFrame.style.position = 'absolute';
+              backFrame.style.display = 'block';
+              backFrame.style.overflow = 'hidden';
+              backFrame.style.left = savedFrame.left;
+              backFrame.style.top = savedFrame.top;
+              backFrame.style.width = savedFrame.width;
+              backFrame.style.height = savedFrame.height;
+              backPhoto.hidden = false;
+              backPhoto.style.opacity = '1';
+              backPhoto.style.position = 'absolute';
+              backPhoto.style.width = savedFrame.photoW;
+              backPhoto.style.height = savedFrame.photoH;
+              backPhoto.style.left = savedFrame.photoL;
+              backPhoto.style.top = savedFrame.photoT;
+              if (savedFrame.src && !backPhoto.getAttribute('src')) backPhoto.src = savedFrame.src;
+            }
+          } catch (err) {}
+        }
+        if (vt.types.has('shop-in') || vt.types.has('shop-out')) vt.ready.then(rideShopPill);
         var prev = null;
         try {
           prev = sessionStorage.getItem('hs-chrome-face');
@@ -104,6 +294,11 @@ const site = await getSite();
         }
       });
       addEventListener('pageswap', function (e) {
+        document.documentElement.setAttribute('data-vt-press-clear', '');
+        document.querySelectorAll('.is-pressed').forEach(function (el) {
+          el.classList.remove('is-pressed');
+          el.removeAttribute('aria-pressed');
+        });
         var vt = e.viewTransition;
         if (vt && routeSwap(false)) {
           vt.skipTransition();
@@ -111,12 +306,58 @@ const site = await getSite();
         }
         if (!vt || !vt.types) return;
         var dest = e.activation && e.activation.entry && e.activation.entry.url;
+        var destUrl = null;
         var destPath = '';
-        try { destPath = dest ? new URL(dest, location.href).pathname : ''; } catch (err) {}
+        try { destUrl = dest ? new URL(dest, location.href) : null; destPath = destUrl ? destUrl.pathname : ''; } catch (err) {}
         var toWork = /\/work\/[^/]+\/?$/.test(destPath);
-        if (toWork || document.querySelector('[data-project-back]')) vt.types.add('work');
-        if (toWork) vt.types.add('work-in');
-        else if (document.querySelector('.project [data-project-back]')) vt.types.add('work-out');
+        var shopGallery = function (url) {
+          if (!url) return false;
+          var path = url.pathname.replace(/\/$/, '') || '/';
+          return path === '/shop' || (path === '/' && url.hash === '#shop');
+        };
+        var shopDetail = function (path) { return /\/shop\/[^/]+\/?$/.test(path); };
+        if ((destUrl && shopDetail(destUrl.pathname)) || shopDetail(location.pathname)) vt.types.add('shop-detail');
+        if (shopDetail(location.pathname) && destUrl && shopGallery(destUrl)) {
+          vt.types.add('shop-out');
+          var shopSlug = location.pathname.split('/').filter(Boolean).pop();
+          if (shopSlug) {
+            try { sessionStorage.setItem('shop-slide', shopSlug); } catch (err) {}
+          }
+        }
+        var shopPhoto = document.querySelector('[data-nav-photo]');
+        var shopNav = document.querySelector('[data-arrow-nav]');
+        if (shopPhoto && shopNav && shopNav.getAttribute('data-screen') === 'shop' && destUrl && shopDetail(destUrl.pathname)) {
+          var rect = shopPhoto.getBoundingClientRect();
+          try {
+            if (rect.width > 1 && rect.height > 1) {
+              sessionStorage.setItem('shop-vase-rect', JSON.stringify({
+                x: rect.left,
+                y: rect.top,
+                w: rect.width,
+                h: rect.height,
+              }));
+            }
+            var frameEl = shopPhoto.parentElement;
+            if (frameEl) {
+              sessionStorage.setItem('shop-frame', JSON.stringify({
+                left: frameEl.style.left,
+                top: frameEl.style.top,
+                width: frameEl.style.width,
+                height: frameEl.style.height,
+                photoL: shopPhoto.style.left,
+                photoT: shopPhoto.style.top,
+                photoW: shopPhoto.style.width,
+                photoH: shopPhoto.style.height,
+                src: shopPhoto.currentSrc || shopPhoto.getAttribute('src') || '',
+              }));
+            }
+          } catch (err) {}
+        }
+        if (!shopDetail(location.pathname)) {
+          if (toWork || document.querySelector('[data-project-back]')) vt.types.add('work');
+          if (toWork) vt.types.add('work-in');
+          else if (document.querySelector('.project [data-project-back]')) vt.types.add('work-out');
+        }
         var face = chromeFace();
         try {
           if (face) sessionStorage.setItem('hs-chrome-face', String(Math.round(face.getBoundingClientRect().height)));
@@ -518,7 +759,9 @@ const site = await getSite();
       import { initTextReveal } from '../scripts/text-reveal';
       import { initScrollFade } from '../scripts/scroll-fade';
       import { initSiteScrollMotion } from '../scripts/site-scroll-motion';
+      import { bindPressScale } from '../lib/press-scale';
       import '../scripts/shop-page-boot';
+      bindPressScale();
       startInput();
       initSiteScrollMotion();
       initTextReveal();
