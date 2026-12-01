@@ -156,3 +156,18 @@ blocks:
           gallery: none
           flush: false
           outline: false
+        - src: >-
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/6/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/7/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/8/src.jpg
+          gallery: none
+          flush: false
+          outline: false
