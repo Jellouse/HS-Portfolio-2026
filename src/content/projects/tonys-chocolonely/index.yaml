@@ -1,9 +1,16 @@
 title: Tony's Chocolonely
-year: 2025
+year: 2024
 published: true
-summary: >
-  Tony's Chocolonely called us for a new website! Their branding has no rules,
-  and so many rules. It really grew on me.
+summary: >-
+  A new website for Tony's Chocolonely, designed at Analogue, from the first
+  explorations to every final page. 
+
+
+  Their identity is completely hand cut, so I set out to make it work on screen
+  and move. Klink, their creative director, had a rule for everything. Slowly I
+  understood his childlike way of seeing things, and the goal got simple. Make
+  people smile while telling the mission, which is to end exploitation in the
+  cocoa industry.
 rounded: true
 info:
   - label: Role
@@ -11,8 +18,6 @@ info:
   - label: With
     value: Analogue
     href: https://analogueagency.com/
-  - label: Year
-    value: '2025'
   - label: Development & UX
     value: Ask Phill
     href: https://askphill.com/
