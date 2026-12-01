@@ -9,8 +9,11 @@ summary: >-
   conversation.
 rounded: true
 info:
-  - label: Client
-    value: Conversation Design Institute
+  - label: With
+    value: Analogue Agency
+    href: https://analogueagency.com/
+  - label: Role
+    value: Branding + Webdesign
 processFromFolder: false
 blocks:
   - discriminant: video
