@@ -1,4 +1,4 @@
-title: Mollie
+title: Mollie office signage
 published: false
 summary: >-
   This is when I first heard the word "unicorn" and what it meant in a business
@@ -20,7 +20,7 @@ processFromFolder: false
 blocks:
   - discriminant: pair
     value:
-      layout: pair
+      layout: stack
       left: /src/content/projects/mollie/blocks/0/value/left.jpg
       leftAlt: Mollie office stickers with space themes next to a black notebook
       leftGallery: none
@@ -42,7 +42,7 @@ blocks:
       outline: false
   - discriminant: pair
     value:
-      layout: pair
+      layout: stack
       left: /src/content/projects/mollie/blocks/2/value/left.jpg
       leftAlt: Floor directory with a wooden marker on First Floor
       leftGallery: space
@@ -51,24 +51,22 @@ blocks:
       rightGallery: space
       frame: default
       outline: false
-  - discriminant: pair
-    value:
-      layout: pair
-      left: /src/content/projects/mollie/blocks/3/value/left.jpg
-      leftAlt: >-
-        Person next to a blue sign in a corridor, with a second corridor photo
-        beside it
-      leftGallery: none
-      right: /src/content/projects/mollie/blocks/3/value/right.jpg
-      rightAlt: Technical drawing of round, square and slim hanging signs
-      rightGallery: none
-      frame: default
-      outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/mollie/blocks/4/value/src.jpg
+      src: /src/content/projects/mollie/blocks/3/value/src.jpg
       alt: Technical drawing of the Founders Club sign with handwritten notes
       gallery: none
       frame: default
       flush: false
       outline: false
+  - discriminant: process
+    value:
+      images:
+        - src: /src/content/projects/mollie/blocks/4/value/images/0/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/mollie/blocks/4/value/images/1/src.jpg
+          gallery: none
+          flush: false
+          outline: false
