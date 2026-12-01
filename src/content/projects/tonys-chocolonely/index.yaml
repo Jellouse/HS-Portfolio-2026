@@ -110,27 +110,44 @@ blocks:
       gallery: none
       frame: default
       flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/tonys-chocolonely/blocks/13/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
       outline: true
   - discriminant: process
     value:
       images:
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/13/value/images/0/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/0/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/13/value/images/1/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/1/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/13/value/images/2/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/2/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/13/value/images/3/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/3/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/4/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/5/src.png
           gallery: none
           flush: false
           outline: false
