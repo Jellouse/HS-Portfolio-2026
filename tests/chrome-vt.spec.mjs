@@ -63,6 +63,10 @@ must(
 );
 must(css.includes('active-view-transition-type(work-out)'), 'work-out type is missing');
 must(
+  /work\):not\(:active-view-transition-type\(work-out\)\):not\(:active-view-transition-type\(work-in\)\)::view-transition-old\(work-frame\)[\s\S]*?animation: vt-out var\(--dur-nav\) var\(--ease-nav\) both;/.test(css),
+  'project back to a branch overview does not fade the work-frame with the root',
+);
+must(
   /@keyframes work-mask-in \{\s*from \{\s*clip-path: inset\(0 0 100% 0\);\s*\}\s*to \{\s*clip-path: inset\(0 0 0 0\);/.test(css),
   'work-mask-in does not open the clip from the top with the same easing as the plate',
 );

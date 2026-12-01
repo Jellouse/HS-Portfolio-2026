@@ -152,6 +152,15 @@ html:active-view-transition-type(work-out)::view-transition-old(work-frame) {
   animation: none;
 }
 
+/* Project → branch overview: no gallery frame to land in, so fade with the root. */
+html:active-view-transition-type(work):not(:active-view-transition-type(work-out)):not(:active-view-transition-type(work-in))::view-transition-old(work-frame) {
+  z-index: 1;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
 ::view-transition-new(work-frame) {
   height: 100%;
   object-fit: cover;

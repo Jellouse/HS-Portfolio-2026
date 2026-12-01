@@ -915,6 +915,13 @@ html[data-vt-press-clear] :is(
   pointer-events: none;
 }
 
+.arrow-peek-list.arrow-copy-ghost {
+  position: fixed;
+  inset: auto;
+  max-width: none;
+  overflow: visible;
+}
+
 .arrow-caption {
   position: absolute;
   left: 50%;
@@ -924,6 +931,66 @@ html[data-vt-press-clear] :is(
   margin: 0;
   text-align: center;
   transform: translate(-50%, -50%);
+}
+
+.arrow-peek {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.arrow-peek-list {
+  --peek-edge: var(--pad);
+  position: absolute;
+  bottom: var(--peek-edge);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: max-content;
+  max-width: none;
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: 400;
+  color: var(--muted);
+  text-align: left;
+  overflow: visible;
+}
+
+@media (min-width: 760px) {
+  .arrow-peek-list {
+    --peek-edge: var(--space-md);
+    font-size: var(--text-hint-sm);
+    line-height: var(--lh-hint-sm);
+  }
+}
+
+.arrow-peek-list li {
+  white-space: nowrap;
+}
+
+.arrow-peek-list a {
+  pointer-events: auto;
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--dur-hover) var(--ease-out);
+}
+
+.arrow-peek-list.is-left {
+  left: var(--peek-edge);
+  text-align: left;
+}
+
+.arrow-peek-list.is-right {
+  right: var(--peek-edge);
+  text-align: right;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrow-peek-list a:hover {
+    color: var(--ink);
+    opacity: 1;
+  }
 }
 
 .arrow-hint {

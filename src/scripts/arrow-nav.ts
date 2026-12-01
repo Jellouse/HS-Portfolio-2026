@@ -129,6 +129,56 @@ export function initArrowNav(root: ParentNode = document) {
     );
   };
 
+  const fadePeek = () => {
+    const root = nav.querySelector<HTMLElement>('[data-nav-peek]');
+    if (!root || root.hidden || reduce) return;
+    const ease = cssEase('--ease-nav');
+    for (const side of ['left', 'right'] as const) {
+      const list = nav.querySelector<HTMLElement>(`[data-nav-peek-${side}]`);
+      if (!list || list.hidden) continue;
+      list.getAnimations().forEach((anim) => anim.cancel());
+      const anim = list.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: moveMs(),
+        easing: ease,
+        fill: 'both',
+      });
+      anim.finished.finally(() => anim.cancel()).catch(() => {});
+    }
+  };
+
+  const paintPeek = (id: string) => {
+    const root = nav.querySelector<HTMLElement>('[data-nav-peek]');
+    const left = nav.querySelector<HTMLElement>('[data-nav-peek-left]');
+    const right = nav.querySelector<HTMLElement>('[data-nav-peek-right]');
+    if (!root || !left || !right) return;
+    if (!root.dataset.returnBound) {
+      root.dataset.returnBound = '1';
+      root.addEventListener('click', (event) => {
+        const link = (event.target as Element | null)?.closest?.('a[href]');
+        if (!link || !root.contains(link)) return;
+        sessionStorage.setItem('arrow-return', '1');
+      });
+    }
+    const node = id === 'landing' ? null : nodes.get(id);
+    const peek = node?.kind === 'branch' ? node.peek : null;
+    const fill = (el: HTMLElement, items: { title: string; href: string }[]) => {
+      el.replaceChildren(
+        ...items.map((item) => {
+          const row = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = item.href;
+          link.textContent = item.title;
+          row.append(link);
+          return row;
+        }),
+      );
+      el.hidden = items.length === 0;
+    };
+    fill(left, peek?.left ?? []);
+    fill(right, peek?.right ?? []);
+    root.hidden = !peek || (!(peek.left.length || peek.right.length));
+  };
+
   const syncGlance = () => {
     const face = nav.querySelector<HTMLElement>('[data-nav-face]');
     const faceOut = !face || face.hidden;
@@ -147,6 +197,7 @@ export function initArrowNav(root: ParentNode = document) {
     nav.querySelector<HTMLElement>('[data-nav-face]')!.hidden = gallery;
     nav.querySelector<HTMLElement>('[data-nav-gallery]')!.hidden = !gallery;
     nav.querySelector<HTMLElement>('[data-nav-caption]')!.hidden = !gallery;
+    paintPeek(id);
     const up = nav.querySelector<HTMLElement>('[data-dir="up"]')!;
     const upNext = child(id, 'up');
     const upLabel = up.querySelector<HTMLElement>('[data-nav-label]');
@@ -1219,8 +1270,15 @@ export function initArrowNav(root: ParentNode = document) {
 
     const copy = nav.querySelector<HTMLElement>('[data-nav-copy]')!;
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]')!;
+    const peekRoot = nav.querySelector<HTMLElement>('[data-nav-peek]');
     if (!reduce && !copy.hidden) ghostBox(copy);
     if (!reduce && !caption.hidden) ghostBox(caption);
+    if (!reduce && peekRoot && !peekRoot.hidden) {
+      for (const side of ['left', 'right'] as const) {
+        const list = nav.querySelector<HTMLElement>(`[data-nav-peek-${side}]`);
+        if (list && !list.hidden) ghostBox(list);
+      }
+    }
 
     applyCopy(id);
     const fromId = screenId;
@@ -1509,6 +1567,7 @@ export function initArrowNav(root: ParentNode = document) {
     });
 
     fadeLines(nav);
+    fadePeek();
     Promise.all(flightDone.length ? flightDone : anims).finally(() => {
       if (gen !== generation) return;
       if (nav.dataset.kind === 'gallery') {

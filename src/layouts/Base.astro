@@ -177,6 +177,18 @@ const site = await getSite();
             return false;
           }
         }
+        // Galleries that morph with work-frame. Branch overviews (digital/physical) do not.
+        function isWorkGalleryHash(hash) {
+          return hash === 'web' || hash === 'renders' || hash === 'product' || hash === 'space';
+        }
+        function workGalleryHash(url) {
+          if (!url) return '';
+          try {
+            return String(url.hash || '').replace(/^#/, '');
+          } catch (err) {
+            return '';
+          }
+        }
         addEventListener('pageshow', function () {
           routeSwap(true);
         });
@@ -206,7 +218,9 @@ const site = await getSite();
           if (!isShopDetail(location.pathname)) {
             if (document.querySelector('[data-project-back]') || (fromWork && document.querySelector('[data-arrow-nav]'))) vt.types.add('work');
             if (document.querySelector('.project [data-project-back]')) vt.types.add('work-in');
-            else if (fromWork && document.querySelector('[data-arrow-nav]')) vt.types.add('work-out');
+            else if (fromWork && document.querySelector('[data-arrow-nav]') && isWorkGalleryHash(workGalleryHash(location))) {
+              vt.types.add('work-out');
+            }
           }
           shopVaseRectMemo = vaseRect;
           if (vt.types.has('shop-out')) {
@@ -296,7 +310,9 @@ const site = await getSite();
           if (!isShopDetail(location.pathname)) {
             if (toWork || document.querySelector('[data-project-back]')) vt.types.add('work');
             if (toWork) vt.types.add('work-in');
-            else if (document.querySelector('.project [data-project-back]')) vt.types.add('work-out');
+            else if (document.querySelector('.project [data-project-back]') && isWorkGalleryHash(workGalleryHash(destUrl))) {
+              vt.types.add('work-out');
+            }
           }
           var face = chromeFace();
           try {

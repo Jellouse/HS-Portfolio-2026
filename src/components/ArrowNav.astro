@@ -108,6 +108,10 @@ const { tree, startScreen, backHref } = Astro.props;
       <div class="arrow-scrub-track" data-nav-scrub-track></div>
     </div>
   </div>
+  <div class="arrow-peek" data-nav-peek hidden>
+    <ul class="arrow-peek-list is-left" data-nav-peek-left hidden></ul>
+    <ul class="arrow-peek-list is-right" data-nav-peek-right hidden></ul>
+  </div>
   <p class="arrow-hint" data-nav-hint>{tree.landing.hint}</p>
   <script type="application/json" data-nav-tree set:html={JSON.stringify(tree)}></script>
   <AgentIndex shopFirst={startScreen === 'shop'} />
