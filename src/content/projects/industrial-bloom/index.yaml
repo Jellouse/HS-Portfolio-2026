@@ -86,16 +86,6 @@ blocks:
     value:
       src: /src/content/projects/industrial-bloom/blocks/7/value/src.jpg
       alt: >-
-        Orange poppies in a tall aluminium vase on a grey studio backdrop,
-        Industrial Bloom
-      gallery: product
-      frame: default
-      flush: false
-      outline: false
-  - discriminant: image
-    value:
-      src: /src/content/projects/industrial-bloom/blocks/8/value/src.jpg
-      alt: >-
         Orange flower in front of an aluminium vase seen from above, Industrial
         Bloom
       gallery: product
@@ -104,16 +94,16 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/industrial-bloom/blocks/9/value/src.jpg
+      src: /src/content/projects/industrial-bloom/blocks/8/value/src.jpg
       gallery: product
       frame: default
       flush: false
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/industrial-bloom/blocks/10/value/src.jpg
+      src: /src/content/projects/industrial-bloom/blocks/9/value/src.jpg
       alt: Industrial Bloom
-      gallery: none
+      gallery: product
       frame: default
       flush: false
       outline: false
@@ -124,48 +114,48 @@ blocks:
     value:
       images:
         - src: >-
-            /src/content/projects/industrial-bloom/blocks/12/value/images/0/src.jpg
+            /src/content/projects/industrial-bloom/blocks/11/value/images/0/src.jpg
           alt: Industrial Bloom vase
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/industrial-bloom/blocks/12/value/images/1/src.jpg
+            /src/content/projects/industrial-bloom/blocks/11/value/images/1/src.jpg
           alt: Industrial Bloom vase
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/industrial-bloom/blocks/12/value/images/2/src.jpg
+            /src/content/projects/industrial-bloom/blocks/11/value/images/2/src.jpg
           alt: Industrial Bloom round vase
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/industrial-bloom/blocks/12/value/images/3/src.jpg
+            /src/content/projects/industrial-bloom/blocks/11/value/images/3/src.jpg
           alt: Industrial Bloom vase
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/industrial-bloom/blocks/12/value/images/4/src.jpg
+            /src/content/projects/industrial-bloom/blocks/11/value/images/4/src.jpg
           alt: Hand holding a cut aluminium extrusion profile, Industrial Bloom
-          gallery: product
+          gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/industrial-bloom/blocks/12/value/images/5/src.jpg
+            /src/content/projects/industrial-bloom/blocks/11/value/images/5/src.jpg
           alt: >-
             Purple flowers in an aluminium vase on a windowsill, Industrial
             Bloom
-          gallery: product
+          gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/industrial-bloom/blocks/12/value/images/6/src.jpg
+            /src/content/projects/industrial-bloom/blocks/11/value/images/6/src.jpg
           alt: >-
             Cutaway render of a round vase with a perforated flower holder,
             Industrial Bloom
-          gallery: product
+          gallery: none
           flush: false
           outline: false

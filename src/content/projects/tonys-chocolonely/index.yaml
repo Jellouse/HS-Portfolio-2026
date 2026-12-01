@@ -1,20 +1,27 @@
 title: Tony's Chocolonely
-year: 2025
+year: 2024
 published: true
-summary: >
-  Tony's Chocolonely called us for a new website! Their branding has no rules,
-  and so many rules. It really grew on me.
+summary: >-
+  A new website for Tony's Chocolonely, designed at Analogue, from the first
+  explorations to every final page. 
+
+
+  Their identity is completely hand cut, so I set out to make it work on screen
+  and move. Klink, their creative director, had a rule for everything. Slowly I
+  understood his childlike way of seeing things, and the goal got simple. Make
+  people smile while telling the mission, which is to end exploitation in the
+  cocoa industry.
 rounded: true
 info:
-  - label: Design
-    value: Humansize
+  - label: Role
+    value: Design
   - label: With
     value: Analogue
-  - label: Year
-    value: '2025'
-  - label: Client
-    value: Tony's Chocolonely
-processFromFolder: false
+    href: https://analogueagency.com/
+  - label: Development & UX
+    value: Ask Phill
+    href: https://askphill.com/
+processFromFolder: true
 blocks:
   - discriminant: video
     value:
@@ -24,7 +31,7 @@ blocks:
       gallery: web
       frame: wide
       flush: false
-      outline: false
+      outline: true
   - discriminant: image
     value:
       src: /src/content/projects/tonys-chocolonely/blocks/1/value/src.jpg
@@ -74,26 +81,78 @@ blocks:
       frame: default
       flush: false
       outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/tonys-chocolonely/blocks/8/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/tonys-chocolonely/blocks/9/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: true
+  - discriminant: image
+    value:
+      src: /src/content/projects/tonys-chocolonely/blocks/10/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/tonys-chocolonely/blocks/11/value/src.jpg
+      gallery: none
+      frame: wide
+      flush: false
+      outline: true
+  - discriminant: image
+    value:
+      src: /src/content/projects/tonys-chocolonely/blocks/12/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/tonys-chocolonely/blocks/13/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: true
   - discriminant: process
     value:
       images:
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/8/value/images/0/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/0/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/8/value/images/1/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/1/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/8/value/images/2/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/2/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/tonys-chocolonely/blocks/8/value/images/3/src.jpg
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/3/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/4/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/tonys-chocolonely/blocks/14/value/images/5/src.png
           gallery: none
           flush: false
           outline: false

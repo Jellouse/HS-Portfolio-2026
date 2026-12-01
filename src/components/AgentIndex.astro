@@ -1,0 +1,103 @@
+---
+import Price from './sections/Price.astro';
+import { getAgentIndex } from '../lib/agent-index';
+import { renderInline } from '../lib/content';
+import { priceText } from '../lib/shop';
+
+interface Props {
+  /** /shop lists the vases before the rest of the index. */
+  shopFirst?: boolean;
+}
+
+const { shopFirst = false } = Astro.props;
+const index = await getAgentIndex();
+const order = shopFirst ? ['shop', 'services', 'projects', 'about'] : ['services', 'projects', 'shop', 'about'];
+
+const quiet = (html: string) => html.replaceAll('<a ', '<a tabindex="-1" data-no-haptic ');
+---
+
+<div class="sr-only" data-agent-index data-no-reveal>
+  {
+    order.map((part) => {
+      if (part === 'services') {
+        return (
+          <>
+            <h2>Services</h2>
+            <ul>
+              {index.services.map((service) => (
+                <li>
+                  <a href={service.href} tabindex="-1" data-no-haptic>
+                    {service.title}
+                  </a>
+                  <p>{service.summary}</p>
+                </li>
+              ))}
+            </ul>
+            <p>
+              <a href="/services/" tabindex="-1" data-no-haptic>
+                Services
+              </a>
+            </p>
+          </>
+        );
+      }
+      if (part === 'projects') {
+        return (
+          <>
+            <h2>Projects</h2>
+            <ul>
+              {index.projects.map((project) => (
+                <li>
+                  <a href={project.href} tabindex="-1" data-no-haptic>
+                    {project.label}
+                  </a>
+                  <p>{project.summary}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        );
+      }
+      if (part === 'shop') {
+        return (
+          <>
+            <h2>Shop</h2>
+            <ul>
+              {index.products.map((product) => (
+                <li>
+                  <a href={product.href} tabindex="-1" data-no-haptic>
+                    {product.name}
+                  </a>
+                  <p>{product.description}</p>
+                  {product.eur != null && (
+                    <p>
+                      <Price slug={product.id} mode="suffix" text={priceText(product.eur, 'suffix')} />
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p>
+              <a href="/shop/" tabindex="-1" data-no-haptic>
+                Shop
+              </a>
+            </p>
+          </>
+        );
+      }
+      return (
+        <>
+          <h2>About</h2>
+          {index.about.map((paragraph) => (
+            <p set:html={quiet(renderInline(paragraph))} />
+          ))}
+          <p>
+            <a href={`mailto:${index.email}`} tabindex="-1" data-no-haptic>
+              {index.email}
+            </a>
+          </p>
+        </>
+      );
+    })
+  }
+</div>
