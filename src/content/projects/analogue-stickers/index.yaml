@@ -29,28 +29,20 @@ blocks:
       frame: default
       flush: false
       outline: false
-  - discriminant: image
-    value:
-      src: /src/content/projects/analogue-stickers/blocks/1/value/src.jpg
-      alt: Illustrated figures sticker on a window, Analogue window stickers
-      gallery: space
-      frame: default
-      flush: false
-      outline: false
   - discriminant: pair
     value:
       layout: pair
-      left: /src/content/projects/analogue-stickers/blocks/2/value/left.jpg
+      left: /src/content/projects/analogue-stickers/blocks/1/value/left.jpg
       leftAlt: Applying the figures sticker, Analogue window stickers
       leftGallery: none
-      right: /src/content/projects/analogue-stickers/blocks/2/value/right.jpg
+      right: /src/content/projects/analogue-stickers/blocks/1/value/right.jpg
       rightAlt: Applying the figures sticker, Analogue window stickers
       rightGallery: none
       frame: default
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/3/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/2/value/src.jpg
       alt: Summer focus window stickers on the shopfront, Analogue window stickers
       gallery: none
       frame: wide
@@ -58,7 +50,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/4/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/3/value/src.jpg
       alt: >-
         Orange lettering sticker behind a window display, Analogue window
         stickers
@@ -68,7 +60,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/5/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/4/value/src.jpg
       alt: No filters, no apps window lettering, Analogue window stickers
       gallery: space
       frame: default
@@ -76,7 +68,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/6/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/5/value/src.jpg
       alt: Shopfront with No filters window lettering, Analogue window stickers
       gallery: space
       frame: wide
@@ -84,7 +76,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/7/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/6/value/src.jpg
       alt: Lettering sticker reflected on the pavement, Analogue window stickers
       gallery: none
       frame: default
@@ -92,7 +84,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/8/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/7/value/src.jpg
       alt: Analogue logo sticker on a shop window, Analogue window stickers
       gallery: none
       frame: default
@@ -100,7 +92,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/9/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/8/value/src.jpg
       alt: Shopfront with window stickers, Analogue window stickers
       gallery: space
       frame: wide
@@ -108,7 +100,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/10/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/9/value/src.jpg
       alt: >-
         Analogue store window with logo lettering above the counter, Analogue
         window stickers
@@ -118,7 +110,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/11/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/10/value/src.jpg
       alt: Window with camera brands lettering, Analogue window stickers
       gallery: none
       frame: default
@@ -126,7 +118,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/12/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/11/value/src.jpg
       alt: Applying camera brand lettering, Analogue window stickers
       gallery: space
       frame: default
@@ -134,7 +126,7 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/13/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/12/value/src.jpg
       alt: Applying a large sticker to a window, Analogue window stickers
       gallery: none
       frame: default
@@ -142,8 +134,15 @@ blocks:
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/analogue-stickers/blocks/14/value/src.jpg
+      src: /src/content/projects/analogue-stickers/blocks/13/value/src.jpg
       alt: Illuminated Analogue sign, Analogue window stickers
+      gallery: space
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/analogue-stickers/blocks/14/value/src.jpg
       gallery: space
       frame: default
       flush: false
