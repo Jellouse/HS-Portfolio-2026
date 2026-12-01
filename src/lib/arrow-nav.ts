@@ -64,6 +64,16 @@ async function galleryStill(
   return { src: display.src, blur };
 }
 
+export type ArrowPeekItem = {
+  title: string;
+  href: string;
+};
+
+export type ArrowPeek = {
+  left: ArrowPeekItem[];
+  right: ArrowPeekItem[];
+};
+
 export type ArrowNode = {
   id: string;
   parent: string;
@@ -75,6 +85,8 @@ export type ArrowNode = {
   full?: boolean;
   slides: ArrowSlide[];
   paragraphs: string[];
+  /** Branch screens only. Unique project titles under the left and right galleries. */
+  peek?: ArrowPeek;
   href?: string;
 };
 
@@ -211,46 +223,69 @@ export function serviceButtonLabel(title: string) {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
+function uniqueProjectPeeks(slides: ArrowSlide[]): ArrowPeekItem[] {
+  const seen = new Set<string>();
+  const items: ArrowPeekItem[] = [];
+  for (const slide of slides) {
+    const key = slide.slug || slide.href || slide.title;
+    if (!key || seen.has(key) || !slide.title || !slide.href) continue;
+    seen.add(key);
+    items.push({ title: slide.title, href: slide.href });
+  }
+  return items;
+}
+
+function branchPeek(nodes: ArrowNode[], id: string): ArrowPeek {
+  const left = nodes.find((node) => node.parent === id && node.dir === 'left');
+  const right = nodes.find((node) => node.parent === id && node.dir === 'right');
+  return {
+    left: uniqueProjectPeeks(left?.slides ?? []),
+    right: uniqueProjectPeeks(right?.slides ?? []),
+  };
+}
+
 export async function getArrowNav(): Promise<ArrowTree> {
   const entry = await getEntry('arrowNav', 'arrow-nav');
   if (!entry) throw new Error('Missing src/content/site/arrow-nav.yaml');
   const { landing, nodes } = entry.data;
   const projects = await getProjects();
-  return {
-    landing,
-    nodes: await Promise.all(
-      nodes.map(async (node) => {
-        const slides =
-          node.kind !== 'gallery'
-            ? []
-            : node.id === 'shop'
-              ? await shopSlides()
-              : (
-                  await Promise.all(
-                    projects.map(async (project) => {
-                      const caption = renderInline(project.data.summary.replace(/\s+/g, ' ').trim());
-                      const mine = projectPieces(project.data).filter((piece) => piece.gallery === node.id);
-                      return Promise.all(
-                        mine.map((piece) => imageSlide(piece, project.data.title, caption, project.id, `/work/${project.id}/`, 'View project')),
-                      );
-                    }),
-                  )
-                ).flat();
-        return {
-          id: node.id,
-          parent: node.parent,
-          dir: node.dir,
-          label: node.label,
-          title: node.title,
-          body: node.body,
-          kind: node.kind,
-          full: node.full === true,
-          paragraphs: [],
-          slides,
-        };
-      }),
-    ),
-  };
+  const built: ArrowNode[] = await Promise.all(
+    nodes.map(async (node) => {
+      const slides =
+        node.kind !== 'gallery'
+          ? []
+          : node.id === 'shop'
+            ? await shopSlides()
+            : (
+                await Promise.all(
+                  projects.map(async (project) => {
+                    const caption = renderInline(project.data.summary.replace(/\s+/g, ' ').trim());
+                    const mine = projectPieces(project.data).filter((piece) => piece.gallery === node.id);
+                    return Promise.all(
+                      mine.map((piece) => imageSlide(piece, project.data.title, caption, project.id, `/work/${project.id}/`, 'View project')),
+                    );
+                  }),
+                )
+              ).flat();
+      return {
+        id: node.id,
+        parent: node.parent,
+        dir: node.dir,
+        label: node.label,
+        title: node.title,
+        body: node.body,
+        kind: node.kind,
+        full: node.full === true,
+        paragraphs: [],
+        slides,
+      };
+    }),
+  );
+  for (const node of built) {
+    if (node.kind !== 'branch') continue;
+    node.peek = branchPeek(built, node.id);
+  }
+  return { landing, nodes: built };
 }
 
 // /shop renders the shop gallery on its own. Same slides, same controls, no landing behind it.

@@ -97,6 +97,7 @@ export function fadeLines(root: ParentNode, duration: number) {
   const blocks = [...root.querySelectorAll<HTMLElement>('[data-nav-line], [data-nav-caption]')].filter(
     (el) =>
       !el.closest('[hidden]') &&
+      !el.closest('[data-nav-peek]') &&
       (el.hasAttribute('data-nav-caption') || !el.closest('[data-nav-caption]')) &&
       (el.textContent ?? '').trim(),
   );
@@ -143,11 +144,24 @@ export function ghostBox(nav: HTMLElement, el: HTMLElement, duration: number) {
     if (val) ghost.style.setProperty(prop, val);
   }
   const rect = el.getBoundingClientRect();
+  const peekList = el.classList.contains('arrow-peek-list');
+  // Peek titles must keep their full width while the ghost fades, or nowrap
+  // text clips against the measured box mid-travel.
+  const width = peekList ? Math.max(rect.width, el.scrollWidth) : rect.width;
   ghost.style.left = `${Math.round(rect.left)}px`;
   ghost.style.top = `${Math.round(rect.top)}px`;
-  ghost.style.width = `${Math.round(rect.width)}px`;
+  ghost.style.width = `${Math.round(width)}px`;
   ghost.style.bottom = 'auto';
   ghost.style.transform = 'none';
+  if (peekList) {
+    ghost.style.right = 'auto';
+    ghost.style.maxWidth = 'none';
+    ghost.style.overflow = 'visible';
+    // Right lists are anchored on the right; a wider full-text box must grow left.
+    if (el.classList.contains('is-right')) {
+      ghost.style.left = `${Math.round(rect.right - width)}px`;
+    }
+  }
   ghost.style.fontSize = shape.fontSize;
   ghost.style.lineHeight = shape.lineHeight;
   ghost.style.letterSpacing = shape.letterSpacing;
