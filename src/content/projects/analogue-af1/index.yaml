@@ -93,3 +93,7 @@ blocks:
           gallery: none
           flush: false
           outline: false
+        - src: /src/content/projects/analogue-af1/blocks/7/value/images/3/src.jpg
+          gallery: none
+          flush: false
+          outline: false
