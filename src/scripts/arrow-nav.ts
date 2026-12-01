@@ -214,7 +214,12 @@ export function initArrowNav(root: ParentNode = document) {
 
   const projectPillMax = () => {
     const probe = document.createElement('div');
-    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:calc(100vw - 2 * var(--margin));height:0';
+    // On a phone the arrows share the caption row, so the pill must leave a
+    // control-sized gap on each side (same as the shop gallery page).
+    const width = phone()
+      ? 'calc(100vw - 2 * var(--margin) - 2 * var(--arrow-control) - 2 * var(--space-sm))'
+      : 'calc(100vw - 2 * var(--margin))';
+    probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:${width};height:0`;
     document.body.append(probe);
     const max = Math.max(1, Math.round(probe.getBoundingClientRect().width));
     probe.remove();
@@ -540,10 +545,14 @@ export function initArrowNav(root: ParentNode = document) {
   const frameFor = (width: number, height: number) => {
     const host = nav.getBoundingClientRect();
     const margin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--margin')) || 20;
+    // Phone galleries use the shop-page controller (arrows in the pill row), so
+    // the frame no longer reserves side gutters for left/right controls.
     const maxWidth = phone()
-      ? Math.round(host.width - 2 * controlSize() - 2 * margin)
+      ? Math.round(host.width - 2 * margin)
       : Math.round(Math.min(720, host.width * 0.62));
-    const maxHeight = Math.round(Math.min(host.height * 0.62, host.height - controlSize() * 2));
+    const maxHeight = phone()
+      ? Math.round(host.height - controlSize() * 3 - margin * 2)
+      : Math.round(Math.min(host.height * 0.62, host.height - controlSize() * 2));
     const ratio = width > 0 && height > 0 ? width / height : 1.6;
     let nextWidth = Math.max(1, maxWidth);
     let nextHeight = Math.max(1, Math.round(nextWidth / ratio));
@@ -601,10 +610,15 @@ export function initArrowNav(root: ParentNode = document) {
       clearPin(left);
       clearPin(right);
       clearPin(back);
+      left.style.zIndex = '';
+      right.style.zIndex = '';
       return;
     }
     if (flightLock && !force) return;
     const edges = nav.classList.contains('is-full');
+    // Phone galleries share the shop gallery-page controller: back on top, and
+    // left/right in the caption row with the project pill.
+    const edgeControls = edges || phone();
     const view = visibleRect();
     const box = edges
       ? view
@@ -624,7 +638,7 @@ export function initArrowNav(root: ParentNode = document) {
     const rowMid = row ? row.getBoundingClientRect() : null;
     const pillShown =
       !!pill && !!caption && !caption.hidden && getComputedStyle(caption).opacity !== '0' && !!rowMid && rowMid.width > 0;
-    const y = edges
+    const y = edgeControls
       ? Math.round(
           (phone() && rowMid && rowMid.height > 0 ? rowMid.top + rowMid.height / 2 : view.top + view.height / 2) - size / 2,
         )
@@ -633,11 +647,11 @@ export function initArrowNav(root: ParentNode = document) {
       const room = end - start;
       return room < size ? fallback : Math.round(start + (room - size) / 2);
     };
-    let leftX = edges ? view.left + pad : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
-    let rightX = edges
+    let leftX = edgeControls ? view.left + pad : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
+    let rightX = edgeControls
       ? Math.round(view.right - pad - size)
       : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
-    if (phone() && edges && pillShown && rowMid) {
+    if (phone() && edgeControls && pillShown && rowMid) {
       leftX = inGap(view.left, rowMid.left, leftX);
       rightX = inGap(rowMid.right, view.right, rightX);
     }
@@ -655,13 +669,15 @@ export function initArrowNav(root: ParentNode = document) {
       el.style.width = `${size}px`;
       el.style.height = `${size}px`;
       el.style.transform = 'none';
+      // Above the full-width caption hit box (same as the shop gallery page).
+      el.style.zIndex = edgeControls ? '7' : '';
     }
     const above = Math.round((nav.clientHeight - box.height) / 4);
-    back.style.position = edges ? 'fixed' : 'absolute';
-    back.style.left = edges ? `${Math.round(view.left + (view.width - size) / 2)}px` : `${Math.round(nav.clientWidth / 2 - size / 2)}px`;
+    back.style.position = edgeControls ? 'fixed' : 'absolute';
+    back.style.left = edgeControls ? `${Math.round(view.left + (view.width - size) / 2)}px` : `${Math.round(nav.clientWidth / 2 - size / 2)}px`;
     back.style.right = 'auto';
     back.style.bottom = 'auto';
-    back.style.top = edges ? `${view.top + pad}px` : `${Math.round(above - size / 2)}px`;
+    back.style.top = edgeControls ? `${view.top + pad}px` : `${Math.round(above - size / 2)}px`;
     back.style.width = `${size}px`;
     back.style.height = `${size}px`;
     back.style.transform = 'none';
@@ -839,11 +855,35 @@ export function initArrowNav(root: ParentNode = document) {
   const placeCaption = () => {
     const gallery = galleryEl();
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]')!;
-    if (gallery.hidden) return;
-    if (full) {
-      caption.style.top = '';
+    const clearCaptionHits = () => {
+      caption.style.pointerEvents = '';
+      caption.querySelectorAll<HTMLElement>('[data-nav-project], [data-nav-buy]').forEach((el) => {
+        el.style.pointerEvents = '';
+      });
+    };
+    if (gallery.hidden) {
+      clearCaptionHits();
       return;
     }
+    // Phone galleries pin the caption to the bottom like the shop gallery page,
+    // so the arrows can share that row. Desktop resting keeps the mid-gap centre.
+    // The caption spans the full width over those arrows, so its empty area must
+    // click through; only the project/buy pill stays live.
+    if (full || phone()) {
+      caption.style.top = '';
+      if (phone() && !full) {
+        caption.style.pointerEvents = 'none';
+        caption
+          .querySelectorAll<HTMLElement>('[data-nav-project], [data-nav-buy]')
+          .forEach((el) => {
+            el.style.pointerEvents = 'auto';
+          });
+      } else {
+        clearCaptionHits();
+      }
+      return;
+    }
+    clearCaptionHits();
     const height = gallery.offsetHeight;
     const bottom = nav.clientHeight / 2 + height / 2;
     caption.style.top = `${Math.round((bottom + nav.clientHeight) / 2)}px`;

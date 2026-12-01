@@ -756,6 +756,13 @@ html[data-vt-press-clear] :is(
   z-index: 7;
 }
 
+/* Phone project galleries use the same bottom controller. The caption still
+   spans the row, so leave its empty area click-through and only the pill live. */
+.arrow-nav[data-kind='gallery'] .arrow-pill[data-dir='left'],
+.arrow-nav[data-kind='gallery'] .arrow-pill[data-dir='right'] {
+  z-index: 7;
+}
+
 /* The shop gallery is full from the start, so its caption stays. The pill and
    the vase both open the detail page. */
 .arrow-nav.is-cover[data-screen='shop'] .arrow-caption {
@@ -1005,8 +1012,21 @@ html[data-vt-press-clear] :is(
     padding: 0 var(--space-sm);
   }
 
+  /* Side arrows live in the caption row on phones, so the frame can use the
+     full content width (same as the shop gallery page controller). */
   .arrow-gallery {
-    width: calc(100vw - 2 * var(--arrow-control) - 2 * var(--margin));
+    width: calc(100vw - 2 * var(--margin));
+  }
+
+  .arrow-nav[data-kind='gallery']:not(.is-full, .is-cover) .arrow-caption {
+    top: auto;
+    bottom: var(--margin);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .arrow-nav[data-kind='gallery']:not(.is-full, .is-cover) .arrow-caption :is([data-nav-project], [data-nav-buy]) {
+    pointer-events: auto;
   }
 
   .arrow-dots {
