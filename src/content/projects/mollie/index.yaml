@@ -20,7 +20,7 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/mollie/blocks/0/value/src.jpg
-      gallery: none
+      gallery: space
       frame: default
       flush: false
       outline: false
