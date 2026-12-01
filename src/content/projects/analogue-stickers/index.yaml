@@ -147,19 +147,26 @@ blocks:
       frame: default
       flush: false
       outline: false
-  - discriminant: image
+  - discriminant: process
     value:
-      src: /src/content/projects/analogue-stickers/blocks/15/value/src.jpg
-      alt: Placing a sidewalk sign, Analogue window stickers
-      gallery: none
-      frame: default
-      flush: false
-      outline: false
-  - discriminant: image
-    value:
-      src: /src/content/projects/analogue-stickers/blocks/16/value/src.jpg
-      alt: Analogue sidewalk sign on the street, Analogue window stickers
-      gallery: none
-      frame: default
-      flush: false
-      outline: false
+      images:
+        - src: >-
+            /src/content/projects/analogue-stickers/blocks/15/value/images/0/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/analogue-stickers/blocks/15/value/images/1/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - video: >-
+            https://humansize-media.schnettker-johann.workers.dev/projects/analogue-stickers/86e59701-4cab-4795-9281-8645192b7c1e-mx49ws1z.mp4
+          gallery: none
+          flush: false
+          outline: false
+        - video: >-
+            https://humansize-media.schnettker-johann.workers.dev/projects/analogue-stickers/8622a834-9560-4e9f-92eb-9585d24eda5f-mx49x3co.mp4
+          gallery: none
+          flush: false
+          outline: false
