@@ -24,7 +24,7 @@ blocks:
       gallery: web
       frame: wide
       flush: false
-      outline: false
+      outline: true
   - discriminant: image
     value:
       src: /src/content/projects/tonys-chocolonely/blocks/1/value/src.jpg
