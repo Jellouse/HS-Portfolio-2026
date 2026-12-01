@@ -101,7 +101,7 @@ blocks:
     value:
       src: /src/content/projects/tonys-chocolonely/blocks/11/value/src.jpg
       gallery: none
-      frame: default
+      frame: wide
       flush: false
       outline: true
   - discriminant: image
