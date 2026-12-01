@@ -1,5 +1,5 @@
 title: Mollie office signage
-published: false
+published: true
 summary: >-
   This is when I first heard the word "unicorn" and what it meant in a business
   setting. A company worth over 1 billion dollars. With this kind of scale comes
@@ -9,25 +9,19 @@ summary: >-
   lot. How many times do you check print files? One more time.
 rounded: true
 info:
-  - label: Client
-    value: Mollie
   - label: Role
-    value: Signage and product design
+    value: Signage and merch design
   - label: With
     value: Build in Amsterdam
-    href: buildinamsterdam.com
+    href: https://www.buildinamsterdam.com/
 processFromFolder: false
 blocks:
-  - discriminant: pair
+  - discriminant: image
     value:
-      layout: stack
-      left: /src/content/projects/mollie/blocks/0/value/left.jpg
-      leftAlt: Mollie office stickers with space themes next to a black notebook
-      leftGallery: none
-      right: /src/content/projects/mollie/blocks/0/value/right.jpg
-      rightAlt: Pluto room sign next to a glass door in the Mollie office
-      rightGallery: space
+      src: /src/content/projects/mollie/blocks/0/value/src.jpg
+      gallery: none
       frame: default
+      flush: false
       outline: false
   - discriminant: pair
     value:
@@ -54,7 +48,6 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/mollie/blocks/3/value/src.jpg
-      alt: Technical drawing of the Founders Club sign with handwritten notes
       gallery: none
       frame: default
       flush: false
