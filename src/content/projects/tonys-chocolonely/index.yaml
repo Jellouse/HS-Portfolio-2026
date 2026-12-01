@@ -6,15 +6,17 @@ summary: >
   and so many rules. It really grew on me.
 rounded: true
 info:
-  - label: Design
-    value: Humansize
+  - label: Role
+    value: Design
   - label: With
     value: Analogue
+    href: analogueagency.com
   - label: Year
     value: '2025'
-  - label: Client
-    value: Tony's Chocolonely
-processFromFolder: false
+  - label: Development & UX
+    value: Ask Phill
+    href: https://askphill.com/
+processFromFolder: true
 blocks:
   - discriminant: video
     value:
