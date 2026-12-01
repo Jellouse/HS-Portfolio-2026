@@ -22,8 +22,7 @@ interface Props {
 
 const { product } = Astro.props;
 const d = product.data;
-const detail = d.detail;
-const title = detail.title || d.overview.title || d.name;
+const title = d.overview.title || d.name;
 const eur = seedEur(product.id);
 const cards = shopCards(product);
 

@@ -159,12 +159,6 @@ const projectOrder = defineCollection({
   }),
 });
 
-const productPhoto = z.object({
-  src: z.string().nullish(),
-  alt: z.string().default(''),
-  outline: z.boolean().default(false),
-});
-
 const viewerPhoto = z.object({
   src: z.string().nullish(),
   alt: z.string().default(''),
@@ -206,15 +200,6 @@ const products = defineCollection({
 
     detail: z
       .object({
-        title: z.string().optional(),
-        description: z.string().optional(),
-        images: z.array(productPhoto.extend({ src: z.string() })).default([]),
-        sections: z
-          .array(z.object({ heading: z.string().default(''), text: z.string().default(''), image: productPhoto.optional() }))
-          .default([]),
-        wildTitle: z.string().optional(),
-        wild: z.array(productPhoto.extend({ src: z.string() })).default([]),
-        info: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
         cards: z
           .array(
             z.object({

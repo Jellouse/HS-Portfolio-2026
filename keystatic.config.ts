@@ -371,34 +371,11 @@ export default config({
         ),
         detail: fields.object(
           {
-            title: fields.text({ label: 'Title', description: 'e.g. Type-660. Empty: the name.' }),
-            description: fields.text({ label: 'Intro', multiline: true, description: 'Empty: the description above.' }),
-            images: fields.array(
-              fields.object({ src: { ...fields.image({ label: 'Image', directory: 'src/content/products', publicPath: '/src/content/products', validation: { isRequired: true } }) }, alt: fields.text({ label: 'Alt text' }), outline }),
-              { label: 'Top images', description: 'Big images at the top of the detail page.', itemLabel: (props) => props.fields.alt.value || 'Image' },
-            ),
-            sections: fields.array(
-              fields.object({
-                heading: fields.text({ label: 'Heading' }),
-                text: fields.text({ label: 'Text', multiline: true }),
-                image: fields.object({ src: { ...fields.image({ label: 'Image', directory: 'src/content/products', publicPath: '/src/content/products' }) }, alt: fields.text({ label: 'Alt text' }), outline }, { label: 'Image' }),
-              }),
-              { label: 'Sections', description: 'Centred heading, text, one image.', itemLabel: (props) => props.fields.heading.value || 'Section' },
-            ),
-            wildTitle: fields.text({ label: 'Gallery heading', description: 'e.g. In the wild' }),
-            wild: fields.array(
-              fields.object({ src: { ...fields.image({ label: 'Image', directory: 'src/content/products', publicPath: '/src/content/products', validation: { isRequired: true } }) }, alt: fields.text({ label: 'Alt text' }), outline }),
-              { label: 'Gallery images', description: 'Two columns, in reading order.', itemLabel: (props) => props.fields.alt.value || 'Image' },
-            ),
-            info: fields.array(
-              fields.object({ label: fields.text({ label: 'Label' }), value: fields.text({ label: 'Value' }) }),
-              { label: 'Info rows', description: 'Kept with the product. The detail page does not list these.', itemLabel: (props) => props.fields.label.value || 'Row' },
-            ),
             cards: fields.array(
               fields.object({
                 hero: fields.checkbox({
                   label: 'Shop gallery vase',
-                  description: 'The overview shrinks into this card. One per product. Leave the image empty to use the shop gallery picture.',
+                  description: 'One per product. Leave the image empty to use the shop gallery picture. The strip centres on this card.',
                   defaultValue: false,
                 }),
                 src: {
@@ -411,7 +388,7 @@ export default config({
                 alt: fields.text({ label: 'Alt text' }),
                 label: fields.text({
                   label: 'Label',
-                  description: 'The words on the card. Empty on the vase card uses the product name, such as Type 120.',
+                  description: 'Words on the card. Empty on the vase card uses the product name.',
                 }),
                 kind: fields.select({
                   label: 'Label style',
@@ -444,14 +421,13 @@ export default config({
               }),
               {
                 label: 'Cards',
-                description:
-                  'Left to right on the detail page. Empty keeps the pictures already on this product, with the shop vase in the middle. A label is the line of text on that card.',
+                description: 'Left to right on /shop/<slug>. Mark one card as the shop gallery vase.',
                 itemLabel: (props) =>
                   props.fields.label.value || (props.fields.hero.value ? 'Vase' : 'Card'),
               },
             ),
           },
-          { label: 'Detail page', description: 'The /shop/<slug> page. A horizontal strip of cards.' },
+          { label: 'Detail strip', description: 'The horizontal card strip on /shop/<slug>.' },
         ),
       },
     }),

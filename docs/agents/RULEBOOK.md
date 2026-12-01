@@ -71,7 +71,7 @@ Tokens on `:root` in `src/styles/global.css`:
 | `--service-face` | `#b0b0b0` | The services detail face. Same drawing as the homepage mark. |
 | `--line` | `#d6d6d6` | Hairline rules. |
 | `--image-stroke` | `#e5e5e5` | Image outline. |
-| `--button-fill` | `#f2f2f2` | Buy button and card fill. |
+| `--button-fill` | `#f2f2f2` | Soft fill on gallery thumbs and utility chrome. Shop buy and detail cards use `--arrow-fill`. |
 | `--surface-soft` | `#f8f8f8` | Soft decorative SVG fill (peeps). |
 | `--page-bg` | `var(--bg)` | The painted page. |
 

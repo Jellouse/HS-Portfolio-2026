@@ -42,34 +42,3 @@ detail:
       kind: caption
       fit: cover
       hero: false
-  description: >-
-    A single aluminium extrusion profile with a textured, architectural surface.
-    Finished by hand with a 3D-printed base sealed in epoxy and a laser-cut cork
-    foot. 250 mm high, 0.85 kg. Edition of 2, each numbered.
-  images:
-    - src: /src/content/products/120/detail/images/0/src.jpg
-      alt: Type-120 aluminium vase with a textured extrusion surface
-      outline: false
-    - src: /src/content/products/120/detail/images/1/src.jpg
-      alt: Type-120 aluminium vase, front view
-      outline: true
-    - src: /src/content/products/120/detail/images/2/src.jpg
-      alt: Thistle in the Type-120 vase
-      outline: false
-    - src: /src/content/products/120/detail/images/3/src.jpg
-      alt: Type-120 vase packshot
-      outline: false
-    - src: /src/content/products/120/detail/images/4/src.png
-      alt: Technical drawing of the Type-120 vase
-      outline: true
-  sections: []
-  wild: []
-  info:
-    - label: Design
-      value: Humansize
-    - label: Height
-      value: 250mm
-    - label: Weight
-      value: 0.85kg
-    - label: Material
-      value: Aluminium

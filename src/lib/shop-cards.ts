@@ -31,8 +31,7 @@ const clamp = (n: number) => Math.min(1000, Math.max(0, Math.round(n)));
 
 /**
  * The detail strip, left to right.
- * Cards set in the CMS win. With none, the page uses the detail pictures
- * already on the product and puts the shop gallery vase in the middle.
+ * Cards set in the CMS win. With none, the page shows only the shop gallery vase.
  */
 export function shopCards(product: ProductEntry): ShopCardSource[] {
   const d = product.data;
@@ -59,27 +58,7 @@ export function shopCards(product: ProductEntry): ShopCardSource[] {
       raw = [...raw.slice(0, at), heroBase, ...raw.slice(at)];
     }
   } else {
-    const extras: Raw[] = [];
-    for (const section of d.detail.sections) {
-      if (!section.image?.src) continue;
-      extras.push({
-        src: section.image.src,
-        alt: section.image.alt,
-        label: section.heading,
-        kind: 'caption',
-        fit: 'cover',
-      });
-    }
-    for (const image of d.detail.images) {
-      if (!image.src) continue;
-      extras.push({ src: image.src, alt: image.alt, label: '', kind: 'caption', fit: 'cover' });
-    }
-    for (const image of d.detail.wild) {
-      if (!image.src) continue;
-      extras.push({ src: image.src, alt: image.alt, label: '', kind: 'caption', fit: 'cover' });
-    }
-    const at = Math.floor(extras.length / 2);
-    raw = [...extras.slice(0, at), heroBase, ...extras.slice(at)];
+    raw = [heroBase];
   }
 
   const heroIndex = Math.max(0, raw.findIndex((card) => card.hero));

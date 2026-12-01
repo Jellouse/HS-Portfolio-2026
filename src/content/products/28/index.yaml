@@ -15,6 +15,14 @@ viewer:
     src: /src/content/products/28/viewer/mobile/src.webp
     alt: Type 28 aluminium vase with a single flower
 detail:
-  images:
+  cards:
     - src: /src/content/products/28/1.png
       alt: Type 28 vase, technical drawing
+      label: ''
+      kind: caption
+      fit: cover
+      hero: false
+    - hero: true
+      label: Type 28
+      kind: caption
+      fit: contain

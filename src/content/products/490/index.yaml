@@ -23,35 +23,20 @@ viewer:
     src: /src/content/products/490/viewer/mobile/src.webp
     alt: Type-490 aluminium vase with parrot tulips
 detail:
-  description: >-
-    Four curved aluminium extrusion profiles, joined into a ring. 160 mm across,
-    with an 80 mm opening, 250 mm high and 3.5 kg. Heavy and steady, so tall
-    stems stay put. Edition of 2, each numbered.
-  images:
+  cards:
     - src: /src/content/products/490/detail/images/0/src.webp
       alt: Type-490 aluminium ring vase from above
-      outline: true
-    - src: /src/content/products/490/detail/images/1/src.jpg
-      alt: Type-490 vase from the side
-      outline: false
+      label: ''
+      kind: caption
+      fit: cover
+      hero: false
+    - hero: true
+      label: Type 490
+      kind: caption
+      fit: contain
     - src: /src/content/products/490/detail/images/2/src.jpg
       alt: Type-490 aluminium ring vase, front view
-      outline: false
-    - src: /src/content/products/490/detail/images/3/src.png
-      alt: Technical drawing of the Type-490 vase
-      outline: true
-  sections: []
-  wild: []
-  info:
-    - label: Design
-      value: Humansize
-    - label: Height
-      value: 250mm
-    - label: Diameter
-      value: 160mm
-    - label: Opening
-      value: 80mm
-    - label: Weight
-      value: 3.5kg
-    - label: Material
-      value: Aluminium
+      label: ''
+      kind: caption
+      fit: cover
+      hero: false

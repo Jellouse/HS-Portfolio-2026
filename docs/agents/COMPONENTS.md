@@ -68,7 +68,7 @@ These were already shared. Pages and other components keep using them.
 
 The gallery is the only place `overview` is read, and it needs just `show` and `title`. `viewer` is required for a product to appear: a product without `viewer.desktop.src` is skipped. The product photos in `detail`, `overview`, and the project Gallery field no longer feed the shop gallery, so they carry no Gallery choice.
 
-The shop screen has no dot indicator. Its pill reads `Type 120 150€` and opens `/shop/<slug>/`. Clicking the vase does the same. The detail page is `ShopStrip`: a horizontal row of cards. The vase card shares a view transition with the gallery picture and shrinks into a frame the colour of the buy button. Cards set on the product (`detail.cards`) are the row, left to right. One card is the shop vase. A caption sits under its picture. A callout is a line on the picture, aimed with Point across and Point down in thousandths. With no cards, the page uses the detail pictures already on the product and puts the shop vase in the middle. The detail button reads `Buy 150€`.
+The shop screen has no dot indicator. Its pill reads `Type 120 150€` and opens `/shop/<slug>/`. Clicking the vase does the same. The detail page is `ShopStrip`: a horizontal row of cards. The vase card shares a view transition with the gallery picture and shrinks into a frame the colour of the buy button. Cards set on the product (`detail.cards`) are the row, left to right. One card is the shop vase. A caption sits under its picture. A callout is a line on the picture, aimed with Point across and Point down in thousandths. With no cards, the strip shows only the shop gallery vase. The detail button reads `Buy 150€`.
 
 ## Proposed
 

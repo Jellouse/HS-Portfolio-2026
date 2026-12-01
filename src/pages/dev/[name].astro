@@ -51,6 +51,7 @@ const projects = await getProjects();
 const project = projects.find((entry) => entry.id === 'industrial-bloom') ?? projects[0];
 const products = (await getProducts()).filter((entry) => entry.data.overview.show !== false);
 const product = products[0];
+const productCards = (product?.data.detail.cards ?? []).filter((card) => card.src);
 const catalogue = [...sections, ...existing];
 const sampleImage = (() => {
   for (const block of project?.data.blocks ?? []) {
@@ -139,22 +140,26 @@ const halfSizes = '(min-width: 760px) 272px, calc((100vw - 48px) / 2)';
               )}
               {item.name === 'ShopIntro' && <ShopIntro />}
               {item.name === 'ShopDetailHead' && product && (
-                <ShopDetailHead title={product.data.detail.title || product.data.name} slug={product.id} eur={seedEur(product.id)} />
+                <ShopDetailHead title={product.data.overview.title || product.data.name} slug={product.id} eur={seedEur(product.id)} />
               )}
               {item.name === 'ShopCopy' && product && <ShopCopy text={product.data.description} />}
-              {item.name === 'ShopFigure' && product?.data.detail.images[0] && (
-                <ShopFigure src={product.data.detail.images[0].src} alt={product.data.detail.images[0].alt} sizes={detailSizes} priority />
+              {item.name === 'ShopFigure' && productCards[0]?.src && (
+                <ShopFigure src={productCards[0].src} alt={productCards[0].alt} sizes={detailSizes} priority />
               )}
-              {item.name === 'ShopDetailSection' && product?.data.detail.sections[0] && (
+              {item.name === 'ShopDetailSection' && productCards[0]?.src && (
                 <ShopDetailSection
-                  heading={product.data.detail.sections[0].heading}
-                  text={product.data.detail.sections[0].text}
-                  image={product.data.detail.sections[0].image}
+                  heading={productCards[0].label || product?.data.name}
+                  text={product?.data.description}
+                  image={{ src: productCards[0].src, alt: productCards[0].alt }}
                   sizes={detailSizes}
                 />
               )}
-              {item.name === 'ShopWild' && product && product.data.detail.wild.length > 0 && (
-                <ShopWild title={product.data.detail.wildTitle} images={product.data.detail.wild} sizes={halfSizes} />
+              {item.name === 'ShopWild' && productCards.length > 0 && (
+                <ShopWild
+                  title="Detail cards"
+                  images={productCards.map((card) => ({ src: card.src!, alt: card.alt }))}
+                  sizes={halfSizes}
+                />
               )}
               {item.name === 'ShopInfo' && project && <ShopInfo items={project.data.info} />}
               {item.name === 'ShopBuyBar' && product && <ShopBuyBar slug={product.id} />}
@@ -166,12 +171,12 @@ const halfSizes = '(min-width: 760px) 272px, calc((100vw - 48px) / 2)';
               {item.name === 'Footer' && <Footer site={site} />}
               {item.name === 'Header' && <Header site={site} />}
               {item.name === 'ImageBlock' && sampleImage && <ImageBlock src={sampleImage.src} alt={sampleImage.alt} priority />}
-              {item.name === 'ImagePair' && product?.data.detail.images[0]?.src && product.data.detail.images[1]?.src && (
+              {item.name === 'ImagePair' && productCards[0]?.src && productCards[1]?.src && (
                 <ImagePair
-                  left={product.data.detail.images[0].src}
-                  leftAlt={product.data.detail.images[0].alt}
-                  right={product.data.detail.images[1].src}
-                  rightAlt={product.data.detail.images[1].alt}
+                  left={productCards[0].src}
+                  leftAlt={productCards[0].alt}
+                  right={productCards[1].src}
+                  rightAlt={productCards[1].alt}
                 />
               )}
               {item.name === 'Info' && project && <Info items={project.data.info} />}

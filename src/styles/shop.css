@@ -311,7 +311,7 @@
   scroll-snap-align: center;
   border-radius: var(--radius-sm);
   corner-shape: squircle;
-  background: var(--button-fill);
+  background: var(--arrow-fill);
 }
 .shop-card[data-vt-slot='hero'] {
   view-transition-name: shop-hero;
@@ -333,7 +333,6 @@
   overflow: hidden;
   border-radius: inherit;
   corner-shape: inherit;
-  background-color: var(--button-fill);
 }
 .shop-card-media :is(img, .frame) {
   width: 100%;
@@ -388,13 +387,13 @@
   align-items: center;
   gap: var(--space-xs);
   padding: var(--space-sm) var(--pad) var(--space-md);
-  color: var(--ink-fixed);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   text-align: center;
 }
 .shop-card-tick,
 .shop-card-rule {
   display: block;
-  background: var(--ink-fixed);
+  background: currentColor;
 }
 .shop-card-tick {
   width: 1px;
@@ -410,7 +409,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: var(--space-xs);
-  color: var(--ink-fixed);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   white-space: nowrap;
   transform: translateY(-50%);
   pointer-events: none;

@@ -21,63 +21,26 @@ viewer:
     src: /src/content/products/660/viewer/mobile/src.webp
     alt: Type-660 aluminium vase with red flowers
 detail:
-  title: Type-660
-  description: >-
-    A tall vase in solid aluminium, 200 mm high. Made for long stems like
-    branches, lilies. Raw finish, 0.5 kg.
-  images:
-    - src: /src/content/products/660/detail/images/0/src.jpg
-      alt: Type 660 vase with an orange flower
-      outline: false
-    - src: /src/content/products/660/detail/images/1/src.jpg
-      alt: Type 660 vase from above with an orange flower
-      outline: false
-    - src: /src/content/products/660/detail/images/2/src.png
-      alt: Technical drawing of the Type-660 vase
-      outline: true
-  sections:
-    - heading: Cork Base
-      text: >-
-        A laser-cut cork base is fitted to give the vase a soft bottom surface
-        to rest on any surface without damaging it.
-      image:
-        src: /src/content/products/660/detail/sections/0/image/src.jpg
-        alt: Cork base fitted to the bottom of the vase
-        outline: false
-    - heading: Each vase is numbered
-      text: >-
-        Hand-lettered in one of the grooves with its type-, and edition number.
-        Serialised in a deliberately subtle place, making every vase unique.
-      image:
-        src: /src/content/products/660/detail/sections/1/image/src.jpg
-        alt: Edition number lettered in a groove of the vase
-        outline: false
-  wildTitle: In the wild
-  wild:
+  cards:
+    - src: /src/content/products/660/detail/sections/0/image/src.jpg
+      alt: Cork base fitted to the bottom of the vase
+      label: Cork base
+      kind: caption
+      fit: cover
+      hero: false
+    - hero: true
+      label: Type 660
+      kind: caption
+      fit: contain
+    - src: /src/content/products/660/detail/sections/1/image/src.jpg
+      alt: Edition number lettered in a groove of the vase
+      label: Each vase is numbered
+      kind: caption
+      fit: cover
+      hero: false
     - src: /src/content/products/660/detail/wild/0/src.jpg
       alt: Type 660 vase with a yellow orchid
-      outline: false
-    - src: /src/content/products/660/detail/wild/1/src.jpg
-      alt: Type 660 vase on a table with purple flowers
-      outline: false
-    - src: /src/content/products/660/detail/wild/2/src.jpg
-      alt: Type 660 vase with purple flowers on a windowsill
-      outline: false
-    - src: /src/content/products/660/detail/wild/3/src.jpg
-      alt: Several vases on paving stones
-      outline: false
-    - src: /src/content/products/660/detail/wild/4/src.jpg
-      alt: Type 660 vase with pink tulips on a desk
-      outline: false
-    - src: /src/content/products/660/detail/wild/5/src.jpg
-      alt: Type 660 vase with yellow and purple flowers in a kitchen
-      outline: false
-  info:
-    - label: Design
-      value: Humansize
-    - label: Height
-      value: 200mm
-    - label: Weight
-      value: 500g
-    - label: Material
-      value: Aluminium
+      label: ''
+      kind: caption
+      fit: cover
+      hero: false
