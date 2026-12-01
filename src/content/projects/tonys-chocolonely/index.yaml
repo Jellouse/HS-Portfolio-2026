@@ -89,7 +89,7 @@ blocks:
       gallery: none
       frame: default
       flush: false
-      outline: false
+      outline: true
   - discriminant: image
     value:
       src: /src/content/projects/tonys-chocolonely/blocks/10/value/src.jpg
