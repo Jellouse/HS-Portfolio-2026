@@ -455,8 +455,17 @@ export function initArrowNav(root: ParentNode = document) {
       videoTime = 0;
       if (autoplay) wakeProgress();
       {
-        const near = warmItemsFromPages(node.pages, slide);
-        near.forEach((media, i) => warmSlide(media, i < 4 ? 'high' : 'auto'));
+        // Phone: warm this page’s tiles (and posters) first. Nearby pages stay
+        // light so 2000px-era stalls don’t come back as fifty 720px fetches.
+        const current = page.items;
+        current.forEach((media, i) => warmSlide(media, i < 4 ? 'high' : 'auto'));
+        if (!phone()) {
+          const near = warmItemsFromPages(node.pages, slide).filter((item) => !current.includes(item));
+          near.forEach((media) => warmSlide(media, 'low'));
+        } else if (node.pages.length > 1) {
+          const nextPage = node.pages[(slide + 1) % node.pages.length];
+          nextPage?.items.slice(0, 3).forEach((media) => warmSlide(media, 'low'));
+        }
         warmDestination(page.href);
         const next = node.pages[(slide + 1) % node.pages.length];
         if (next && next !== page) warmDestination(next.href);

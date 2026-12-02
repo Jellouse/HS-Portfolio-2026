@@ -107,26 +107,38 @@ const clusterCenter = (poses) => {
     }
   }
   const mid = clusterCenter(poses);
-  const targetY = board.height * 0.44;
   check(Math.abs(mid.cx - board.width / 2) <= 8, `phone cluster x ${mid.cx.toFixed(1)} not centred`);
-  check(Math.abs(mid.cy - targetY) <= 40, `phone cluster y ${mid.cy.toFixed(1)} not near free-space centre`);
+  check(Math.abs(mid.cy - board.height / 2) <= 40, `phone cluster y ${mid.cy.toFixed(1)} not centred`);
   let area = 0;
   let maxW = 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
   const cxs = [];
   const cys = [];
   for (const pose of poses) {
     area += pose.w * pose.h;
     maxW = Math.max(maxW, pose.w);
+    minX = Math.min(minX, pose.x);
+    maxX = Math.max(maxX, pose.x + pose.w);
+    minY = Math.min(minY, pose.y);
+    maxY = Math.max(maxY, pose.y + pose.h);
     cxs.push(pose.x + pose.w / 2);
     cys.push(pose.y + pose.h / 2);
   }
   const cover = area / (board.width * board.height);
   const spreadX = Math.max(...cxs) - Math.min(...cxs);
   const spreadY = Math.max(...cys) - Math.min(...cys);
+  const cloudAspect = (maxX - minX) / Math.max(1, maxY - minY);
   check(cover >= 0.18, `phone cluster too sparse: cover ${cover.toFixed(2)}`);
   check(maxW >= 80, `phone tiles still boxed small: maxW ${maxW}`);
   check(spreadX >= 100, `phone cloud too narrow: spread ${spreadX.toFixed(0)}`);
-  check(spreadY >= 180, `phone cloud too short: spread ${spreadY.toFixed(0)}`);
+  check(spreadY >= 140, `phone cloud too short: spread ${spreadY.toFixed(0)}`);
+  check(cloudAspect >= 0.5, `phone cloud too spine-like: aspect ${cloudAspect.toFixed(2)}`);
+  check(cloudAspect <= 1.45, `phone cloud too belt-like: aspect ${cloudAspect.toFixed(2)}`);
+  // Must use the side bands — the old L/R holes left a ~120px-wide corridor.
+  check(maxX - minX >= board.width * 0.7, `phone cloud avoids the sides: width ${Math.round(maxX - minX)}`);
 }
 
 {

@@ -556,6 +556,17 @@ html[data-vt-press-clear] :is(
   object-fit: cover;
 }
 
+/* Poster under the clip so the tile is never empty while the mp4 buffers. */
+.arrow-scatter-tile .arrow-scatter-poster {
+  position: absolute;
+  inset: 0;
+}
+
+.arrow-scatter-tile video {
+  position: absolute;
+  inset: 0;
+}
+
 .arrow-scatter-tile img.is-alpha {
   object-fit: contain;
 }
@@ -936,8 +947,10 @@ html[data-vt-press-clear] :is(
 .arrow-nav[data-screen='landing'] .arrow-pill[data-dir='down'] {
   view-transition-name: shop-buy;
 }
-.arrow-nav:is([data-screen='shop'], [data-start='shop'], [data-closing='shop']) :is(.arrow-back, .arrow-project, .arrow-pill) {
+.arrow-nav:is([data-screen='shop'], [data-start='shop'], [data-closing='shop']) :is(.arrow-back, .arrow-project, .arrow-pill),
+.arrow-nav[data-kind='gallery']:has(.arrow-gallery.is-scatter) :is(.arrow-back, .arrow-project, .arrow-pill) {
   backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
 .arrow-nav[data-screen='shop'] .arrow-dots,
 .arrow-nav[data-start='shop'] .arrow-dots,
