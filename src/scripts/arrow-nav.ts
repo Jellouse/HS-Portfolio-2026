@@ -807,8 +807,8 @@ export function initArrowNav(root: ParentNode = document) {
           [left, right, back].filter((el) => !el.hidden).map((el) => [el, el.getBoundingClientRect()] as const),
         )
       : new Map<HTMLElement, DOMRect>();
-    // Scatter boards are nearly full-bleed. Side gaps are smaller than the
-    // control, so place L/R like fullscreen: inset from the viewport, over the board.
+    // Scatter / fullscreen: pin chrome a fixed pad from the viewport edge.
+    // Inset galleries keep the older gap-centering around the media box.
     const scatter = scatterOn();
     const edges = nav.classList.contains('is-full') || scatter;
     const view = visibleRect();
@@ -821,84 +821,29 @@ export function initArrowNav(root: ParentNode = document) {
     const size = controlSize();
     const pad = phone() ? 20 : 48;
     // On a phone the shop arrows sit in the caption row with the product pill.
-    // Scatter keeps them mid-board, matching the refs.
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]');
     const pill = caption?.querySelector<HTMLElement>('[data-nav-project]:not([hidden]), [data-nav-buy]:not([hidden])');
     const row = pill ?? (caption && !caption.hidden ? caption : null);
     const rowMid = row ? row.getBoundingClientRect() : null;
     const pillShown =
       !!pill && !!caption && !caption.hidden && getComputedStyle(caption).opacity !== '0' && !!rowMid && rowMid.width > 0;
-    // Scatter free space follows the image cluster, not the empty board box.
-    let cluster = box;
-    // Centre column used for top/bottom chrome: corner tiles wrapping around
-    // Back / pill must not steal that free band.
-    let centreTop = box.top;
-    let centreBottom = box.bottom;
-    if (scatter) {
-      const tiles = scatterEl()?.querySelectorAll('.arrow-scatter-tile');
-      if (tiles?.length) {
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
-        const midX = view.left + view.width / 2;
-        const bandHalf = size * 1.35;
-        const bandLeft = midX - bandHalf;
-        const bandRight = midX + bandHalf;
-        let bandTop = Infinity;
-        let bandBottom = -Infinity;
-        tiles.forEach((tile) => {
-          const r = tile.getBoundingClientRect();
-          minX = Math.min(minX, r.left);
-          minY = Math.min(minY, r.top);
-          maxX = Math.max(maxX, r.right);
-          maxY = Math.max(maxY, r.bottom);
-          if (r.right > bandLeft && r.left < bandRight) {
-            bandTop = Math.min(bandTop, r.top);
-            bandBottom = Math.max(bandBottom, r.bottom);
-          }
-        });
-        cluster = {
-          left: minX,
-          top: minY,
-          right: maxX,
-          bottom: maxY,
-          width: maxX - minX,
-          height: maxY - minY,
-        };
-        if (Number.isFinite(bandTop)) centreTop = bandTop;
-        if (Number.isFinite(bandBottom)) centreBottom = bandBottom;
-      }
-    }
-    // Phone scatter: L/R stay put at the side mid. Desktop follows the cluster.
-    const y = scatter
-      ? phone()
-        ? Math.round(view.top + view.height / 2 - size / 2)
-        : Math.round(cluster.top + cluster.height / 2 - size / 2)
-      : edges
-        ? Math.round(
-            (phone() && rowMid && rowMid.height > 0 ? rowMid.top + rowMid.height / 2 : view.top + view.height / 2) - size / 2,
-          )
-        : Math.round(box.top + box.height / 2 - size / 2);
+    const y = edges
+      ? Math.round(
+          (phone() && !scatter && rowMid && rowMid.height > 0
+            ? rowMid.top + rowMid.height / 2
+            : view.top + view.height / 2) - size / 2,
+        )
+      : Math.round(box.top + box.height / 2 - size / 2);
     const inGap = (start: number, end: number, fallback: number) => {
       const room = end - start;
       return room < size ? fallback : Math.round(start + (room - size) / 2);
     };
-    // Phone scatter: L/R stay on the edge. Desktop centres them in the side gaps.
-    let leftX = scatter
-      ? phone()
-        ? view.left + pad
-        : inGap(view.left, cluster.left, view.left + pad)
-      : edges
-        ? view.left + pad
-        : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
-    let rightX = scatter
-      ? phone()
-        ? Math.round(view.right - pad - size)
-        : inGap(cluster.right, view.right, Math.round(view.right - pad - size))
-      : edges
-        ? Math.round(view.right - pad - size)
-        : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
+    let leftX = edges
+      ? view.left + pad
+      : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
+    let rightX = edges
+      ? Math.round(view.right - pad - size)
+      : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
     if (phone() && edges && !scatter && pillShown && rowMid) {
       leftX = inGap(view.left, rowMid.left, leftX);
       rightX = inGap(rowMid.right, view.right, rightX);
@@ -923,14 +868,10 @@ export function initArrowNav(root: ParentNode = document) {
     back.style.left = edges ? `${Math.round(view.left + (view.width - size) / 2)}px` : `${Math.round(nav.clientWidth / 2 - size / 2)}px`;
     back.style.right = 'auto';
     back.style.bottom = 'auto';
-    // Scatter: centre Back in the free band above the centre-column content
-    // so corner tiles wrapping around it do not collapse that space.
-    const backCeiling = scatter ? centreTop : cluster.top;
-    back.style.top = scatter
-      ? `${Math.round(view.top + Math.max(0, backCeiling - view.top - size) / 2)}px`
-      : edges
-        ? `${view.top + pad}px`
-        : `${Math.round(above - size / 2)}px`;
+    // Scatter and fullscreen: fixed top inset. Inset galleries sit above the box.
+    back.style.top = edges
+      ? `${view.top + pad}px`
+      : `${Math.round(above - size / 2)}px`;
     back.style.width = `${size}px`;
     back.style.height = `${size}px`;
     back.style.transform = 'none';
@@ -1135,46 +1076,14 @@ export function initArrowNav(root: ParentNode = document) {
     }
     const before = glide && !caption.hidden ? caption.getBoundingClientRect() : undefined;
     if (scatterOn()) {
-      // Dots stay near the page edge. The project pill centres in the free
-      // space between centre-column content and those dots, so corner tiles
-      // wrapping around the pill do not collapse that band.
+      // Fixed edge insets: dots near the bottom, pill a set gap above them.
       const box = gallery.getBoundingClientRect();
       const navBox = nav.getBoundingClientRect();
-      const view = visibleRect();
       const size = controlSize();
-      const board = scatterEl();
-      const tiles = board ? board.querySelectorAll('.arrow-scatter-tile') : [];
-      let contentBottom = box.bottom;
-      if (tiles.length) {
-        const midX = view.left + view.width / 2;
-        const bandHalf = size * 1.35;
-        const bandLeft = midX - bandHalf;
-        const bandRight = midX + bandHalf;
-        let bandBottom = -Infinity;
-        let any = false;
-        tiles.forEach((tile) => {
-          const r = tile.getBoundingClientRect();
-          if (r.right > bandLeft && r.left < bandRight) {
-            bandBottom = Math.max(bandBottom, r.bottom);
-            any = true;
-          }
-        });
-        contentBottom = any ? bandBottom : 0;
-        if (!any) {
-          tiles.forEach((tile) => {
-            contentBottom = Math.max(contentBottom, tile.getBoundingClientRect().bottom);
-          });
-        }
-      }
       const pageBottom = nav.clientHeight;
       const edge = phone() ? 16 : 15;
       const dotsMid = pageBottom - edge;
-      const freeTop = contentBottom - navBox.top;
-      // If the centre column sits on the dots, keep the pill just above them.
-      const pillMid =
-        freeTop + 8 >= dotsMid - size
-          ? dotsMid - Math.round(size * 0.9)
-          : (freeTop + dotsMid) / 2;
+      const pillMid = dotsMid - Math.round(size * 0.9);
       caption.style.top = `${Math.round(pillMid)}px`;
       const galleryTop = box.top - navBox.top;
       const dots = dotsEl();

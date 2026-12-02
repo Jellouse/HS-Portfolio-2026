@@ -93,15 +93,15 @@ export function phoneChromeHoles(board, opts = {}) {
   const gap = 8;
   const backW = control + gap * 2;
   const backH = control + gap * 2;
-  const sideW = control + pad;
+  // Match arrow-nav fixed insets: pad from the viewport edge.
+  const sideW = control + gap;
   const sideH = control + gap * 2;
   const sideY = Math.round((h - sideH) / 2);
-  // Bottom pill + dots: leave corner lanes free so tiles can wrap around.
   const bottomH = Math.round(control * 1.7 + gap * 2);
   return [
-    { x: Math.round((w - backW) / 2), y: gap, w: backW, h: backH },
-    { x: gap, y: sideY, w: sideW, h: sideH },
-    { x: Math.round(w - sideW - gap), y: sideY, w: sideW, h: sideH },
+    { x: Math.round((w - backW) / 2), y: Math.max(0, pad - gap), w: backW, h: backH },
+    { x: 0, y: sideY, w: sideW, h: sideH },
+    { x: Math.round(w - sideW), y: sideY, w: sideW, h: sideH },
     {
       x: Math.round(w * 0.18),
       y: Math.round(h - bottomH - gap),

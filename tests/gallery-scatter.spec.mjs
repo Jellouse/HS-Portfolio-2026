@@ -145,7 +145,8 @@ const clusterCenter = (poses) => {
   const minY = Math.min(...poses.map((p) => p.y));
   const maxY = Math.max(...poses.map((p) => p.y + p.h));
   check(minY < 160, `seven-tile phone never reaches above buttons: minY ${minY}`);
-  check(maxY > board.height - 200, `seven-tile phone never reaches below buttons: maxY ${maxY}`);
+  // Bottom chrome hole is fixed; tiles wrap beside it, not through it.
+  check(maxY > board.height * 0.55, `seven-tile phone stays too high: maxY ${maxY}`);
 }
 
 {
