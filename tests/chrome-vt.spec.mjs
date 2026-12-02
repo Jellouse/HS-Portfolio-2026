@@ -62,6 +62,11 @@ must(
   'work-mask-out does not interpolate inset clip from open to closed',
 );
 must(css.includes('active-view-transition-type(work-out)'), 'work-out type is missing');
+must(css.includes('active-view-transition-type(work-out-fade)'), 'work-out-fade type is missing');
+must(
+  /work-out\):active-view-transition-type\(work-out-fade\)::view-transition-old\(work-frame\) \{[^}]*animation: vt-out var\(--dur-nav\) var\(--ease-nav\) both;/.test(css),
+  'unpaired work-out does not fade the old work-frame with the root',
+);
 must(
   /@keyframes work-mask-in \{\s*from \{\s*clip-path: inset\(0 0 100% 0\);\s*\}\s*to \{\s*clip-path: inset\(0 0 0 0\);/.test(css),
   'work-mask-in does not open the clip from the top with the same easing as the plate',

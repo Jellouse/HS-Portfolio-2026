@@ -152,6 +152,15 @@ html:active-view-transition-type(work-out)::view-transition-old(work-frame) {
   animation: none;
 }
 
+/* No gallery frame to land in (scatter, landing): fade with the root. */
+html:active-view-transition-type(work-out):active-view-transition-type(work-out-fade)::view-transition-old(work-frame) {
+  z-index: 1;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  animation: vt-out var(--dur-nav) var(--ease-nav) both;
+}
+
 ::view-transition-new(work-frame) {
   height: 100%;
   object-fit: cover;

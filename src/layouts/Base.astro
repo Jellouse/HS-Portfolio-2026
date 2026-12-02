@@ -220,6 +220,16 @@ const site = await getSite();
             if (document.querySelector('[data-project-back]') || (fromWork && document.querySelector('[data-arrow-nav]'))) vt.types.add('work');
             if (document.querySelector('.project [data-project-back]')) vt.types.add('work-in');
             else if (fromWork && document.querySelector('[data-arrow-nav]')) vt.types.add('work-out');
+            // Scatter (and landing) keep no work-frame pair. Fade the project entry with the root.
+            if (vt.types.has('work-out')) {
+              var paired = false;
+              try {
+                document.querySelectorAll('.arrow-gallery-media, .arrow-gallery').forEach(function (el) {
+                  if (getComputedStyle(el).viewTransitionName === 'work-frame') paired = true;
+                });
+              } catch (err) {}
+              if (!paired) vt.types.add('work-out-fade');
+            }
           }
           shopVaseRectMemo = vaseRect;
           if (vt.types.has('shop-out')) {
