@@ -16,7 +16,24 @@ export type ScatterTile = {
   outline: boolean;
 };
 
+export type ScatterPaintOptions = {
+  animate?: boolean;
+  /** Persist measured video size on the source slide (scatter has no poster). */
+  onVideoSize?: (index: number, width: number, height: number) => void;
+};
+
 const SCATTER_IO = new WeakMap<HTMLElement, IntersectionObserver>();
+const SCATTER_STOP = new WeakMap<HTMLElement, () => void>();
+
+const ASPECT_SLACK = 0.02;
+
+function aspectOf(width: number, height: number) {
+  return width / Math.max(1, height);
+}
+
+function aspectDiffers(a: number, b: number) {
+  return Math.abs(a - b) / Math.max(a, b, 0.001) > ASPECT_SLACK;
+}
 
 export function pageTiles(page: ArrowPage | undefined): ScatterTile[] {
   if (!page) return [];
@@ -34,33 +51,16 @@ export function pageTiles(page: ArrowPage | undefined): ScatterTile[] {
   }));
 }
 
-export function paintScatterBoard(
+function placeTiles(
   board: HTMLElement,
-  tiles: ScatterTile[],
-  seed: string,
-  { animate = true }: { animate?: boolean } = {},
-): { poses: ReturnType<typeof layoutScatter>; nodes: HTMLElement[] } {
-  clearScatterBoard(board);
+  nodes: HTMLElement[],
+  poses: ReturnType<typeof layoutScatter>,
+) {
   const width = board.clientWidth;
   const height = board.clientHeight;
-  if (!tiles.length || width <= 0 || height <= 0) return { poses: [], nodes: [] };
-
-  const phone =
-    typeof matchMedia === 'function' && matchMedia('(max-width: 759px)').matches;
-  const holes = phone ? phoneChromeHoles({ width, height }) : [];
-  const poses = layoutScatter(
-    tiles.map((tile) => ({ width: tile.width, height: tile.height })),
-    { width, height },
-    { seed, holes },
-  );
-
-  const reduce = prefersReducedMotion() || !animate;
-  const nodes: HTMLElement[] = [];
-  const videos: HTMLVideoElement[] = [];
-
-  // Outer tiles sit above the centre so capped overlaps read as a pile.
   const midX = width / 2;
   const midY = height / 2;
+  // Outer tiles sit above the centre so capped overlaps read as a pile.
   const depth = poses
     .map((pose, index) => {
       const dx = pose.x + pose.w / 2 - midX;
@@ -69,12 +69,9 @@ export function paintScatterBoard(
     })
     .sort((a, b) => a.dist - b.dist);
 
-  tiles.forEach((tile, index) => {
+  nodes.forEach((el, index) => {
     const pose = poses[index];
     if (!pose) return;
-    const el = document.createElement('div');
-    el.className = 'arrow-scatter-tile';
-    if (tile.outline) el.classList.add('is-outlined');
     el.style.width = `${pose.w}px`;
     el.style.height = `${pose.h}px`;
     el.style.left = `${pose.x}px`;
@@ -82,6 +79,79 @@ export function paintScatterBoard(
     el.style.transform = `rotate(${pose.rot}deg)`;
     const layer = depth.findIndex((entry) => entry.index === index);
     el.style.zIndex = String(layer >= 0 ? layer + 1 : index + 1);
+  });
+}
+
+function boardLayout(tiles: ScatterTile[], board: HTMLElement, seed: string) {
+  const width = board.clientWidth;
+  const height = board.clientHeight;
+  const phone =
+    typeof matchMedia === 'function' && matchMedia('(max-width: 759px)').matches;
+  const holes = phone ? phoneChromeHoles({ width, height }) : [];
+  return layoutScatter(
+    tiles.map((tile) => ({ width: tile.width, height: tile.height })),
+    { width, height },
+    { seed, holes },
+  );
+}
+
+export function paintScatterBoard(
+  board: HTMLElement,
+  tiles: ScatterTile[],
+  seed: string,
+  { animate = true, onVideoSize }: ScatterPaintOptions = {},
+): { poses: ReturnType<typeof layoutScatter>; nodes: HTMLElement[] } {
+  clearScatterBoard(board);
+  const width = board.clientWidth;
+  const height = board.clientHeight;
+  if (!tiles.length || width <= 0 || height <= 0) return { poses: [], nodes: [] };
+
+  const phone =
+    typeof matchMedia === 'function' && matchMedia('(max-width: 759px)').matches;
+  let poses = boardLayout(tiles, board, seed);
+
+  const reduce = prefersReducedMotion() || !animate;
+  const nodes: HTMLElement[] = [];
+  const videos: HTMLVideoElement[] = [];
+  let relayoutTimer = 0;
+  let closed = false;
+
+  const stop = () => {
+    closed = true;
+    window.clearTimeout(relayoutTimer);
+  };
+  SCATTER_STOP.set(board, stop);
+
+  const relayoutFromSizes = () => {
+    if (closed || !board.isConnected) return;
+    poses = boardLayout(tiles, board, seed);
+    placeTiles(board, nodes, poses);
+  };
+
+  const noteVideoSize = (index: number, videoWidth: number, videoHeight: number) => {
+    if (closed || !videoWidth || !videoHeight) return;
+    const tile = tiles[index];
+    if (!tile) return;
+    const sameAspect = !aspectDiffers(
+      aspectOf(tile.width, tile.height),
+      aspectOf(videoWidth, videoHeight),
+    );
+    if (tile.width !== videoWidth || tile.height !== videoHeight) {
+      tile.width = videoWidth;
+      tile.height = videoHeight;
+      onVideoSize?.(index, videoWidth, videoHeight);
+    }
+    if (sameAspect) return;
+    window.clearTimeout(relayoutTimer);
+    relayoutTimer = window.setTimeout(relayoutFromSizes, 40);
+  };
+
+  tiles.forEach((tile, index) => {
+    const pose = poses[index];
+    if (!pose) return;
+    const el = document.createElement('div');
+    el.className = 'arrow-scatter-tile';
+    if (tile.outline) el.classList.add('is-outlined');
     if (tile.blur) el.style.setProperty('--gallery-lqip', `url('${tile.blur}')`);
 
     if (tile.kind === 'video') {
@@ -100,10 +170,20 @@ export function paintScatterBoard(
       video.loop = true;
       video.playsInline = true;
       video.setAttribute('playsinline', '');
-      video.preload = 'none';
       video.dataset.src = tile.src;
       if (tile.poster) video.poster = tile.poster;
       video.setAttribute('aria-label', tile.alt || '');
+      // No poster means the slide fell back to 16×10. Pull metadata early so
+      // the tile can settle to the real frame before play starts.
+      if (!tile.poster) {
+        video.preload = 'metadata';
+        video.src = tile.src;
+      } else {
+        video.preload = 'none';
+      }
+      const onMeta = () => noteVideoSize(index, video.videoWidth, video.videoHeight);
+      if (video.readyState >= 1) onMeta();
+      else video.addEventListener('loadedmetadata', onMeta);
       el.append(video);
       videos.push(video);
     } else {
@@ -136,6 +216,8 @@ export function paintScatterBoard(
     }
   });
 
+  placeTiles(board, nodes, poses);
+
   if (videos.length) {
     const io = new IntersectionObserver(
       (entries) => {
@@ -164,6 +246,8 @@ export function paintScatterBoard(
 
 export function clearScatterBoard(board: HTMLElement | null) {
   if (!board) return;
+  SCATTER_STOP.get(board)?.();
+  SCATTER_STOP.delete(board);
   const io = SCATTER_IO.get(board);
   if (io) {
     io.disconnect();

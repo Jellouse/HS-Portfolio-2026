@@ -366,7 +366,17 @@ export function initArrowNav(root: ParentNode = document) {
     board.hidden = false;
     // Layout needs a measured board; force a reflow after sizing.
     board.getBoundingClientRect();
-    paintScatterBoard(board, pageTiles(page), seed, { animate });
+    paintScatterBoard(board, pageTiles(page), seed, {
+      animate,
+      // Videos without a poster start as 16×10. Keep the measured frame on the
+      // slide so the next paint (resize, return) already has the real ratio.
+      onVideoSize: (index, width, height) => {
+        const item = page.items[index];
+        if (!item) return;
+        item.width = width;
+        item.height = height;
+      },
+    });
   };
 
   const showSlide = (index: number, morph = true) => {
