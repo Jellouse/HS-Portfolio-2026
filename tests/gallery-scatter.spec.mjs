@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { layoutScatter, phoneChromeHoles, scatterOverlaps } from '../src/lib/gallery-scatter.mjs';
+import {
+  layoutScatter,
+  phoneChromeHoles,
+  scatterMaxOverlap,
+  scatterOverlaps,
+} from '../src/lib/gallery-scatter.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PROJECTS = join(ROOT, 'src/content/projects');
@@ -34,11 +39,14 @@ const check = (ok, msg) => {
   if (!ok) failures.push(msg);
 };
 
-const clusterCenter = (poses) => {
+const clusterMetrics = (poses) => {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
+  let area = 0;
+  const cxs = [];
+  const cys = [];
   for (const pose of poses) {
     const rad = (pose.rot * Math.PI) / 180;
     const c = Math.abs(Math.cos(rad));
@@ -51,8 +59,23 @@ const clusterCenter = (poses) => {
     maxX = Math.max(maxX, cx + bw / 2);
     minY = Math.min(minY, cy - bh / 2);
     maxY = Math.max(maxY, cy + bh / 2);
+    area += pose.w * pose.h;
+    cxs.push(cx);
+    cys.push(cy);
   }
-  return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+  return {
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+    width: maxX - minX,
+    height: maxY - minY,
+    aspect: (maxX - minX) / Math.max(1, maxY - minY),
+    area,
+    spreadX: Math.max(...cxs) - Math.min(...cxs),
+    spreadY: Math.max(...cys) - Math.min(...cys),
+    maxW: Math.max(...poses.map((p) => p.w)),
+    minY: Math.min(...poses.map((p) => p.y)),
+    maxY: Math.max(...poses.map((p) => p.y + p.h)),
+  };
 };
 
 {
@@ -67,15 +90,22 @@ const clusterCenter = (poses) => {
   const board = { width: 1100, height: 700 };
   const poses = layoutScatter(items, board, { seed: 'analogue-store' });
   check(poses.length === items.length, `expected ${items.length} poses, got ${poses.length}`);
-  const overlaps = scatterOverlaps(poses, 8);
-  check(overlaps.length === 0, `poses overlapped: ${JSON.stringify(overlaps)}`);
+  const peak = scatterMaxOverlap(poses);
+  check(peak <= 0.36, `desktop overlap too deep: ${peak.toFixed(2)}`);
+  // A six-tile pile should touch somewhere; sparse clouds fail this.
+  check(scatterOverlaps(poses, 0).length >= 1, 'desktop pile had no contacts');
   for (const pose of poses) {
     check(pose.w > 0 && pose.h > 0, 'pose had empty size');
-    check(Math.abs(pose.rot) <= 5.05, `desktop rotation out of range ${pose.rot}`);
+    check(Math.abs(pose.rot) <= 14.05, `desktop rotation out of range ${pose.rot}`);
   }
-  const mid = clusterCenter(poses);
+  const mid = clusterMetrics(poses);
   check(Math.abs(mid.cx - board.width / 2) <= 2, `desktop cluster x ${mid.cx.toFixed(1)} not centred`);
   check(Math.abs(mid.cy - board.height / 2) <= 2, `desktop cluster y ${mid.cy.toFixed(1)} not centred`);
+  const cover = mid.area / (board.width * board.height);
+  check(cover >= 0.28, `desktop pile too sparse: cover ${cover.toFixed(2)}`);
+  check(cover <= 0.72, `desktop pile too dense: cover ${cover.toFixed(2)}`);
+  check(mid.aspect <= 1.7, `desktop cluster too belt-like: aspect ${mid.aspect.toFixed(2)}`);
+  check(mid.aspect >= 0.55, `desktop cluster too tall: aspect ${mid.aspect.toFixed(2)}`);
   const again = layoutScatter(items, board, { seed: 'analogue-store' });
   check(
     JSON.stringify(poses) === JSON.stringify(again),
@@ -93,9 +123,11 @@ const clusterCenter = (poses) => {
   const holes = phoneChromeHoles(board);
   const poses = layoutScatter(tall, board, { seed: 'atomic-ski', holes });
   check(poses.length === tall.length, `phone board expected ${tall.length} poses`);
-  check(scatterOverlaps(poses, 0).length === 0, `phone poses overlapped: ${JSON.stringify(scatterOverlaps(poses, 0))}`);
+  const peak = scatterMaxOverlap(poses);
+  check(peak <= 0.4, `phone overlap too deep: ${peak.toFixed(2)}`);
+  check(scatterOverlaps(poses, 0).length >= 3, 'phone pile had too few contacts');
   for (const pose of poses) {
-    check(Math.abs(pose.rot) <= 8.05, `phone rotation out of range ${pose.rot}`);
+    check(Math.abs(pose.rot) <= 22.05, `phone rotation out of range ${pose.rot}`);
     for (const hole of holes) {
       // Tiles may kiss a hole edge but should not cover its centre.
       const coversCentre =
@@ -106,43 +138,23 @@ const clusterCenter = (poses) => {
       check(!coversCentre, `phone tile covered chrome hole centre at ${hole.x},${hole.y}`);
     }
   }
-  const mid = clusterCenter(poses);
+  const mid = clusterMetrics(poses);
   check(Math.abs(mid.cx - board.width / 2) <= 8, `phone cluster x ${mid.cx.toFixed(1)} not centred`);
   check(Math.abs(mid.cy - board.height / 2) <= 40, `phone cluster y ${mid.cy.toFixed(1)} not centred`);
-  let area = 0;
-  let maxW = 0;
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  const cxs = [];
-  const cys = [];
-  for (const pose of poses) {
-    area += pose.w * pose.h;
-    maxW = Math.max(maxW, pose.w);
-    minX = Math.min(minX, pose.x);
-    maxX = Math.max(maxX, pose.x + pose.w);
-    minY = Math.min(minY, pose.y);
-    maxY = Math.max(maxY, pose.y + pose.h);
-    cxs.push(pose.x + pose.w / 2);
-    cys.push(pose.y + pose.h / 2);
-  }
-  const cover = area / (board.width * board.height);
-  const spreadX = Math.max(...cxs) - Math.min(...cxs);
-  const spreadY = Math.max(...cys) - Math.min(...cys);
-  const cloudAspect = (maxX - minX) / Math.max(1, maxY - minY);
-  check(cover >= 0.18, `phone cluster too sparse: cover ${cover.toFixed(2)}`);
-  check(maxW >= 80, `phone tiles still boxed small: maxW ${maxW}`);
-  check(spreadX >= 100, `phone cloud too narrow: spread ${spreadX.toFixed(0)}`);
-  check(spreadY >= 140, `phone cloud too short: spread ${spreadY.toFixed(0)}`);
-  check(cloudAspect >= 0.5, `phone cloud too spine-like: aspect ${cloudAspect.toFixed(2)}`);
-  check(cloudAspect <= 1.45, `phone cloud too belt-like: aspect ${cloudAspect.toFixed(2)}`);
+  const cover = mid.area / (board.width * board.height);
+  check(cover >= 0.28, `phone cluster too sparse: cover ${cover.toFixed(2)}`);
+  check(cover <= 0.78, `phone cluster too dense: cover ${cover.toFixed(2)}`);
+  check(mid.maxW >= 90, `phone tiles still boxed small: maxW ${mid.maxW}`);
+  check(mid.spreadX >= 120, `phone cloud too narrow: spread ${mid.spreadX.toFixed(0)}`);
+  check(mid.spreadY >= 160, `phone cloud too short: spread ${mid.spreadY.toFixed(0)}`);
+  check(mid.aspect >= 0.55, `phone cloud too spine-like: aspect ${mid.aspect.toFixed(2)}`);
+  check(mid.aspect <= 1.45, `phone cloud too belt-like: aspect ${mid.aspect.toFixed(2)}`);
   // Must use the side bands — the old L/R holes left a ~120px-wide corridor.
-  check(maxX - minX >= board.width * 0.7, `phone cloud avoids the sides: width ${Math.round(maxX - minX)}`);
+  check(mid.width >= board.width * 0.7, `phone cloud avoids the sides: width ${Math.round(mid.width)}`);
 }
 
 {
-  // Seven-item phone page (Analogue Store) should stay clear and fairly large.
+  // Seven-item phone page should stay a mid-board pile.
   const seven = Array.from({ length: 7 }, (_, i) => ({
     width: 900 + (i % 4) * 180,
     height: 700 + (i % 3) * 220,
@@ -151,14 +163,33 @@ const clusterCenter = (poses) => {
   const holes = phoneChromeHoles(board);
   const poses = layoutScatter(seven, board, { seed: 'analogue-counters', holes });
   check(poses.length === seven.length, `seven-tile phone expected ${seven.length}`);
-  check(scatterOverlaps(poses, 6).length === 0, 'seven-tile phone overlapped');
-  const maxW = Math.max(...poses.map((p) => p.w));
-  check(maxW >= 110, `seven-tile phone still boxed: maxW ${maxW}`);
-  const minY = Math.min(...poses.map((p) => p.y));
-  const maxY = Math.max(...poses.map((p) => p.y + p.h));
-  check(minY < 160, `seven-tile phone never reaches above buttons: minY ${minY}`);
-  // Bottom chrome hole is fixed; tiles wrap beside it, not through it.
-  check(maxY > board.height * 0.55, `seven-tile phone stays too high: maxY ${maxY}`);
+  check(scatterMaxOverlap(poses) <= 0.4, 'seven-tile phone overlap too deep');
+  check(scatterOverlaps(poses, 0).length >= 2, 'seven-tile phone had no pile contacts');
+  const mid = clusterMetrics(poses);
+  check(mid.maxW >= 120, `seven-tile phone still boxed: maxW ${mid.maxW}`);
+  check(mid.minY < 160, `seven-tile phone never reaches above buttons: minY ${mid.minY}`);
+  check(mid.maxY > board.height * 0.55, `seven-tile phone stays too high: maxY ${mid.maxY}`);
+  const cover = mid.area / (board.width * board.height);
+  check(cover >= 0.3, `seven-tile phone too sparse: cover ${cover.toFixed(2)}`);
+}
+
+{
+  // Thin pages still form a centred mass, not two lonely corners.
+  const few = [
+    { width: 1400, height: 900 },
+    { width: 900, height: 1200 },
+    { width: 1100, height: 1100 },
+    { width: 1600, height: 1000 },
+  ];
+  const board = { width: 350, height: 828 };
+  const holes = phoneChromeHoles(board);
+  const poses = layoutScatter(few, board, { seed: 'analogue-store-space', holes });
+  check(poses.length === few.length, `four-tile phone expected ${few.length}`);
+  const mid = clusterMetrics(poses);
+  check(Math.abs(mid.cx - board.width / 2) <= 10, `four-tile x ${mid.cx.toFixed(1)} not centred`);
+  check(mid.spreadX >= 80, `four-tile pile too narrow: ${mid.spreadX.toFixed(0)}`);
+  check(scatterMaxOverlap(poses) <= 0.4, 'four-tile overlap too deep');
+  check(Math.abs(poses[0].rot) <= 22.05, 'four-tile rotation out of range');
 }
 
 {
@@ -170,20 +201,12 @@ const clusterCenter = (poses) => {
   const board = { width: 1440, height: 820 };
   const poses = layoutScatter(many, board, { seed: 'ilgm-3-d-renders' });
   check(poses.length === many.length, `wide board expected ${many.length} poses`);
-  check(scatterOverlaps(poses, 8).length === 0, 'wide board poses overlapped');
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const pose of poses) {
-    minX = Math.min(minX, pose.x);
-    maxX = Math.max(maxX, pose.x + pose.w);
-    minY = Math.min(minY, pose.y);
-    maxY = Math.max(maxY, pose.y + pose.h);
-  }
-  const aspect = (maxX - minX) / Math.max(1, maxY - minY);
-  check(aspect <= 1.7, `wide cluster too belt-like: aspect ${aspect.toFixed(2)}`);
-  check(aspect >= 0.55, `wide cluster too tall: aspect ${aspect.toFixed(2)}`);
+  check(scatterMaxOverlap(poses) <= 0.36, 'wide board overlap too deep');
+  const mid = clusterMetrics(poses);
+  check(mid.aspect <= 1.7, `wide cluster too belt-like: aspect ${mid.aspect.toFixed(2)}`);
+  check(mid.aspect >= 0.55, `wide cluster too tall: aspect ${mid.aspect.toFixed(2)}`);
+  const cover = mid.area / (board.width * board.height);
+  check(cover >= 0.24, `wide board too sparse: cover ${cover.toFixed(2)}`);
 }
 
 {
