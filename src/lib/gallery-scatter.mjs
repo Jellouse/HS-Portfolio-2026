@@ -1,7 +1,7 @@
 /**
  * Scatter layout for category gallery pages.
  * Balanced tile area, original aspect, slight rotation, padding, center bias.
- * No gravity. Deterministic from seed.
+ * No gravity. Deterministic from seed. No tile overlap.
  */
 
 /** Category galleries ship `pages`; shop keeps `slides`. Safe for client scripts. */
@@ -18,11 +18,12 @@ export function galleryPageCount(node) {
 const PAD = 8;
 const MARGIN = 16;
 const MAX_ROT = 5;
-const MAX_ROT_PORTRAIT = 14;
+const MAX_ROT_PORTRAIT = 8;
 // Keep room for a second row. Higher fill forced a single long belt on wide boards.
 const FILL = 0.28;
-// Portrait collage allows a soft AABB kiss when measuring overlaps in tests.
-const PAD_PORTRAIT = -8;
+// Phone: denser than desktop so the cloud reads large, still with clear gaps.
+const FILL_PORTRAIT = 0.4;
+const PAD_PORTRAIT = 6;
 const TARGET_ASPECT = 1.25;
 const ASPECT_SOFT = 1.4;
 
@@ -76,8 +77,63 @@ function inBounds(body, board, margin) {
   );
 }
 
-function fits(body, placed, board, padding, margin) {
+/**
+ * Chrome holes for a full-bleed phone board: back, L/R, and bottom pill+dots.
+ * Tiles pack around these, not inside a shrunken middle band.
+ * @param {{ width: number, height: number }} board
+ * @param {{ control?: number, pad?: number }=} opts
+ * @returns {{ x: number, y: number, w: number, h: number }[]}
+ */
+export function phoneChromeHoles(board, opts = {}) {
+  const control = opts.control ?? 48;
+  const pad = opts.pad ?? 20;
+  const w = board.width;
+  const h = board.height;
+  if (w <= 0 || h <= 0) return [];
+  const gap = 8;
+  const backW = control + gap * 2;
+  const backH = control + gap * 2;
+  const sideW = control + pad;
+  const sideH = control + gap * 2;
+  const sideY = Math.round((h - sideH) / 2);
+  // Bottom pill + dots: leave corner lanes free so tiles can wrap around.
+  const bottomH = Math.round(control * 1.7 + gap * 2);
+  return [
+    { x: Math.round((w - backW) / 2), y: gap, w: backW, h: backH },
+    { x: gap, y: sideY, w: sideW, h: sideH },
+    { x: Math.round(w - sideW - gap), y: sideY, w: sideW, h: sideH },
+    {
+      x: Math.round(w * 0.18),
+      y: Math.round(h - bottomH - gap),
+      w: Math.round(w * 0.64),
+      h: bottomH,
+    },
+  ];
+}
+
+function hitsHole(body, holes, pad = 4) {
+  if (!holes.length) return false;
+  const box = rotatedBox(body.w, body.h, body.rot);
+  const left = body.cx - box.w / 2;
+  const right = body.cx + box.w / 2;
+  const top = body.cy - box.h / 2;
+  const bottom = body.cy + box.h / 2;
+  for (const hole of holes) {
+    if (
+      right > hole.x - pad &&
+      left < hole.x + hole.w + pad &&
+      bottom > hole.y - pad &&
+      top < hole.y + hole.h + pad
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function fits(body, placed, board, padding, margin, holes = []) {
   if (!inBounds(body, board, margin)) return false;
+  if (hitsHole(body, holes)) return false;
   for (const other of placed) {
     if (overlaps(body, other, padding)) return false;
   }
@@ -87,7 +143,7 @@ function fits(body, placed, board, padding, margin) {
 /**
  * @param {{ width: number, height: number }[]} items natural sizes
  * @param {{ width: number, height: number }} board
- * @param {{ seed?: string, padding?: number, margin?: number }=} options
+ * @param {{ seed?: string, padding?: number, margin?: number, holes?: { x: number, y: number, w: number, h: number }[] }=} options
  * @returns {{ x: number, y: number, w: number, h: number, rot: number }[]}
  */
 export function layoutScatter(items, board, options = {}) {
@@ -96,13 +152,16 @@ export function layoutScatter(items, board, options = {}) {
 
   const portrait = board.height > board.width * 1.05;
   const padding = options.padding ?? (portrait ? PAD_PORTRAIT : PAD);
-  // Phone: leave a quiet side band for L/R, then fill the rest more liberally.
-  const margin = options.margin ?? (portrait ? 10 : MARGIN);
+  // Phone full-bleed board: small edge margin; chrome is carved out as holes.
+  const margin = options.margin ?? (portrait ? 8 : MARGIN);
+  const holes = Array.isArray(options.holes) ? options.holes : [];
   const rand = mulberry32(hashSeed(options.seed));
   const innerW = Math.max(1, board.width - margin * 2);
   const innerH = Math.max(1, board.height - margin * 2);
   const cx0 = board.width / 2;
-  const cy0 = board.height / 2;
+  // With a larger bottom chrome hole, bias the cloud a little high so tiles
+  // use the free lanes around back / L-R instead of stacking mid-screen.
+  const cy0 = holes.length ? Math.round(board.height * 0.44) : board.height / 2;
 
   const rotCap = portrait ? MAX_ROT_PORTRAIT : MAX_ROT;
   const rots = items.map(() => (rand() * 2 - 1) * rotCap);
@@ -118,8 +177,8 @@ export function layoutScatter(items, board, options = {}) {
     const aspect = item.width > 0 && item.height > 0 ? item.width / item.height : 1;
     let w = Math.sqrt(budget * aspect);
     let h = w / aspect;
-    const maxW = innerW * (portrait ? 0.62 : 0.5);
-    const maxH = innerH * (portrait ? 0.38 : 0.5);
+    const maxW = innerW * (portrait ? (count <= 7 ? 0.52 : 0.42) : 0.5);
+    const maxH = innerH * (portrait ? (count <= 7 ? 0.3 : 0.24) : 0.5);
     if (w > maxW) {
       w = maxW;
       h = w / aspect;
@@ -134,8 +193,129 @@ export function layoutScatter(items, board, options = {}) {
     };
   };
 
-  let placed = [];
+  const baseFill = portrait ? FILL_PORTRAIT : FILL;
+  const fill = count >= 10 ? baseFill * (portrait ? 0.9 : 0.85) : baseFill;
+  let budget = (innerW * innerH * fill) / count;
 
+  // Phone: keep the cloud wide enough that tiles use the side bands, not a
+  // single centre column. Desktop stays a balanced soft ellipse.
+  const cloudAspect = portrait
+    ? Math.min(1.2, Math.max(0.95, Math.sqrt(innerW / Math.max(innerH, 1)) * 1.45))
+    : Math.min(TARGET_ASPECT, Math.max(0.85, Math.sqrt(innerW / Math.max(innerH, 1))));
+  const spiralX = Math.sqrt(cloudAspect);
+  const spiralY = 1 / Math.sqrt(cloudAspect);
+  const aspectSoft = portrait ? 1.55 : ASPECT_SOFT;
+  const aspectTarget = portrait ? 0.95 : TARGET_ASPECT;
+
+  const runningAspect = (seated, body) => {
+    const list = seated.concat(body);
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const item of list) {
+      const box = rotatedBox(item.w, item.h, item.rot);
+      minX = Math.min(minX, item.cx - box.w / 2);
+      maxX = Math.max(maxX, item.cx + box.w / 2);
+      minY = Math.min(minY, item.cy - box.h / 2);
+      maxY = Math.max(maxY, item.cy + box.h / 2);
+    }
+    return (maxX - minX) / Math.max(1, maxY - minY);
+  };
+
+  const pack = (scale) => {
+    const next = new Array(count);
+    const seated = [];
+    for (const index of order) {
+      const item = items[index];
+      const { w, h } = sizeFor(item, budget * scale * scale);
+      const rot = rots[index];
+      let balanced = null;
+      let balancedDist = Infinity;
+      let fallback = null;
+      let fallbackScore = Infinity;
+
+      // Center first, then a golden-angle spiral in the cloud ellipse.
+      const candidates = [{ cx: cx0, cy: cy0 }];
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      const jitter = jitters[index];
+      const steps = portrait ? 420 : 320;
+      const step = portrait ? 4 : 5;
+      for (let k = 0; k < steps; k += 1) {
+        const r = 6 + k * step + jitter;
+        const a = k * golden + index * 0.7;
+        candidates.push({
+          cx: cx0 + Math.cos(a) * r * spiralX,
+          cy: cy0 + Math.sin(a) * r * spiralY,
+        });
+      }
+
+      for (const spot of candidates) {
+        const body = {
+          cx: Math.round(spot.cx),
+          cy: Math.round(spot.cy),
+          w,
+          h,
+          rot,
+        };
+        if (!fits(body, seated, board, padding, margin, holes)) continue;
+        const dist = (body.cx - cx0) ** 2 + (body.cy - cy0) ** 2;
+        const aspect = seated.length ? runningAspect(seated, body) : aspectTarget;
+        if (aspect <= aspectSoft && dist < balancedDist) {
+          balancedDist = dist;
+          balanced = body;
+          if (dist < 40 * 40) break;
+        }
+        const wide = Math.max(0, aspect - aspectTarget);
+        const tall = Math.max(0, (portrait ? 0.7 : 0.8) - aspect);
+        // Prefer keeping the cloud balanced over hugging the exact centre.
+        const score = Math.sqrt(dist) * 10 + wide * wide * 90000 + tall * tall * 28000;
+        if (score < fallbackScore) {
+          fallbackScore = score;
+          fallback = body;
+        }
+      }
+
+      const found = balanced || fallback;
+      if (!found) return null;
+      seated.push(found);
+      next[index] = found;
+    }
+    return next;
+  };
+
+  // Grow to the largest no-overlap size that still packs, then fall back by shrinking.
+  let placed = null;
+  let lo = portrait ? 0.55 : 0.35;
+  let hi = portrait ? 1.4 : 1.05;
+  for (let i = 0; i < 12; i += 1) {
+    const mid = (lo + hi) / 2;
+    const trial = pack(mid);
+    if (trial) {
+      placed = trial;
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  if (!placed) {
+    let scale = 1;
+    const shrink = portrait ? 0.9 : 0.86;
+    for (let attempt = 0; attempt < 14; attempt += 1) {
+      placed = pack(scale);
+      if (placed) break;
+      scale *= shrink;
+    }
+  }
+  if (!placed) {
+    placed = pack(0.25) || items.map((item, index) => {
+      const { w, h } = sizeFor(item, budget * 0.04);
+      return { cx: cx0, cy: cy0, w, h, rot: rots[index] };
+    });
+  }
+
+  // Soft pull toward center using the same x/y box the DOM will use,
+  // so rounding cannot invent collisions after the fact.
   const toPose = (body) => ({
     x: Math.round(body.cx - body.w / 2),
     y: Math.round(body.cy - body.h / 2),
@@ -146,226 +326,27 @@ export function layoutScatter(items, board, options = {}) {
     cy: 0,
   });
 
-  let poses;
+  let poses = placed.map((body) => {
+    const pose = toPose(body);
+    pose.cx = pose.x + pose.w / 2;
+    pose.cy = pose.y + pose.h / 2;
+    return pose;
+  });
 
-  if (portrait) {
-    // Phone collage: large thumbs with intentional soft overlap.
-    // A hard no-overlap pack shrinks them into a tiny boxed stack.
-    const across = count <= 6 ? 1.75 : count <= 9 ? 2.0 : 2.25;
-    let budget = (innerW / across) ** 2;
-    // Taller cloud so the tossed stack reads as a field, not a pile.
-    const cloudAspect = Math.min(0.85, Math.max(0.55, Math.sqrt(innerW / Math.max(innerH, 1))));
-    const spiralX = Math.sqrt(cloudAspect);
-    const spiralY = 1 / Math.sqrt(cloudAspect);
-    // Keep centres far enough apart that tiles kiss instead of stacking.
-    const minCentre = Math.max(56, Math.round(innerW * (count >= 10 ? 0.2 : 0.24)));
-
-    const packCollage = (scale) => {
-      const next = new Array(count);
-      const seated = [];
-      for (const index of order) {
-        const item = items[index];
-        const { w, h } = sizeFor(item, budget * scale * scale);
-        const rot = rots[index];
-        let best = null;
-        let bestScore = Infinity;
-        const candidates = [];
-        const golden = Math.PI * (3 - Math.sqrt(5));
-        const jitter = jitters[index];
-        // Skip the exact centre after the first tile so later ones fan out.
-        const start = seated.length === 0 ? -1 : 0;
-        for (let k = start; k < 480; k += 1) {
-          if (k < 0) {
-            candidates.push({ cx: cx0, cy: cy0 });
-            continue;
-          }
-          const r = 18 + k * 5.5 + jitter;
-          const a = k * golden + index * 1.1;
-          candidates.push({
-            cx: cx0 + Math.cos(a) * r * spiralX,
-            cy: cy0 + Math.sin(a) * r * spiralY,
-          });
-        }
-        for (const spot of candidates) {
-          const body = {
-            cx: Math.round(spot.cx),
-            cy: Math.round(spot.cy),
-            w,
-            h,
-            rot,
-          };
-          if (!inBounds(body, board, margin)) continue;
-          let crowd = 0;
-          let tooClose = false;
-          for (const other of seated) {
-            const d = Math.hypot(body.cx - other.cx, body.cy - other.cy);
-            if (d < minCentre * 0.55) {
-              tooClose = true;
-              break;
-            }
-            if (d < minCentre) crowd += (minCentre - d) ** 2;
-          }
-          if (tooClose) continue;
-          const dist = Math.hypot(body.cx - cx0, body.cy - cy0);
-          const score = crowd * 80 + dist * 2;
-          if (score < bestScore) {
-            bestScore = score;
-            best = body;
-            if (crowd === 0 && dist < 80) break;
-          }
-        }
-        if (!best) return null;
-        seated.push(best);
-        next[index] = best;
-      }
-      return next;
-    };
-
-    let scale = 1;
-    for (let attempt = 0; attempt < 14; attempt += 1) {
-      placed = packCollage(scale);
-      if (placed) break;
-      scale *= 0.9;
-    }
-    if (!placed) {
-      placed = packCollage(0.5) || items.map((item, index) => {
-        const { w, h } = sizeFor(item, budget * 0.25);
-        const a = (index / count) * Math.PI * 2;
-        return {
-          cx: Math.round(cx0 + Math.cos(a) * innerW * 0.18),
-          cy: Math.round(cy0 + Math.sin(a) * innerH * 0.16),
-          w,
-          h,
-          rot: rots[index],
-        };
-      });
-    }
-
-    poses = placed.map((body) => {
-      const pose = toPose(body);
-      pose.cx = pose.x + pose.w / 2;
-      pose.cy = pose.y + pose.h / 2;
-      return pose;
-    });
-  } else {
-    // Desktop: balanced no-overlap cloud.
-    const fill = count >= 10 ? FILL * 0.85 : FILL;
-    let budget = (innerW * innerH * fill) / count;
-
-    const cloudAspect = Math.min(TARGET_ASPECT, Math.max(0.85, Math.sqrt(innerW / Math.max(innerH, 1))));
-    const spiralX = Math.sqrt(cloudAspect);
-    const spiralY = 1 / Math.sqrt(cloudAspect);
-
-    const runningAspect = (seated, body) => {
-      const list = seated.concat(body);
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minY = Infinity;
-      let maxY = -Infinity;
-      for (const item of list) {
-        const box = rotatedBox(item.w, item.h, item.rot);
-        minX = Math.min(minX, item.cx - box.w / 2);
-        maxX = Math.max(maxX, item.cx + box.w / 2);
-        minY = Math.min(minY, item.cy - box.h / 2);
-        maxY = Math.max(maxY, item.cy + box.h / 2);
-      }
-      return (maxX - minX) / Math.max(1, maxY - minY);
-    };
-
-    const pack = (scale) => {
-      const next = new Array(count);
-      const seated = [];
-      for (const index of order) {
-        const item = items[index];
-        const { w, h } = sizeFor(item, budget * scale * scale);
-        const rot = rots[index];
-        let balanced = null;
-        let balancedDist = Infinity;
-        let fallback = null;
-        let fallbackScore = Infinity;
-
-        const candidates = [{ cx: cx0, cy: cy0 }];
-        const golden = Math.PI * (3 - Math.sqrt(5));
-        const jitter = jitters[index];
-        for (let k = 0; k < 320; k += 1) {
-          const r = 6 + k * 5 + jitter;
-          const a = k * golden + index * 0.7;
-          candidates.push({
-            cx: cx0 + Math.cos(a) * r * spiralX,
-            cy: cy0 + Math.sin(a) * r * spiralY,
-          });
-        }
-
-        for (const spot of candidates) {
-          const body = {
-            cx: Math.round(spot.cx),
-            cy: Math.round(spot.cy),
-            w,
-            h,
-            rot,
-          };
-          if (!fits(body, seated, board, padding, margin)) continue;
-          const dist = (body.cx - cx0) ** 2 + (body.cy - cy0) ** 2;
-          const aspect = seated.length ? runningAspect(seated, body) : TARGET_ASPECT;
-          if (aspect <= ASPECT_SOFT && dist < balancedDist) {
-            balancedDist = dist;
-            balanced = body;
-            if (dist < 40 * 40) break;
-          }
-          const wide = Math.max(0, aspect - TARGET_ASPECT);
-          const tall = Math.max(0, 0.8 - aspect);
-          const score = Math.sqrt(dist) * 10 + wide * wide * 90000 + tall * tall * 28000;
-          if (score < fallbackScore) {
-            fallbackScore = score;
-            fallback = body;
-          }
-        }
-
-        const found = balanced || fallback;
-        if (!found) return null;
-        seated.push(found);
-        next[index] = found;
-      }
-      return next;
-    };
-
-    let scale = 1;
-    for (let attempt = 0; attempt < 14; attempt += 1) {
-      placed = pack(scale);
-      if (placed) break;
-      scale *= 0.86;
-    }
-
-    if (!placed) {
-      scale = 0.2;
-      placed = pack(scale) || items.map((item, index) => {
-        const { w, h } = sizeFor(item, budget * 0.04);
-        return { cx: cx0, cy: cy0, w, h, rot: rots[index] };
-      });
-    }
-
-    poses = placed.map((body) => {
-      const pose = toPose(body);
-      pose.cx = pose.x + pose.w / 2;
-      pose.cy = pose.y + pose.h / 2;
-      return pose;
-    });
-
-    for (let step = 0; step < 48; step += 1) {
-      for (let i = 0; i < count; i += 1) {
-        const body = poses[i];
-        const trial = {
-          ...body,
-          cx: body.cx + (cx0 - body.cx) * 0.05,
-          cy: body.cy + (cy0 - body.cy) * 0.05,
-        };
-        trial.x = Math.round(trial.cx - trial.w / 2);
-        trial.y = Math.round(trial.cy - trial.h / 2);
-        trial.cx = trial.x + trial.w / 2;
-        trial.cy = trial.y + trial.h / 2;
-        const others = poses.filter((_, j) => j !== i);
-        if (fits(trial, others, board, padding, margin)) poses[i] = trial;
-      }
+  for (let step = 0; step < 48; step += 1) {
+    for (let i = 0; i < count; i += 1) {
+      const body = poses[i];
+      const trial = {
+        ...body,
+        cx: body.cx + (cx0 - body.cx) * 0.05,
+        cy: body.cy + (cy0 - body.cy) * 0.05,
+      };
+      trial.x = Math.round(trial.cx - trial.w / 2);
+      trial.y = Math.round(trial.cy - trial.h / 2);
+      trial.cx = trial.x + trial.w / 2;
+      trial.cy = trial.y + trial.h / 2;
+      const others = poses.filter((_, j) => j !== i);
+      if (fits(trial, others, board, padding, margin, holes)) poses[i] = trial;
     }
   }
 
@@ -401,7 +382,7 @@ export function layoutScatter(items, board, options = {}) {
       };
     });
     for (const body of next) {
-      if (!inBounds(body, board, margin)) return null;
+      if (!inBounds(body, board, margin) || hitsHole(body, holes)) return null;
     }
     return next;
   };
@@ -414,17 +395,17 @@ export function layoutScatter(items, board, options = {}) {
     poses = fullShift;
   } else if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
     // Take as much of the recenter as still fits inside the board.
-    let lo = 0;
-    let hi = 1;
+    let loShift = 0;
+    let hiShift = 1;
     let best = poses;
     for (let i = 0; i < 12; i += 1) {
-      const mid = (lo + hi) / 2;
+      const mid = (loShift + hiShift) / 2;
       const trial = shiftCluster(dx * mid, dy * mid);
       if (trial) {
         best = trial;
-        lo = mid;
+        loShift = mid;
       } else {
-        hi = mid;
+        hiShift = mid;
       }
     }
     poses = best;

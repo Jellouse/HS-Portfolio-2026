@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { layoutScatter, scatterOverlaps } from '../src/lib/gallery-scatter.mjs';
+import { layoutScatter, phoneChromeHoles, scatterOverlaps } from '../src/lib/gallery-scatter.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PROJECTS = join(ROOT, 'src/content/projects');
@@ -88,15 +88,28 @@ const clusterCenter = (poses) => {
     width: 800 + (i % 3) * 200,
     height: 1000 + (i % 2) * 200,
   }));
-  const board = { width: 390, height: 700 };
-  const poses = layoutScatter(tall, board, { seed: 'atomic-ski' });
+  // Full-bleed phone board with chrome holes (matches live paint).
+  const board = { width: 350, height: 828 };
+  const holes = phoneChromeHoles(board);
+  const poses = layoutScatter(tall, board, { seed: 'atomic-ski', holes });
   check(poses.length === tall.length, `phone board expected ${tall.length} poses`);
+  check(scatterOverlaps(poses, 0).length === 0, `phone poses overlapped: ${JSON.stringify(scatterOverlaps(poses, 0))}`);
   for (const pose of poses) {
-    check(Math.abs(pose.rot) <= 14.05, `phone rotation out of range ${pose.rot}`);
+    check(Math.abs(pose.rot) <= 8.05, `phone rotation out of range ${pose.rot}`);
+    for (const hole of holes) {
+      // Tiles may kiss a hole edge but should not cover its centre.
+      const coversCentre =
+        pose.x < hole.x + hole.w / 2 &&
+        pose.x + pose.w > hole.x + hole.w / 2 &&
+        pose.y < hole.y + hole.h / 2 &&
+        pose.y + pose.h > hole.y + hole.h / 2;
+      check(!coversCentre, `phone tile covered chrome hole centre at ${hole.x},${hole.y}`);
+    }
   }
   const mid = clusterCenter(poses);
-  check(Math.abs(mid.cx - board.width / 2) <= 2, `phone cluster x ${mid.cx.toFixed(1)} not centred`);
-  check(Math.abs(mid.cy - board.height / 2) <= 2, `phone cluster y ${mid.cy.toFixed(1)} not centred`);
+  const targetY = board.height * 0.44;
+  check(Math.abs(mid.cx - board.width / 2) <= 8, `phone cluster x ${mid.cx.toFixed(1)} not centred`);
+  check(Math.abs(mid.cy - targetY) <= 40, `phone cluster y ${mid.cy.toFixed(1)} not near free-space centre`);
   let area = 0;
   let maxW = 0;
   const cxs = [];
@@ -110,10 +123,29 @@ const clusterCenter = (poses) => {
   const cover = area / (board.width * board.height);
   const spreadX = Math.max(...cxs) - Math.min(...cxs);
   const spreadY = Math.max(...cys) - Math.min(...cys);
-  check(cover >= 0.4, `phone cluster too sparse: cover ${cover.toFixed(2)}`);
-  check(maxW >= 130, `phone tiles still boxed small: maxW ${maxW}`);
-  check(spreadX >= 120, `phone collage still stacked in x: spread ${spreadX.toFixed(0)}`);
-  check(spreadY >= 160, `phone collage still stacked in y: spread ${spreadY.toFixed(0)}`);
+  check(cover >= 0.18, `phone cluster too sparse: cover ${cover.toFixed(2)}`);
+  check(maxW >= 80, `phone tiles still boxed small: maxW ${maxW}`);
+  check(spreadX >= 100, `phone cloud too narrow: spread ${spreadX.toFixed(0)}`);
+  check(spreadY >= 180, `phone cloud too short: spread ${spreadY.toFixed(0)}`);
+}
+
+{
+  // Seven-item phone page (Analogue Store) should stay clear and fairly large.
+  const seven = Array.from({ length: 7 }, (_, i) => ({
+    width: 900 + (i % 4) * 180,
+    height: 700 + (i % 3) * 220,
+  }));
+  const board = { width: 350, height: 828 };
+  const holes = phoneChromeHoles(board);
+  const poses = layoutScatter(seven, board, { seed: 'analogue-counters', holes });
+  check(poses.length === seven.length, `seven-tile phone expected ${seven.length}`);
+  check(scatterOverlaps(poses, 6).length === 0, 'seven-tile phone overlapped');
+  const maxW = Math.max(...poses.map((p) => p.w));
+  check(maxW >= 110, `seven-tile phone still boxed: maxW ${maxW}`);
+  const minY = Math.min(...poses.map((p) => p.y));
+  const maxY = Math.max(...poses.map((p) => p.y + p.h));
+  check(minY < 160, `seven-tile phone never reaches above buttons: minY ${minY}`);
+  check(maxY > board.height - 200, `seven-tile phone never reaches below buttons: maxY ${maxY}`);
 }
 
 {

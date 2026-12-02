@@ -694,13 +694,12 @@ export function initArrowNav(root: ParentNode = document) {
     const pad = phone() ? 20 : 48;
     if (scatter) {
       // Keep in step with the inline early paint in ArrowNav.astro.
-      // Half this chrome is the free band above/below the board: enough for
-      // back, and for the project pill + dots centered like other screens.
-      // Phone keeps a tight band so the cluster can use most of the screen.
-      const band = phone() ? controlSize() + 16 : controlSize() + 56;
-      const chrome = band * 2;
+      // Phone: full-bleed board; the packer carves chrome holes so tiles go
+      // around back / L-R / pill. Desktop keeps clear bands for chrome.
       const nextWidth = Math.max(1, Math.round(host.width - 2 * pad));
-      const nextHeight = Math.max(1, Math.round(host.height - chrome));
+      const nextHeight = phone()
+        ? Math.max(1, Math.round(host.height - 16))
+        : Math.max(1, Math.round(host.height - (controlSize() + 56) * 2));
       const left = Math.round(host.left + (host.width - nextWidth) / 2);
       const top = Math.round(host.top + (host.height - nextHeight) / 2);
       return { left, top, right: left + nextWidth, bottom: top + nextHeight, width: nextWidth, height: nextHeight };
@@ -757,24 +756,27 @@ export function initArrowNav(root: ParentNode = document) {
   };
 
   // Phone: FLIP chrome to its new pin so page changes do not teleport controls.
+  // Longer than a nav hop, with --ease-out, so it settles under tile pop-in
+  // instead of snapping with the snappier nav curve.
   const glideChrome = (
     el: HTMLElement,
     before: DOMRect | undefined,
     { center = false }: { center?: boolean } = {},
   ) => {
     if (!before || reduce || !phone() || flightLock || el.hidden) return;
+    // Cancel first so the next rect is the true resting pin, not mid-transform.
+    el.getAnimations().forEach((anim) => anim.cancel());
     const next = el.getBoundingClientRect();
     const dx = Math.round(before.left - next.left);
     const dy = Math.round(before.top - next.top);
     if (!dx && !dy) return;
-    el.getAnimations().forEach((anim) => anim.cancel());
     const from = center
       ? `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`
       : `translate(${dx}px, ${dy}px)`;
     const to = center ? 'translate(-50%, -50%)' : 'translate(0px, 0px)';
     const move = el.animate([{ transform: from }, { transform: to }], {
-      duration: moveMs(),
-      easing: cssEase('--ease-nav'),
+      duration: Math.round(moveMs() * 1.5),
+      easing: cssEase('--ease-out'),
       fill: 'both',
     });
     move.finished
@@ -787,6 +789,7 @@ export function initArrowNav(root: ParentNode = document) {
   const placeGalleryArrows = (
     frame: { left: number; top: number; right: number; bottom: number; width: number; height: number } | null = null,
     force = false,
+    { glide = true }: { glide?: boolean } = {},
   ) => {
     const left = nav.querySelector<HTMLElement>('[data-dir="left"]')!;
     const right = nav.querySelector<HTMLElement>('[data-dir="right"]')!;
@@ -798,9 +801,12 @@ export function initArrowNav(root: ParentNode = document) {
       return;
     }
     if (flightLock && !force) return;
-    const before = new Map(
-      [left, right, back].filter((el) => !el.hidden).map((el) => [el, el.getBoundingClientRect()] as const),
-    );
+    // Skip FLIP after travel settle: flight restore already landed the controls.
+    const before = glide
+      ? new Map(
+          [left, right, back].filter((el) => !el.hidden).map((el) => [el, el.getBoundingClientRect()] as const),
+        )
+      : new Map<HTMLElement, DOMRect>();
     // Scatter boards are nearly full-bleed. Side gaps are smaller than the
     // control, so place L/R like fullscreen: inset from the viewport, over the board.
     const scatter = scatterOn();
@@ -824,6 +830,10 @@ export function initArrowNav(root: ParentNode = document) {
       !!pill && !!caption && !caption.hidden && getComputedStyle(caption).opacity !== '0' && !!rowMid && rowMid.width > 0;
     // Scatter free space follows the image cluster, not the empty board box.
     let cluster = box;
+    // Centre column used for top/bottom chrome: corner tiles wrapping around
+    // Back / pill must not steal that free band.
+    let centreTop = box.top;
+    let centreBottom = box.bottom;
     if (scatter) {
       const tiles = scatterEl()?.querySelectorAll('.arrow-scatter-tile');
       if (tiles?.length) {
@@ -831,12 +841,22 @@ export function initArrowNav(root: ParentNode = document) {
         let minY = Infinity;
         let maxX = -Infinity;
         let maxY = -Infinity;
+        const midX = view.left + view.width / 2;
+        const bandHalf = size * 1.35;
+        const bandLeft = midX - bandHalf;
+        const bandRight = midX + bandHalf;
+        let bandTop = Infinity;
+        let bandBottom = -Infinity;
         tiles.forEach((tile) => {
           const r = tile.getBoundingClientRect();
           minX = Math.min(minX, r.left);
           minY = Math.min(minY, r.top);
           maxX = Math.max(maxX, r.right);
           maxY = Math.max(maxY, r.bottom);
+          if (r.right > bandLeft && r.left < bandRight) {
+            bandTop = Math.min(bandTop, r.top);
+            bandBottom = Math.max(bandBottom, r.bottom);
+          }
         });
         cluster = {
           left: minX,
@@ -846,10 +866,15 @@ export function initArrowNav(root: ParentNode = document) {
           width: maxX - minX,
           height: maxY - minY,
         };
+        if (Number.isFinite(bandTop)) centreTop = bandTop;
+        if (Number.isFinite(bandBottom)) centreBottom = bandBottom;
       }
     }
+    // Phone scatter: L/R stay put at the side mid. Desktop follows the cluster.
     const y = scatter
-      ? Math.round(cluster.top + cluster.height / 2 - size / 2)
+      ? phone()
+        ? Math.round(view.top + view.height / 2 - size / 2)
+        : Math.round(cluster.top + cluster.height / 2 - size / 2)
       : edges
         ? Math.round(
             (phone() && rowMid && rowMid.height > 0 ? rowMid.top + rowMid.height / 2 : view.top + view.height / 2) - size / 2,
@@ -859,8 +884,7 @@ export function initArrowNav(root: ParentNode = document) {
       const room = end - start;
       return room < size ? fallback : Math.round(start + (room - size) / 2);
     };
-    // Scatter desktop: centre L/R in the side gaps. Phone: keep them on the
-    // edge so they do not squeeze a small cluster into a boxed middle column.
+    // Phone scatter: L/R stay on the edge. Desktop centres them in the side gaps.
     let leftX = scatter
       ? phone()
         ? view.left + pad
@@ -899,16 +923,18 @@ export function initArrowNav(root: ParentNode = document) {
     back.style.left = edges ? `${Math.round(view.left + (view.width - size) / 2)}px` : `${Math.round(nav.clientWidth / 2 - size / 2)}px`;
     back.style.right = 'auto';
     back.style.bottom = 'auto';
-    // Scatter: centre Back in the free band above the cluster.
+    // Scatter: centre Back in the free band above the centre-column content
+    // so corner tiles wrapping around it do not collapse that space.
+    const backCeiling = scatter ? centreTop : cluster.top;
     back.style.top = scatter
-      ? `${Math.round(view.top + (cluster.top - view.top - size) / 2)}px`
+      ? `${Math.round(view.top + Math.max(0, backCeiling - view.top - size) / 2)}px`
       : edges
         ? `${view.top + pad}px`
         : `${Math.round(above - size / 2)}px`;
     back.style.width = `${size}px`;
     back.style.height = `${size}px`;
     back.style.transform = 'none';
-    for (const el of [left, right, back]) glideChrome(el, before.get(el));
+    if (glide) for (const el of [left, right, back]) glideChrome(el, before.get(el));
   };
 
   const resetCover = () => {
@@ -1098,7 +1124,7 @@ export function initArrowNav(root: ParentNode = document) {
     dots.style.margin = '';
   };
 
-  const placeCaption = () => {
+  const placeCaption = ({ glide = true }: { glide?: boolean } = {}) => {
     const gallery = galleryEl();
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]')!;
     if (gallery.hidden) return;
@@ -1107,25 +1133,48 @@ export function initArrowNav(root: ParentNode = document) {
       resetScatterDots();
       return;
     }
-    const before = !caption.hidden ? caption.getBoundingClientRect() : undefined;
+    const before = glide && !caption.hidden ? caption.getBoundingClientRect() : undefined;
     if (scatterOn()) {
-      // Ref: dots anchor near the page edge. The project pill centres in the
-      // free space between the image cluster and those dots.
+      // Dots stay near the page edge. The project pill centres in the free
+      // space between centre-column content and those dots, so corner tiles
+      // wrapping around the pill do not collapse that band.
       const box = gallery.getBoundingClientRect();
       const navBox = nav.getBoundingClientRect();
+      const view = visibleRect();
+      const size = controlSize();
       const board = scatterEl();
       const tiles = board ? board.querySelectorAll('.arrow-scatter-tile') : [];
       let contentBottom = box.bottom;
       if (tiles.length) {
-        contentBottom = 0;
+        const midX = view.left + view.width / 2;
+        const bandHalf = size * 1.35;
+        const bandLeft = midX - bandHalf;
+        const bandRight = midX + bandHalf;
+        let bandBottom = -Infinity;
+        let any = false;
         tiles.forEach((tile) => {
-          contentBottom = Math.max(contentBottom, tile.getBoundingClientRect().bottom);
+          const r = tile.getBoundingClientRect();
+          if (r.right > bandLeft && r.left < bandRight) {
+            bandBottom = Math.max(bandBottom, r.bottom);
+            any = true;
+          }
         });
+        contentBottom = any ? bandBottom : 0;
+        if (!any) {
+          tiles.forEach((tile) => {
+            contentBottom = Math.max(contentBottom, tile.getBoundingClientRect().bottom);
+          });
+        }
       }
       const pageBottom = nav.clientHeight;
       const edge = phone() ? 16 : 15;
       const dotsMid = pageBottom - edge;
-      const pillMid = (contentBottom - navBox.top + dotsMid) / 2;
+      const freeTop = contentBottom - navBox.top;
+      // If the centre column sits on the dots, keep the pill just above them.
+      const pillMid =
+        freeTop + 8 >= dotsMid - size
+          ? dotsMid - Math.round(size * 0.9)
+          : (freeTop + dotsMid) / 2;
       caption.style.top = `${Math.round(pillMid)}px`;
       const galleryTop = box.top - navBox.top;
       const dots = dotsEl();
@@ -1136,14 +1185,14 @@ export function initArrowNav(root: ParentNode = document) {
       dots.style.bottom = 'auto';
       dots.style.transform = 'translate(-50%, -50%)';
       dots.style.margin = '0';
-      glideChrome(caption, before, { center: true });
+      if (glide) glideChrome(caption, before, { center: true });
       return;
     }
     resetScatterDots();
     const height = gallery.offsetHeight;
     const bottom = nav.clientHeight / 2 + height / 2;
     caption.style.top = `${Math.round((bottom + nav.clientHeight) / 2)}px`;
-    glideChrome(caption, before, { center: true });
+    if (glide) glideChrome(caption, before, { center: true });
   };
 
   const fadeLines = (target: ParentNode) => fadeLinesDom(target, moveMs());
@@ -1837,16 +1886,9 @@ export function initArrowNav(root: ParentNode = document) {
     Promise.all(flightDone.length ? flightDone : anims).finally(() => {
       if (gen !== generation) return;
       if (nav.dataset.kind === 'gallery') {
-        flights().forEach((el) => {
-          if (el.dataset.dir === 'down') {
-            restoreFlightHome(el);
-            return;
-          }
-          const home = flightHomes.get(el);
-          if (home?.parent.isConnected) home.parent.insertBefore(el, home.next);
-          flightHomes.delete(el);
-          el.style.willChange = '';
-        });
+        // clearPin via restoreFlightHome — plane-absolute left/top must not
+        // survive reinsert into the nav (that reads as an off-screen hop).
+        flights().forEach((el) => restoreFlightHome(el));
       }
       planes.forEach((plane) => plane.remove());
       flightLock = false;
@@ -1855,13 +1897,12 @@ export function initArrowNav(root: ParentNode = document) {
         showSlide(0, false);
       }
       if (nav.dataset.kind === 'gallery') faceEl().hidden = true;
-      placeGalleryArrows();
       if (nav.dataset.kind === 'gallery') {
         if (scatterOn()) {
-          fitGallery({ width: 16, height: 10 }, true);
+          // Jump size + quiet repaint, then pin chrome with no FLIP. A morph
+          // watch or glide here replayed the travel as an off-screen hop.
+          fitGallery({ width: 16, height: 10 }, false);
           const page = currentPage();
-          // Size sync only. Tile intro already ran in showSlide (or was skipped
-          // for the open), so do not replay it after the travel settles.
           if (page) paintScatterPage(page.slug, false);
         } else {
           const current = currentItem();
@@ -1873,6 +1914,9 @@ export function initArrowNav(root: ParentNode = document) {
           if (sized) fitGallery(sized, true);
         }
       }
+      // Restore cleared pin styles after flight reinsert; do not FLIP.
+      placeCaption({ glide: false });
+      placeGalleryArrows(null, true, { glide: false });
       startAutoplay();
       landed();
     });

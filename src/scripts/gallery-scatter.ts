@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from '../lib/browser';
-import { layoutScatter } from '../lib/gallery-scatter.mjs';
+import { layoutScatter, phoneChromeHoles } from '../lib/gallery-scatter.mjs';
 import type { ArrowPage, ArrowSlide } from '../lib/arrow-nav';
 import { cssEase, cssMs } from '../lib/motion';
 
@@ -41,10 +41,13 @@ export function paintScatterBoard(
   board.replaceChildren();
   if (!tiles.length || width <= 0 || height <= 0) return { poses: [], nodes: [] };
 
+  const phone =
+    typeof matchMedia === 'function' && matchMedia('(max-width: 759px)').matches;
+  const holes = phone ? phoneChromeHoles({ width, height }) : [];
   const poses = layoutScatter(
     tiles.map((tile) => ({ width: tile.width, height: tile.height })),
     { width, height },
-    { seed },
+    { seed, holes },
   );
 
   const reduce = prefersReducedMotion() || !animate;
