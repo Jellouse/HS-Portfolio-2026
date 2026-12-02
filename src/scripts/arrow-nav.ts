@@ -26,7 +26,7 @@ import { clearScatterBoard, pageTiles, paintScatterBoard, warmItemsFromPages } f
 
 type Dir = ArrowDir | 'up';
 
-const SLIDE_MS = 4200;
+const SLIDE_MS = 8400;
 
 export function initArrowNav(root: ParentNode = document) {
   const nav = root.querySelector<HTMLElement>('[data-arrow-nav]');
