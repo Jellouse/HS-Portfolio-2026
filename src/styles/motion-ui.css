@@ -14,10 +14,19 @@
   text-decoration: inherit;
 }
 
-.is-split
-  :is(main, .site-footer)
-  a.reveal-word:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *)) {
+:is(main, .site-footer)
+  a:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *)):is(
+    .reveal-word,
+    :has(.motion-letter)
+  ) {
   text-decoration-line: none;
+}
+
+:is(main, .site-footer)
+  .is-split
+  a.reveal-word:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *)):not(
+    :has(.motion-letter)
+  ) {
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
   background-size: calc(var(--reveal, 1) * 100%) 1px;
@@ -26,20 +35,13 @@
   -webkit-box-decoration-break: clone;
 }
 
-.is-split
-  :is(main, .site-footer)
-  a.reveal-word:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *)):has(.motion-letter) {
-  background-image: none;
-}
-
-.is-split
-  :is(main, .site-footer)
-  a.reveal-word:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *))
+:is(main, .site-footer)
+  a:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *))
   .motion-letter {
   text-decoration-line: none;
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
-  background-size: calc(var(--reveal, 1) * 100%) 1px;
+  background-size: 100% 1px;
   background-position: 0 calc(100% - 3px);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
