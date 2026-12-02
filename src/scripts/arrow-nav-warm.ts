@@ -146,9 +146,14 @@ export function createWarmer(tree: ArrowTree, isPhone: () => boolean) {
         link.href = node.href;
         document.head.append(link);
       }
-      if (node.kind === 'gallery' && node.slides[0]) {
-        warmSlide(node.slides[0], 'high');
-        warmDestination(node.slides[0].href);
+      if (node.kind === 'gallery') {
+        if (node.pages?.[0]?.items?.[0]) {
+          for (const item of node.pages[0].items) warmSlide(item, 'high');
+          warmDestination(node.pages[0].href);
+        } else if (node.slides[0]) {
+          warmSlide(node.slides[0], 'high');
+          warmDestination(node.slides[0].href);
+        }
       }
     });
   };

@@ -399,8 +399,31 @@ html[data-vt-press-clear] :is(
 }
 
 .arrow-nav.is-cover :is(.arrow-pill, .arrow-back),
-.arrow-nav.is-zoom :is(.arrow-pill, .arrow-back) {
+.arrow-nav.is-zoom :is(.arrow-pill, .arrow-back),
+.arrow-nav[data-kind='gallery']:has(.arrow-gallery.is-scatter) :is(.arrow-pill, .arrow-back) {
   z-index: 6;
+}
+
+.arrow-nav[data-kind='gallery']:has(.arrow-gallery.is-scatter) .arrow-caption {
+  z-index: 6;
+}
+
+.arrow-nav[data-kind='gallery']:has(.arrow-gallery.is-scatter) .arrow-dots {
+  z-index: 6;
+}
+
+.arrow-nav[data-kind='gallery']:has(.arrow-gallery.is-scatter) .arrow-project {
+  margin-top: 0;
+}
+
+/* Scatter: JS centres the dots between the project pill and the page edge. */
+.arrow-gallery.is-scatter .arrow-dots {
+  top: auto;
+  padding-top: var(--space-2xs);
+  padding-bottom: var(--space-2xs);
+  margin-top: 0;
+  margin-bottom: 0;
+  transform: translate(-50%, -50%);
 }
 
 .arrow-nav.is-full :is(.arrow-pill, .arrow-back, .arrow-project):not(.is-pressed),
@@ -496,6 +519,72 @@ html[data-vt-press-clear] :is(
   transition:
     width var(--dur-media) var(--ease-nav),
     height var(--dur-media) var(--ease-nav);
+}
+
+.arrow-gallery.is-scatter {
+  aspect-ratio: auto;
+  cursor: default;
+  background: var(--bg);
+}
+
+.arrow-gallery-scatter {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+}
+
+.arrow-scatter-tile {
+  position: absolute;
+  overflow: hidden;
+  border-radius: var(--radius-thumb);
+  background-color: var(--button-fill);
+  background-image: var(--gallery-lqip, none);
+  background-size: cover;
+  background-position: center;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.arrow-scatter-tile :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.arrow-scatter-tile img.is-alpha {
+  object-fit: contain;
+}
+
+/* Same stroke as .frame.is-outlined on the project page. */
+.arrow-scatter-tile.is-outlined::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow: inset 0 0 0 1px var(--image-stroke);
+  pointer-events: none;
+}
+
+.arrow-gallery.is-scatter .arrow-gallery-media {
+  display: none;
+}
+
+.arrow-nav.is-cover .arrow-gallery.is-scatter,
+.arrow-nav.is-full .arrow-gallery.is-scatter {
+  background: var(--bg);
+}
+
+.arrow-nav.is-cover .arrow-gallery-scatter,
+.arrow-nav.is-full .arrow-gallery-scatter {
+  border-radius: 0;
+  corner-shape: unset;
 }
 
 /* The fill and stroke live on the media. That element is the work-frame
@@ -874,6 +963,12 @@ html[data-vt-press-clear] :is(
 
 .arrow-nav[data-kind='gallery']:not(.is-full, .is-cover) .arrow-gallery[data-project] .arrow-gallery-media {
   view-transition-name: work-frame;
+}
+
+/* Scatter has no single media frame. Keep the board still on work in/out. */
+.arrow-nav[data-kind='gallery']:not(.is-full, .is-cover) .arrow-gallery.is-scatter[data-project] .arrow-gallery-media,
+.arrow-nav[data-kind='gallery']:not(.is-full, .is-cover) .arrow-gallery.is-scatter {
+  view-transition-name: none;
 }
 
 .arrow-nav[data-kind='gallery'] .arrow-back {

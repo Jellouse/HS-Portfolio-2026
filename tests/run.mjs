@@ -40,6 +40,7 @@ const SPECS = [
   ['brand-intro-hover', 'tests/brand-intro-hover.spec.mjs'],
   ['nav-intro-once', 'tests/nav-intro-once.spec.mjs'],
   ['touch-guard', 'tests/touch-scroll-guard.mjs'],
+  ['gallery-scatter', 'tests/gallery-scatter.spec.mjs'],
 ];
 
 const words = process.argv.slice(2);

@@ -44,7 +44,7 @@ const scrubState = () => {
 
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 await page.route(/\/_vercel\/(insights|speed-insights)\//, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
-await page.goto(`${BASE}#space`, { waitUntil: 'load' });
+await page.goto(`${BASE}#renders`, { waitUntil: 'load' });
 await page.waitForFunction(() => {
   const nav = document.querySelector('[data-arrow-nav]');
   return nav && nav.dataset.kind === 'gallery' && nav.classList.contains('is-controls') && !nav.classList.contains('is-intro');
@@ -52,7 +52,7 @@ await page.waitForFunction(() => {
 await page.waitForTimeout(200);
 
 const start = await page.evaluate(scrubState);
-if (start.count < 3) failures.push(`expected a multi-slide gallery, got ${start.count}`);
+if (start.count < 3) failures.push(`expected a multi-project gallery, got ${start.count}`);
 if (start.scrubbing || !start.hudHidden) failures.push('scrub HUD was visible before drag');
 
 const dots = await page.evaluate(() => {

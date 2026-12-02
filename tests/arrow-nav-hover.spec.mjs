@@ -23,7 +23,7 @@ const failures = [];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.route(/\/_vercel\/(insights|speed-insights)\//, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
-await page.goto(`${BASE}#space`, { waitUntil: 'load' });
+await page.goto(`${BASE}#renders`, { waitUntil: 'load' });
 await page.waitForFunction(() => {
   const nav = document.querySelector('[data-arrow-nav]');
   return nav && nav.dataset.kind === 'gallery' && nav.classList.contains('is-controls') && !nav.classList.contains('is-intro');
@@ -55,7 +55,7 @@ const state = () => {
 };
 
 const start = await page.evaluate(state);
-if (start.dots.length < 4) failures.push(`expected a multi-slide gallery, got ${start.dots.length} dots`);
+if (start.dots.length < 4) failures.push(`expected a multi-project gallery, got ${start.dots.length} dots`);
 if (start.hidden !== true) failures.push('scrub HUD was visible before hover');
 
 if (!hoverable) {
@@ -87,8 +87,8 @@ if (!hoverable) {
     if (at.num !== String(i + 1)) failures.push(`hovering dot ${i + 1} showed ${at.num}`);
   }
 
-  const a = start.dots[3];
-  const b = start.dots[4];
+  const a = start.dots[1];
+  const b = start.dots[2];
   const steps = [];
   for (let i = 0; i <= 4; i += 1) {
     await page.mouse.move(a.x + ((b.x - a.x) * i) / 4, a.y, { steps: 1 });
@@ -113,7 +113,7 @@ if (!hoverable) {
     await page.waitForTimeout(120);
     const near = await page.evaluate(state);
     if (near.hidden) failures.push(`no HUD ${side} the dots`);
-    if (near.num !== '4') failures.push(`HUD ${side} the dots showed ${near.num}`);
+    if (near.num !== '2') failures.push(`HUD ${side} the dots showed ${near.num}`);
   }
 
   const grab = await page.evaluate(() => {
@@ -168,8 +168,8 @@ if (!hoverable) {
   if (cleared) failures.push(`hover highlight stayed after leaving (${cleared})`);
 
   const now = await page.evaluate(state);
-  const from = now.dots[7];
-  const to = now.dots[8];
+  const from = now.dots[now.dots.length - 2];
+  const to = now.dots[now.dots.length - 1];
   const aimX = Math.round(from.x + (to.x - from.x) * 0.7);
   await page.mouse.move(aimX, from.y, { steps: 2 });
   await page.waitForTimeout(80);
