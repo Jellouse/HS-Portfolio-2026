@@ -1,4 +1,6 @@
 ---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { projectLabel } from '../../lib/content';
 export const prerender = true;
 
@@ -25,11 +27,14 @@ const summary = project.data.seoDescription?.trim() || plainText(project.data.su
 const pageUrl = absoluteUrl(Astro.site, `/work/${project.id}/`);
 const title = `${project.data.seoTitle?.trim() || projectLabel(project.data)} · Humansize`;
 const entryPaints = await projectEntryPaints(project);
+const ogPath = `/og/projects/${project.id}.jpg`;
+const imageUrl = existsSync(join(process.cwd(), 'public', ogPath.slice(1))) ? ogPath : undefined;
 ---
 
 <Base
   title={title}
   description={summary}
+  imageUrl={imageUrl}
   type="article"
   jsonLd={projectJsonLd(project, pageUrl)}
   hideFooter

@@ -14,6 +14,7 @@ interface Props {
   title: string;
   description: string;
   image?: ImageMetadata;
+  imageUrl?: string;
   type?: 'website' | 'article';
   jsonLd?: unknown;
   noindex?: boolean;
@@ -30,6 +31,7 @@ const {
   title,
   description,
   image,
+  imageUrl,
   type,
   jsonLd,
   noindex = false,
@@ -358,7 +360,7 @@ const site = await getSite();
     <link rel="preload" href="/fonts/ABCAreal-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <Seo title={title} description={description} image={image} type={type} jsonLd={jsonLd} noindex={noindex} />
+    <Seo title={title} description={description} image={image} imageUrl={imageUrl} type={type} jsonLd={jsonLd} noindex={noindex} />
     <script is:inline>
       document.documentElement.classList.add('js');
 

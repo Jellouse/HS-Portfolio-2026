@@ -22,21 +22,21 @@ blocks:
       gallery: renders
       frame: default
       flush: false
-      outline: true
+      outline: false
   - discriminant: image
     value:
       src: /src/content/projects/ilgm-3-d-renders/blocks/1/value/src.jpg
       gallery: renders
       frame: default
       flush: false
-      outline: true
+      outline: false
   - discriminant: image
     value:
       src: /src/content/projects/ilgm-3-d-renders/blocks/2/value/src.jpg
       gallery: renders
       frame: default
       flush: false
-      outline: true
+      outline: false
   - discriminant: image
     value:
       src: /src/content/projects/ilgm-3-d-renders/blocks/3/value/src.jpg
@@ -66,14 +66,14 @@ blocks:
       gallery: none
       frame: default
       flush: false
-      outline: true
+      outline: false
   - discriminant: image
     value:
       src: /src/content/projects/ilgm-3-d-renders/blocks/7/value/src.jpg
       gallery: renders
       frame: default
       flush: false
-      outline: true
+      outline: false
   - discriminant: image
     value:
       src: /src/content/projects/ilgm-3-d-renders/blocks/8/value/src.jpg

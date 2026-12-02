@@ -524,7 +524,7 @@ html[data-vt-press-clear] :is(
 .arrow-gallery.is-scatter {
   aspect-ratio: auto;
   cursor: default;
-  background: var(--bg);
+  background: transparent;
 }
 
 .arrow-gallery-scatter {
@@ -540,12 +540,15 @@ html[data-vt-press-clear] :is(
 .arrow-scatter-tile {
   position: absolute;
   overflow: hidden;
-  border-radius: var(--radius-thumb);
-  background-color: var(--button-fill);
+  /* Reference photo corners are modest (~8–12px). */
+  border-radius: 8px;
+  background-color: transparent;
   background-image: var(--gallery-lqip, none);
   background-size: cover;
   background-position: center;
   transform-origin: center center;
+  /* Same soft lift as .hero-dials. */
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   will-change: transform, opacity;
 }
 
@@ -589,7 +592,7 @@ html[data-vt-press-clear] :is(
 
 .arrow-nav.is-cover .arrow-gallery.is-scatter,
 .arrow-nav.is-full .arrow-gallery.is-scatter {
-  background: var(--bg);
+  background: transparent;
 }
 
 .arrow-nav.is-cover .arrow-gallery-scatter,

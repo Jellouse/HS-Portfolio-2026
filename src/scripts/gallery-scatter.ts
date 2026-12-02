@@ -58,6 +58,17 @@ export function paintScatterBoard(
   const nodes: HTMLElement[] = [];
   const videos: HTMLVideoElement[] = [];
 
+  // Outer tiles sit above the centre so capped overlaps read as a pile.
+  const midX = width / 2;
+  const midY = height / 2;
+  const depth = poses
+    .map((pose, index) => {
+      const dx = pose.x + pose.w / 2 - midX;
+      const dy = pose.y + pose.h / 2 - midY;
+      return { index, dist: dx * dx + dy * dy };
+    })
+    .sort((a, b) => a.dist - b.dist);
+
   tiles.forEach((tile, index) => {
     const pose = poses[index];
     if (!pose) return;
@@ -69,6 +80,8 @@ export function paintScatterBoard(
     el.style.left = `${pose.x}px`;
     el.style.top = `${pose.y}px`;
     el.style.transform = `rotate(${pose.rot}deg)`;
+    const layer = depth.findIndex((entry) => entry.index === index);
+    el.style.zIndex = String(layer >= 0 ? layer + 1 : index + 1);
     if (tile.blur) el.style.setProperty('--gallery-lqip', `url('${tile.blur}')`);
 
     if (tile.kind === 'video') {

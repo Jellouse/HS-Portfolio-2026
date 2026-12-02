@@ -71,7 +71,7 @@ Tokens on `:root` in `src/styles/global.css`:
 | `--service-face` | `#b0b0b0` | The services detail face. Same drawing as the homepage mark. |
 | `--line` | `#d6d6d6` | Hairline rules. |
 | `--image-stroke` | `#e5e5e5` | Image outline. |
-| `--button-fill` | `#f2f2f2` | Soft fill on gallery thumbs and utility chrome. Shop buy and detail cards use `--arrow-fill`. |
+| `--button-fill` | `#f2f2f2` | Soft fill on shop dots and utility chrome. Shop buy and detail cards use `--arrow-fill`. |
 | `--surface-soft` | `#f8f8f8` | Soft decorative SVG fill (peeps). |
 | `--page-bg` | `var(--bg)` | The painted page. |
 
@@ -143,7 +143,7 @@ Styles go in `src/styles/` (imported in cascade order by `src/styles/global.css`
 
 ## Checks
 
-- `npm run check:content` reads every content yaml. It fails when an image path is missing on disk, or a project slug does not match a project. The message names the yaml file and the field. `npm run build` runs it before the site builds. `npm run check:design` runs it too.
+- `npm run check:content` reads every content yaml. It fails when an image path is missing on disk, a project slug does not match a project, or a published project has no `public/og/projects/<slug>.jpg`. The message names the yaml file and the field. Run `npm run generate:og` to rebuild those cards. `npm run build` runs the check before the site builds. `npm run check:design` runs it too.
 - `npm run check:design` compares the source with this rulebook and fails on anything new.
 - `npm run check:visual` screenshots every public page at 1440 and 390 against `tests/visual/baseline`. It needs `npm run build` first. The capture waits for fonts and for every image to decode. Videos stay on their poster still. The shop ring waits until its canvas has painted two identical frames. The spinning mark is locked at its rest angle before the shot, and the shot is kept only once two frames match. A picture may differ by at most 0.01% of its pixels. That budget is the antialiasing on the shop buy button, which settles on one of two edges a level apart. A larger diff fails.
 - Both run in `.github/workflows/design.yml`.
