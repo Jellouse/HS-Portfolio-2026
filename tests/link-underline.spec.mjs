@@ -33,20 +33,23 @@ for (const [name, type] of [['chromium', chromium], ['webkit', webkit]]) {
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   await pg.goto('http://127.0.0.1:4346/work/bodil-ouedraogo/', { waitUntil: 'load', timeout: 60000 });
 
-  // Letter intro: underlines live on .motion-letter via currentColor, not the parent <a>.
+  // Letter intro: native underline on each letter (currentColor), same 1px / 3px as finished links.
   const letterPhase = await pg.waitForFunction(() => {
     const letter = document.querySelector('main a .motion-letter');
     if (!letter) return null;
     const link = letter.closest('a');
-    const lcs = getComputedStyle(letter);
+    if (!link) return null;
     const acs = getComputedStyle(link);
+    const lcs = getComputedStyle(letter);
     return {
-      text: (link?.textContent || '').trim().slice(0, 24),
+      text: (link.textContent || '').trim().slice(0, 24),
       linkDeco: acs.textDecorationLine,
       linkBg: acs.backgroundImage,
-      letterBg: lcs.backgroundImage,
-      letterSize: lcs.backgroundSize,
+      letterDeco: lcs.textDecorationLine,
+      letterThickness: lcs.textDecorationThickness,
+      letterOffset: lcs.textUnderlineOffset,
       letterColor: lcs.color,
+      letterDecoColor: lcs.textDecorationColor,
     };
   }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
 
@@ -56,13 +59,14 @@ for (const [name, type] of [['chromium', chromium], ['webkit', webkit]]) {
   } else if (
     letterPhase.linkDeco.includes('underline') ||
     /linear-gradient/i.test(letterPhase.linkBg) ||
-    !/linear-gradient/i.test(letterPhase.letterBg) ||
-    !/^100%|^[\d.]+px/.test(letterPhase.letterSize)
+    !letterPhase.letterDeco.includes('underline') ||
+    letterPhase.letterThickness !== '1px' ||
+    letterPhase.letterOffset !== '3px'
   ) {
     failed = true;
     console.error(`${name}: letter-intro underline wrong: ${JSON.stringify(letterPhase)}`);
   } else {
-    console.log(`${name}: letter-intro underline on letters (${letterPhase.text})`);
+    console.log(`${name}: letter-intro underline on letters (${letterPhase.text}, 1px / 3px)`);
   }
 
   await pg.waitForSelector('.is-split a.reveal-word', { timeout: 45000 });
