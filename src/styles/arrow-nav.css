@@ -524,7 +524,7 @@ html[data-vt-press-clear] :is(
 .arrow-gallery.is-scatter {
   aspect-ratio: auto;
   cursor: default;
-  background: var(--bg);
+  background: transparent;
 }
 
 .arrow-gallery-scatter {
@@ -541,7 +541,7 @@ html[data-vt-press-clear] :is(
   position: absolute;
   overflow: hidden;
   border-radius: var(--radius-thumb);
-  background-color: var(--button-fill);
+  background-color: transparent;
   background-image: var(--gallery-lqip, none);
   background-size: cover;
   background-position: center;
@@ -589,7 +589,7 @@ html[data-vt-press-clear] :is(
 
 .arrow-nav.is-cover .arrow-gallery.is-scatter,
 .arrow-nav.is-full .arrow-gallery.is-scatter {
-  background: var(--bg);
+  background: transparent;
 }
 
 .arrow-nav.is-cover .arrow-gallery-scatter,
