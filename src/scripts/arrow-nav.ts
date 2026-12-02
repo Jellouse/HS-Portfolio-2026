@@ -150,7 +150,9 @@ export function initArrowNav(root: ParentNode = document) {
     const up = nav.querySelector<HTMLElement>('[data-dir="up"]')!;
     const upNext = child(id, 'up');
     const upLabel = up.querySelector<HTMLElement>('[data-nav-label]');
+    const upCount = up.querySelector<HTMLElement>('[data-nav-count]');
     const backIcon = up.querySelector<HTMLElement>('[data-nav-back]');
+    const shopCount = upNext?.id === 'shop' ? (nodes.get('shop')?.slides.length ?? 0) : 0;
     if (!node && upNext) {
       up.hidden = false;
       up.dataset.mode = 'text';
@@ -159,15 +161,32 @@ export function initArrowNav(root: ParentNode = document) {
         upLabel.textContent = upNext.label;
       }
       if (backIcon) backIcon.hidden = true;
+      if (upCount) {
+        if (shopCount > 0) {
+          upCount.hidden = false;
+          upCount.textContent = String(shopCount);
+        } else {
+          upCount.hidden = true;
+          upCount.textContent = '';
+        }
+      }
       up.removeAttribute('aria-label');
     } else if (node) {
       up.hidden = false;
       up.dataset.mode = 'back';
       if (upLabel) upLabel.hidden = true;
       if (backIcon) backIcon.hidden = false;
+      if (upCount) {
+        upCount.hidden = true;
+        upCount.textContent = '';
+      }
       up.setAttribute('aria-label', 'Back');
     } else {
       up.hidden = true;
+      if (upCount) {
+        upCount.hidden = true;
+        upCount.textContent = '';
+      }
     }
 
     for (const dir of ['left', 'right', 'down'] as const) {
@@ -1209,7 +1228,7 @@ export function initArrowNav(root: ParentNode = document) {
         clone.style.borderRadius = shape.borderRadius;
         oldState.set(el.dataset.dir || '', {
           rect: el.getBoundingClientRect(),
-          label: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
+          label: (el.querySelector('[data-nav-label]')?.textContent ?? el.textContent ?? '').replace(/\s+/g, ' ').trim(),
           mode: el.dataset.mode || '',
           clone,
           opacity: Number.isFinite(opacity) ? opacity : 1,
@@ -1339,7 +1358,7 @@ export function initArrowNav(root: ParentNode = document) {
     const placed = arriving.map((el) => {
       const rect = el.getBoundingClientRect();
       const prev = oldState.get(el.dataset.dir || '');
-      const label = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const label = (el.querySelector('[data-nav-label]')?.textContent ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
       const identity = !!prev && prev.mode === (el.dataset.mode || '') && prev.label === label;
       const moved = !!prev && identity && shifted(prev.rect, rect);
       const same = identity && !moved;

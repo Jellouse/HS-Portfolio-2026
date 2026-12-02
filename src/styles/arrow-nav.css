@@ -446,8 +446,35 @@ html[data-vt-press-clear] :is(
 }
 
 .arrow-back[data-mode='text'] [data-nav-back],
-.arrow-back[data-mode='back'] [data-nav-label] {
+.arrow-back[data-mode='back'] [data-nav-label],
+.arrow-back[data-mode='back'] [data-nav-count] {
   display: none;
+}
+
+.arrow-count {
+  /* 26/70 of the control; hangs 6px right and 1px up (badge reference). */
+  --arrow-count: calc(var(--arrow-control) * 26 / 70);
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: var(--arrow-count);
+  height: var(--arrow-count);
+  padding: 0 6px;
+  border-radius: 50%;
+  background: var(--red);
+  color: var(--bg);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  letter-spacing: var(--track);
+  transform: translate(
+    calc(var(--arrow-control) * 6 / 70),
+    calc(var(--arrow-control) * -1 / 70)
+  );
+  pointer-events: none;
 }
 
 .arrow-flight {
