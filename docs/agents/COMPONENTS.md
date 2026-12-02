@@ -49,7 +49,7 @@ These were already shared. Pages and other components keep using them.
 | Info | `src/components/Info.astro` | `items` | `/work/:slug`, `/shop/:slug` |
 | Header | `src/components/Header.astro` | `site` | `/` |
 | Footer | `src/components/Footer.astro` | `site` | every page but project and product, through Base (`hideFooter`) |
-| Seo | `src/components/Seo.astro` | `title`, `description`, `image?`, `type?`, `jsonLd?`, `noindex?` | every page, through Base |
+| Seo | `src/components/Seo.astro` | `title`, `description`, `image?`, `imageUrl?`, `type?`, `jsonLd?`, `noindex?` | every page, through Base. `imageUrl` is a site-root path to a prebuilt 1200×630 OG JPEG (project pages use `/og/projects/<slug>.jpg`) |
 | AgentIndex | `src/components/AgentIndex.astro` | `shopFirst?` | `/`, `/shop`. Screen-reader index of services, projects, shop and about, from `getAgentIndex()` |
 | ContactSheet | `src/components/ContactSheet.astro` | `email` | every page, through Base |
 | ContactDrawer | `src/components/ContactDrawer.tsx` | `email` | every page, through ContactSheet. Full-viewport contact form: the question, the 3-2-1 pyramid of services, then project and email. The landing Contact button opens it. Step hops go through `runChromeVt` (`src/lib/chrome-vt.ts`). |

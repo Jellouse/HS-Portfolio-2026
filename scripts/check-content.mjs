@@ -115,6 +115,27 @@ export function checkContent(root) {
     });
   }
 
+  const projectsDir = join(root, 'src/content/projects');
+  if (existsSync(projectsDir)) {
+    for (const name of readdirSync(projectsDir)) {
+      const yamlPath = join(projectsDir, name, 'index.yaml');
+      if (!statSync(join(projectsDir, name)).isDirectory() || !existsSync(yamlPath)) continue;
+      let data;
+      try {
+        data = parse(readFileSync(yamlPath, 'utf8'));
+      } catch {
+        continue;
+      }
+      if (data?.published === false) continue;
+      const og = join(root, 'public/og/projects', `${name}.jpg`);
+      if (!existsSync(og)) {
+        errors.push(
+          `src/content/projects/${name}/index.yaml: missing OG image public/og/projects/${name}.jpg (run npm run generate:og)`,
+        );
+      }
+    }
+  }
+
   return errors.sort();
 }
 
