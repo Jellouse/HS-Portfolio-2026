@@ -1580,6 +1580,7 @@ export function initArrowNav(root: ParentNode = document) {
     if (dir === 'down' && node?.kind === 'gallery') {
       const link = nav.querySelector<HTMLAnchorElement>('[data-nav-project]');
       if (link && !link.hidden) {
+        if (link.href) warmDestination(link.href);
         if (link.dataset.return) sessionStorage.setItem('arrow-return', '1');
         link.click();
         return;
@@ -1647,8 +1648,10 @@ export function initArrowNav(root: ParentNode = document) {
 
   nav.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
-    const project = (event.target as Element).closest<HTMLElement>('[data-nav-project]');
+    const project = (event.target as Element).closest<HTMLAnchorElement>('[data-nav-project]');
     if (project && !project.hidden && nav.contains(project) && !intro.isOn()) {
+      // Last chance to decode the project entry paint before the work-frame morph.
+      if (project.href) warmDestination(project.href);
       playSnick();
       return;
     }

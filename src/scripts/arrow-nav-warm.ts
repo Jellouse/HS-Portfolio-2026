@@ -9,22 +9,51 @@ export type WarmItem = {
   href?: string;
 };
 
+type WorkWarmRoot = Window & { __workWarm?: Promise<unknown>; __shopWarm?: Promise<unknown> };
+
 export function createWarmer(tree: ArrowTree, isPhone: () => boolean) {
   const warmImages = new Map<string, HTMLImageElement>();
   const warmVideos = new Map<string, HTMLVideoElement>();
-  const warmedPages = new Set<string>();
+  const prefetchedPages = new Set<string>();
+  const warmedDestinations = new Map<string, Promise<unknown>>();
   const warmedCards = new Set<string>();
+  const injectedPreloads = new Set<string>();
   let warmIdle = 0;
   let warmGen = 0;
 
+  const decodeImg = (img: HTMLImageElement) =>
+    img.decode().catch(() => {
+      /* broken or empty */
+    });
+
   const warmUrl = (src: string | undefined, priority: 'high' | 'low' | 'auto') => {
-    if (!src || warmImages.has(src)) return;
+    if (!src || warmImages.has(src)) return warmImages.get(src);
     const img = new Image();
     img.decoding = 'async';
     img.fetchPriority = priority;
     img.src = src;
-    img.decode().catch(() => {});
+    decodeImg(img);
     warmImages.set(src, img);
+    return img;
+  };
+
+  const injectPreload = (href: string, imagesrcset?: string | null, imagesizes?: string | null) => {
+    if (!href && !imagesrcset) return;
+    const key = imagesrcset || href;
+    if (injectedPreloads.has(key)) return;
+    injectedPreloads.add(key);
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.fetchPriority = 'high';
+    if (imagesrcset) {
+      link.imageSrcset = imagesrcset;
+      if (imagesizes) link.imageSizes = imagesizes;
+      if (href) link.href = href;
+    } else if (href) {
+      link.href = href;
+    }
+    document.head.append(link);
   };
 
   const warmSlide = (item: WarmItem | undefined, priority: 'high' | 'low' | 'auto') => {
@@ -46,44 +75,72 @@ export function createWarmer(tree: ArrowTree, isPhone: () => boolean) {
     warmUrl(item.src, priority);
   };
 
+  const warmEntryMedia = (entry: Element) => {
+    const jobs: Promise<unknown>[] = [];
+
+    entry.querySelectorAll('img').forEach((img) => {
+      const src = img.getAttribute('src') || '';
+      const srcset = img.getAttribute('srcset');
+      const sizes = img.getAttribute('sizes');
+      if (!src && !srcset) return;
+      injectPreload(src, srcset, sizes);
+      const pre = new Image();
+      pre.decoding = 'async';
+      pre.fetchPriority = 'high';
+      if (srcset) pre.srcset = srcset;
+      if (sizes) pre.sizes = sizes;
+      if (src) pre.src = src;
+      jobs.push(
+        decodeImg(pre).then(() => {
+          if (pre.currentSrc) warmImages.set(pre.currentSrc, pre);
+          if (src) warmImages.set(src, pre);
+        }),
+      );
+    });
+
+    entry.querySelectorAll('video').forEach((video) => {
+      const poster = video.getAttribute('poster');
+      const source = video.getAttribute('data-src') || video.getAttribute('src');
+      if (poster) {
+        injectPreload(poster);
+        const img = warmUrl(poster, 'high');
+        if (img) jobs.push(decodeImg(img));
+      }
+      if (source) warmSlide({ src: source, poster: poster || '', kind: 'video' }, 'auto');
+    });
+
+    return Promise.all(jobs);
+  };
+
   const warmDestination = (href: string | undefined) => {
-    if (!href || warmedPages.has(href)) return;
-    warmedPages.add(href);
-    fetch(href)
+    if (!href) return Promise.resolve();
+    const hit = warmedDestinations.get(href);
+    if (hit) {
+      (window as WorkWarmRoot).__workWarm = hit;
+      return hit;
+    }
+    const job = fetch(href)
       .then((response) => (response.ok ? response.text() : ''))
       .then((html) => {
         if (!html) return;
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const entry = doc.querySelector('.is-entry');
         if (!entry) return;
-        entry.querySelectorAll('img').forEach((img) => {
-          const src = img.getAttribute('src');
-          if (!src) return;
-          const pre = new Image();
-          const srcset = img.getAttribute('srcset');
-          const sizes = img.getAttribute('sizes');
-          if (srcset) pre.srcset = srcset;
-          if (sizes) pre.sizes = sizes;
-          pre.decoding = 'async';
-          pre.src = src;
-          pre.decode().catch(() => {});
-          warmImages.set(src, pre);
-        });
-        entry.querySelectorAll('video').forEach((video) => {
-          const poster = video.getAttribute('poster');
-          const source = video.getAttribute('data-src') || video.getAttribute('src');
-          if (poster) warmSlide({ src: poster, poster: '', kind: 'image' }, 'high');
-          if (source) warmSlide({ src: source, poster: poster || '', kind: 'video' }, 'auto');
-        });
+        return warmEntryMedia(entry);
       })
-      .catch(() => {});
+      .catch(() => {
+        warmedDestinations.delete(href);
+      });
+    warmedDestinations.set(href, job);
+    (window as WorkWarmRoot).__workWarm = job;
+    return job;
   };
 
   const warmRoutes = (id: string) => {
     tree.nodes.forEach((node) => {
       if (node.parent !== id) return;
-      if (node.href && !warmedPages.has(node.href)) {
-        warmedPages.add(node.href);
+      if (node.href && !prefetchedPages.has(node.href)) {
+        prefetchedPages.add(node.href);
         const link = document.createElement('link');
         link.rel = 'prefetch';
         link.href = node.href;
@@ -184,8 +241,7 @@ export function createWarmer(tree: ArrowTree, isPhone: () => boolean) {
       .catch(() => {
         warmedCards.delete(href);
       });
-    const root = window as Window & { __shopWarm?: Promise<unknown> };
-    root.__shopWarm = job;
+    (window as WorkWarmRoot).__shopWarm = job;
     return job;
   };
 

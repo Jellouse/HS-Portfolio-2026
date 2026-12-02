@@ -22,7 +22,8 @@ interface Props {
   footerText?: string;
   hideFooter?: boolean;
   landing?: boolean;
-  preloads?: string[];
+  /** High-priority image paints. Strings stay href-only; objects can carry imagesrcset. */
+  preloads?: Array<string | { href?: string; imagesrcset?: string; imagesizes?: string }>;
 }
 
 const {
@@ -38,6 +39,7 @@ const {
   landing = false,
   preloads = [],
 } = Astro.props;
+const imagePreloads = preloads.map((item) => (typeof item === 'string' ? { href: item } : item));
 const site = await getSite();
 ---
 
@@ -46,7 +48,18 @@ const site = await getSite();
     <meta charset="utf-8" />
     
     <style is:inline>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
-    {preloads.map((href) => <link rel="preload" as="image" href={href} fetchpriority="high" />)}
+    {
+      imagePreloads.map((paint) => (
+        <link
+          rel="preload"
+          as="image"
+          href={paint.href}
+          imagesrcset={paint.imagesrcset}
+          imagesizes={paint.imagesizes}
+          fetchpriority="high"
+        />
+      ))
+    }
     <link rel="expect" href="#content" blocking="render" />
     <style is:inline>.reveal-gate:not(.canvas-mode) :is(main :is(p,h1,h2,h3,h4,li,blockquote,figcaption,summary,.caption,.project-summary),.site-footer :is(p,li)):not(.is-split,.is-split *,.sr-only,[data-no-reveal],[data-no-reveal] *){opacity:0}.is-split{transition:opacity 350ms cubic-bezier(.16,1,.3,1)}</style>
     <script is:inline>
