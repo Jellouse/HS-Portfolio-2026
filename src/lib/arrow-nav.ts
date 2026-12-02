@@ -46,7 +46,9 @@ export type ArrowPage = {
   items: ArrowSlide[];
 };
 
-const GALLERY_MAX = 2000;
+// Scatter tiles are ~80–280px on screen. Retina needs ~560–840; 2000px was overkill.
+const GALLERY_MAX = 1200;
+const GALLERY_PHONE = 720;
 // The shop fills the viewport, so it keeps the 2x export. A 1600px desktop at 2x is 3200.
 const SHOP_MAX = 3200;
 
@@ -158,7 +160,8 @@ function projectPieces(data: CollectionEntry<'projects'>['data']): Piece[] {
 async function imageSlide(piece: Piece, title: string, caption: string, slug: string, href: string, action: string): Promise<ArrowSlide> {
   if (piece.video) {
     const poster = piece.poster ? resolveImage(piece.poster) : null;
-    const still = poster ? await galleryStill(poster, false) : { src: '', blur: '' };
+    // Posters only need phone weight — scatter tiles never show them large.
+    const still = poster ? await galleryStill(poster, false, undefined, GALLERY_PHONE) : { src: '', blur: '' };
     return {
       src: piece.video,
       mobile: '',
@@ -180,10 +183,11 @@ async function imageSlide(piece: Piece, title: string, caption: string, slug: st
   }
   const file = resolveImage(piece.src);
   const alpha = await imageHasAlpha(file);
-  const still = await galleryStill(file, alpha);
+  const still = await galleryStill(file, alpha, undefined, GALLERY_MAX);
+  const phoneStill = await galleryStill(file, alpha, undefined, GALLERY_PHONE);
   return {
     src: still.src,
-    mobile: '',
+    mobile: phoneStill.src,
     poster: '',
     blur: still.blur,
     alt: piece.alt,

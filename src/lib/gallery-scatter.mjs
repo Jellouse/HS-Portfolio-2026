@@ -78,8 +78,9 @@ function inBounds(body, board, margin) {
 }
 
 /**
- * Chrome holes for a full-bleed phone board: back, L/R, and bottom pill+dots.
- * Tiles pack around these, not inside a shrunken middle band.
+ * Chrome holes for a full-bleed phone board.
+ * Only back + bottom pill: L/R float over tiles. Side holes forced a tall
+ * spine that read as a scared vertical stack instead of a cloud.
  * @param {{ width: number, height: number }} board
  * @param {{ control?: number, pad?: number }=} opts
  * @returns {{ x: number, y: number, w: number, h: number }[]}
@@ -93,19 +94,14 @@ export function phoneChromeHoles(board, opts = {}) {
   const gap = 8;
   const backW = control + gap * 2;
   const backH = control + gap * 2;
-  // Match arrow-nav fixed insets: pad from the viewport edge.
-  const sideW = control + gap;
-  const sideH = control + gap * 2;
-  const sideY = Math.round((h - sideH) / 2);
-  const bottomH = Math.round(control * 1.7 + gap * 2);
+  // Slim bottom strip so tiles can still sit beside the pill.
+  const bottomH = Math.round(control * 1.35 + gap * 2);
   return [
     { x: Math.round((w - backW) / 2), y: Math.max(0, pad - gap), w: backW, h: backH },
-    { x: 0, y: sideY, w: sideW, h: sideH },
-    { x: Math.round(w - sideW), y: sideY, w: sideW, h: sideH },
     {
-      x: Math.round(w * 0.18),
+      x: Math.round(w * 0.22),
       y: Math.round(h - bottomH - gap),
-      w: Math.round(w * 0.64),
+      w: Math.round(w * 0.56),
       h: bottomH,
     },
   ];
@@ -159,9 +155,8 @@ export function layoutScatter(items, board, options = {}) {
   const innerW = Math.max(1, board.width - margin * 2);
   const innerH = Math.max(1, board.height - margin * 2);
   const cx0 = board.width / 2;
-  // With a larger bottom chrome hole, bias the cloud a little high so tiles
-  // use the free lanes around back / L-R instead of stacking mid-screen.
-  const cy0 = holes.length ? Math.round(board.height * 0.44) : board.height / 2;
+  // Phone: keep the cloud on the geometric centre so it reads as a ball.
+  const cy0 = board.height / 2;
 
   const rotCap = portrait ? MAX_ROT_PORTRAIT : MAX_ROT;
   const rots = items.map(() => (rand() * 2 - 1) * rotCap);
@@ -177,8 +172,9 @@ export function layoutScatter(items, board, options = {}) {
     const aspect = item.width > 0 && item.height > 0 ? item.width / item.height : 1;
     let w = Math.sqrt(budget * aspect);
     let h = w / aspect;
-    const maxW = innerW * (portrait ? (count <= 7 ? 0.52 : 0.42) : 0.5);
-    const maxH = innerH * (portrait ? (count <= 7 ? 0.3 : 0.24) : 0.5);
+    // Phone caps height tighter than width so tiles do not force a tall stack.
+    const maxW = innerW * (portrait ? (count <= 7 ? 0.5 : 0.4) : 0.5);
+    const maxH = innerH * (portrait ? (count <= 7 ? 0.22 : 0.18) : 0.5);
     if (w > maxW) {
       w = maxW;
       h = w / aspect;
@@ -197,15 +193,16 @@ export function layoutScatter(items, board, options = {}) {
   const fill = count >= 10 ? baseFill * (portrait ? 0.9 : 0.85) : baseFill;
   let budget = (innerW * innerH * fill) / count;
 
-  // Phone: keep the cloud wide enough that tiles use the side bands, not a
-  // single centre column. Desktop stays a balanced soft ellipse.
+  // Phone: slightly wide spiral so the cloud grows as a ball, not a column.
+  // Desktop stays a balanced soft ellipse.
   const cloudAspect = portrait
-    ? Math.min(1.2, Math.max(0.95, Math.sqrt(innerW / Math.max(innerH, 1)) * 1.45))
+    ? 1.12
     : Math.min(TARGET_ASPECT, Math.max(0.85, Math.sqrt(innerW / Math.max(innerH, 1))));
   const spiralX = Math.sqrt(cloudAspect);
   const spiralY = 1 / Math.sqrt(cloudAspect);
-  const aspectSoft = portrait ? 1.55 : ASPECT_SOFT;
-  const aspectTarget = portrait ? 0.95 : TARGET_ASPECT;
+  const aspectSoft = portrait ? 1.3 : ASPECT_SOFT;
+  const aspectTarget = portrait ? 1.05 : TARGET_ASPECT;
+  const aspectFloor = portrait ? 0.8 : 0.8;
 
   const runningAspect = (seated, body) => {
     const list = seated.concat(body);
@@ -240,13 +237,16 @@ export function layoutScatter(items, board, options = {}) {
       const golden = Math.PI * (3 - Math.sqrt(5));
       const jitter = jitters[index];
       const steps = portrait ? 420 : 320;
-      const step = portrait ? 4 : 5;
+      const step = portrait ? 3.5 : 5;
+      // Phone: prefer a ball-sized radius; still allow farther spots as fallback.
+      const preferR = portrait ? Math.min(innerW, innerH) * 0.48 : Infinity;
       for (let k = 0; k < steps; k += 1) {
         const r = 6 + k * step + jitter;
         const a = k * golden + index * 0.7;
         candidates.push({
           cx: cx0 + Math.cos(a) * r * spiralX,
           cy: cy0 + Math.sin(a) * r * spiralY,
+          r,
         });
       }
 
@@ -261,15 +261,25 @@ export function layoutScatter(items, board, options = {}) {
         if (!fits(body, seated, board, padding, margin, holes)) continue;
         const dist = (body.cx - cx0) ** 2 + (body.cy - cy0) ** 2;
         const aspect = seated.length ? runningAspect(seated, body) : aspectTarget;
-        if (aspect <= aspectSoft && dist < balancedDist) {
+        const reach = typeof spot.r === 'number' ? spot.r : Math.sqrt(dist);
+        // Phone: only treat near-round, in-ball spots as "balanced".
+        const roundEnough = portrait
+          ? aspect >= aspectFloor && aspect <= aspectSoft && reach <= preferR
+          : aspect <= aspectSoft;
+        if (roundEnough && dist < balancedDist) {
           balancedDist = dist;
           balanced = body;
-          if (dist < 40 * 40) break;
+          if (dist < 36 * 36) break;
         }
         const wide = Math.max(0, aspect - aspectTarget);
-        const tall = Math.max(0, (portrait ? 0.7 : 0.8) - aspect);
-        // Prefer keeping the cloud balanced over hugging the exact centre.
-        const score = Math.sqrt(dist) * 10 + wide * wide * 90000 + tall * tall * 28000;
+        const tall = Math.max(0, aspectFloor - aspect);
+        const far = portrait ? Math.max(0, reach - preferR) : 0;
+        // Phone: roundness beats centre-hugging (which made vertical stacks).
+        const score =
+          Math.sqrt(dist) * (portrait ? 3 : 10) +
+          wide * wide * 90000 +
+          tall * tall * (portrait ? 220000 : 28000) +
+          far * far * 8;
         if (score < fallbackScore) {
           fallbackScore = score;
           fallback = body;
@@ -333,13 +343,17 @@ export function layoutScatter(items, board, options = {}) {
     return pose;
   });
 
-  for (let step = 0; step < 48; step += 1) {
+  // Soft settle. Phone uses fewer, gentler steps so the ball does not collapse
+  // into a centre column.
+  const settleSteps = portrait ? 18 : 48;
+  const settlePull = portrait ? 0.03 : 0.05;
+  for (let step = 0; step < settleSteps; step += 1) {
     for (let i = 0; i < count; i += 1) {
       const body = poses[i];
       const trial = {
         ...body,
-        cx: body.cx + (cx0 - body.cx) * 0.05,
-        cy: body.cy + (cy0 - body.cy) * 0.05,
+        cx: body.cx + (cx0 - body.cx) * settlePull,
+        cy: body.cy + (cy0 - body.cy) * settlePull,
       };
       trial.x = Math.round(trial.cx - trial.w / 2);
       trial.y = Math.round(trial.cy - trial.h / 2);

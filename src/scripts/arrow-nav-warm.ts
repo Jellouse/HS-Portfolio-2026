@@ -59,12 +59,13 @@ export function createWarmer(tree: ArrowTree, isPhone: () => boolean) {
   const warmSlide = (item: WarmItem | undefined, priority: 'high' | 'low' | 'auto') => {
     if (!item?.src) return;
     if (item.blur) warmUrl(item.blur, priority === 'low' ? 'low' : 'auto');
-    if (item.mobile && isPhone()) warmUrl(item.mobile, priority);
     if (item.kind === 'video') {
+      // Phone: warm the poster only. Pulling every nearby mp4 stalls tile paints.
       if (item.poster) warmUrl(item.poster, priority);
+      if (isPhone()) return;
       if (!warmVideos.has(item.src)) {
         const clip = document.createElement('video');
-        clip.preload = 'auto';
+        clip.preload = 'metadata';
         clip.muted = true;
         clip.playsInline = true;
         clip.src = item.src;
@@ -72,7 +73,8 @@ export function createWarmer(tree: ArrowTree, isPhone: () => boolean) {
       }
       return;
     }
-    warmUrl(item.src, priority);
+    if (item.mobile && isPhone()) warmUrl(item.mobile, priority);
+    else warmUrl(item.src, priority);
   };
 
   const warmEntryMedia = (entry: Element) => {

@@ -5,6 +5,7 @@ import { cssEase, cssMs } from '../lib/motion';
 
 export type ScatterTile = {
   src: string;
+  mobile: string;
   poster: string;
   alt: string;
   blur: string;
@@ -15,10 +16,13 @@ export type ScatterTile = {
   outline: boolean;
 };
 
+const SCATTER_IO = new WeakMap<HTMLElement, IntersectionObserver>();
+
 export function pageTiles(page: ArrowPage | undefined): ScatterTile[] {
   if (!page) return [];
   return page.items.map((item) => ({
     src: item.src,
+    mobile: item.mobile || '',
     poster: item.poster,
     alt: item.alt,
     blur: item.blur,
@@ -36,9 +40,9 @@ export function paintScatterBoard(
   seed: string,
   { animate = true }: { animate?: boolean } = {},
 ): { poses: ReturnType<typeof layoutScatter>; nodes: HTMLElement[] } {
+  clearScatterBoard(board);
   const width = board.clientWidth;
   const height = board.clientHeight;
-  board.replaceChildren();
   if (!tiles.length || width <= 0 || height <= 0) return { poses: [], nodes: [] };
 
   const phone =
@@ -52,6 +56,7 @@ export function paintScatterBoard(
 
   const reduce = prefersReducedMotion() || !animate;
   const nodes: HTMLElement[] = [];
+  const videos: HTMLVideoElement[] = [];
 
   tiles.forEach((tile, index) => {
     const pose = poses[index];
@@ -67,22 +72,34 @@ export function paintScatterBoard(
     if (tile.blur) el.style.setProperty('--gallery-lqip', `url('${tile.blur}')`);
 
     if (tile.kind === 'video') {
+      // Poster paints immediately; the clip only loads when the tile is near.
+      if (tile.poster) {
+        const poster = document.createElement('img');
+        poster.src = tile.poster;
+        poster.alt = '';
+        poster.decoding = 'async';
+        poster.setAttribute('aria-hidden', 'true');
+        poster.className = 'arrow-scatter-poster';
+        el.append(poster);
+      }
       const video = document.createElement('video');
-      video.src = tile.src;
-      if (tile.poster) video.poster = tile.poster;
       video.muted = true;
       video.loop = true;
       video.playsInline = true;
       video.setAttribute('playsinline', '');
-      video.preload = 'metadata';
+      video.preload = 'none';
+      video.dataset.src = tile.src;
+      if (tile.poster) video.poster = tile.poster;
       video.setAttribute('aria-label', tile.alt || '');
       el.append(video);
-      video.play().catch(() => {});
+      videos.push(video);
     } else {
       const img = document.createElement('img');
-      img.src = tile.src;
+      img.src = phone && tile.mobile ? tile.mobile : tile.src;
       img.alt = tile.alt || '';
       img.decoding = 'async';
+      img.loading = index < 4 ? 'eager' : 'lazy';
+      if (index < 2) img.fetchPriority = 'high';
       if (tile.alpha) img.classList.add('is-alpha');
       el.append(img);
     }
@@ -106,11 +123,44 @@ export function paintScatterBoard(
     }
   });
 
+  if (videos.length) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const video = entry.target as HTMLVideoElement;
+          const src = video.dataset.src;
+          if (entry.isIntersecting) {
+            if (src && !video.getAttribute('src')) {
+              video.src = src;
+              video.load();
+            }
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        }
+      },
+      { root: null, rootMargin: '80px', threshold: 0.01 },
+    );
+    videos.forEach((video) => io.observe(video));
+    SCATTER_IO.set(board, io);
+  }
+
   return { poses, nodes };
 }
 
 export function clearScatterBoard(board: HTMLElement | null) {
   if (!board) return;
+  const io = SCATTER_IO.get(board);
+  if (io) {
+    io.disconnect();
+    SCATTER_IO.delete(board);
+  }
+  board.querySelectorAll('video').forEach((video) => {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  });
   board.replaceChildren();
 }
 
