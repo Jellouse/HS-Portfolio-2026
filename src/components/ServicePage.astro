@@ -44,22 +44,30 @@ const stepCount =
 
 <div class="arrow-nav service-steps is-controls" data-service-steps data-no-letter data-no-reveal data-chrome-vt>
   <a class="arrow-back" href="/services/" data-service-back aria-label="Back">
-    <svg viewBox="0 0 21 20" aria-hidden="true">
-      <path d="M2.11719 7H13.1172C16.4309 7 19.1172 9.68629 19.1172 13C19.1172 16.3137 16.4309 19 13.1172 19H5.98082" fill="none" stroke="currentColor" stroke-width="2"></path>
-      <path d="M7.53027 13.2324L1.41406 7.11621L7.53027 0.999995" fill="none" stroke="currentColor" stroke-width="2"></path>
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M7.11621 1.29297C7.50669 1.68345 7.50669 2.31655 7.11621 2.70703L5.23738 4.58586C4.60741 5.21583 5.05358 6.29297 5.94449 6.29297H13.5C17.0898 6.29302 20 9.20315 20 12.793C19.9999 16.3827 17.0898 19.2929 13.5 19.293H11.4092C10.8569 19.293 10.4092 18.8453 10.4092 18.293C10.4092 17.7407 10.8569 17.293 11.4092 17.293H13.5C15.9852 17.2929 17.9999 15.2782 18 12.793C18 10.3077 15.9852 8.29302 13.5 8.29297H5.71207C4.82116 8.29297 4.37499 9.37011 5.00496 10.0001L7.11621 12.1113C7.50669 12.5018 7.50669 13.1349 7.11621 13.5254C6.72573 13.9159 6.09263 13.9159 5.70215 13.5254L0.293043 8.11629C-0.0974811 7.72576 -0.09748 7.0926 0.293044 6.70207L5.70215 1.29297C6.09263 0.902485 6.72573 0.902486 7.11621 1.29297Z"
+        fill="currentColor"
+      ></path>
     </svg>
   </a>
 
   <button type="button" class="arrow-pill" data-dir="left" data-mode="icon" hidden aria-label="Previous">
-    <svg class="arrow-chevron" viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M17 9.88379L4.02555 9.88379" fill="none" stroke="currentColor" stroke-width="2"></path>
-      <path d="M9.80322 16L3.68701 9.88379L9.80322 3.76757" fill="none" stroke="currentColor" stroke-width="2"></path>
+    <svg class="arrow-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M3.29292 11.1163C2.9024 10.7258 2.9024 10.0926 3.29292 9.70207L8.70199 4.29301C9.09249 3.9025 9.72563 3.9025 10.1161 4.29301C10.5066 4.68348 10.5066 5.31655 10.1162 5.70707L8.12157 7.70215C7.49171 8.33215 7.9379 9.40918 8.82875 9.40918L16.3134 9.40918C16.8656 9.40918 17.3134 9.85689 17.3134 10.4092C17.3134 10.9615 16.8656 11.4092 16.3134 11.4092L8.82875 11.4092C7.9379 11.4092 7.49171 12.4862 8.12157 13.1162L10.1162 15.1113C10.5066 15.5018 10.5066 16.1349 10.1161 16.5254C9.72562 16.9159 9.09249 16.9159 8.70199 16.5254L3.29292 11.1163Z"
+        fill="currentColor"
+      ></path>
     </svg>
   </button>
   <button type="button" class="arrow-pill" data-dir="right" data-mode="icon" hidden={stepCount < 2} aria-label="Next">
-    <svg class="arrow-chevron" viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M17 9.88379L4.02555 9.88379" fill="none" stroke="currentColor" stroke-width="2"></path>
-      <path d="M9.80322 16L3.68701 9.88379L9.80322 3.76757" fill="none" stroke="currentColor" stroke-width="2"></path>
+    <svg class="arrow-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <g transform="translate(20 0) scale(-1 1)">
+        <path
+          d="M3.29292 11.1163C2.9024 10.7258 2.9024 10.0926 3.29292 9.70207L8.70199 4.29301C9.09249 3.9025 9.72563 3.9025 10.1161 4.29301C10.5066 4.68348 10.5066 5.31655 10.1162 5.70707L8.12157 7.70215C7.49171 8.33215 7.9379 9.40918 8.82875 9.40918L16.3134 9.40918C16.8656 9.40918 17.3134 9.85689 17.3134 10.4092C17.3134 10.9615 16.8656 11.4092 16.3134 11.4092L8.82875 11.4092C7.9379 11.4092 7.49171 12.4862 8.12157 13.1162L10.1162 15.1113C10.5066 15.5018 10.5066 16.1349 10.1161 16.5254C9.72562 16.9159 9.09249 16.9159 8.70199 16.5254L3.29292 11.1163Z"
+          fill="currentColor"
+        ></path>
+      </g>
     </svg>
   </button>
 

@@ -425,16 +425,15 @@ html[data-vt-press-clear] :is(
   color: inherit;
 }
 
-.arrow-pill[data-dir='right'] .arrow-chevron {
-  transform: scaleX(-1);
-}
+/* Right chevron flips inside the SVG. CSS scaleX tied to data-dir fails on
+   travel ghosts, which strip that attribute. */
 
 .arrow-pill[data-mode='icon'] .arrow-chevron {
   display: block;
 }
 
 .arrow-back svg {
-  width: calc(var(--arrow-control) * 21 / 64);
+  width: calc(var(--arrow-control) * 20 / 64);
   height: calc(var(--arrow-control) * 20 / 64);
   display: block;
   color: inherit;
