@@ -98,6 +98,7 @@
   --service-divider-top: 78px;
   --radius: 31px;
   --radius-sm: 15px;
+  --radius-thumb: 15px;
   --arrow-pill-radius: 35px;
   --arrow-pill-pad: var(--space-md);
   --gallery-radius: 48px;
@@ -156,6 +157,7 @@
     --cols: 4;
     --content-span: 4;
     --wide-span: 4;
+    --radius-thumb: 8px;
   }
 }
 

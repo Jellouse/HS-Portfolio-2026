@@ -8,6 +8,7 @@ import { playSnick } from './ui-sound';
 import { bindAppViewport, syncAppViewport } from '../lib/viewport-layout';
 import { isTraverse, leaveForRoute, routeAfterSnick, takeRoute } from './arrow-route';
 import type { ArrowDir, ArrowTree } from '../lib/arrow-nav';
+import { galleryPageCount, isScatterGallery } from '../lib/gallery-scatter.mjs';
 import { shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
 import {
   clearGalleryMask,
@@ -21,6 +22,7 @@ import {
 } from './arrow-nav-dom';
 import { createWarmer } from './arrow-nav-warm';
 import { createIntro } from './arrow-nav-intro';
+import { clearScatterBoard, pageTiles, paintScatterBoard, warmItemsFromPages } from './gallery-scatter';
 
 type Dir = ArrowDir | 'up';
 
@@ -64,6 +66,23 @@ export function initArrowNav(root: ParentNode = document) {
   initHeroBlob(nav);
 
   const screen = () => (screenId === 'landing' ? null : nodes.get(screenId) ?? null);
+  const scatterOn = () => isScatterGallery(screen());
+  const currentPage = () => {
+    const node = screen();
+    if (!node || node.kind !== 'gallery') return null;
+    if (isScatterGallery(node)) return node.pages[slide] ?? null;
+    return null;
+  };
+  const currentItem = () => {
+    const node = screen();
+    if (!node || node.kind !== 'gallery') return null;
+    if (isScatterGallery(node)) {
+      const page = node.pages[slide];
+      return page?.items[0] ?? null;
+    }
+    return node.slides[slide] ?? null;
+  };
+  const scatterEl = () => nav.querySelector<HTMLElement>('[data-nav-scatter]');
 
   const flightHomes = new WeakMap<HTMLElement, { parent: Node; next: ChildNode | null }>();
   const flights = () => {
@@ -251,8 +270,9 @@ export function initArrowNav(root: ParentNode = document) {
       finish();
       return;
     }
-    const item = screen()?.slides[slide];
-    if (item?.priceSlug) {
+    const page = currentPage();
+    const item = page ?? currentItem();
+    if (item && 'priceSlug' in item && item.priceSlug) {
       action.hidden = false;
       if (!action.dataset.price) action.textContent = item.action || '';
       finish();
@@ -311,14 +331,53 @@ export function initArrowNav(root: ParentNode = document) {
     clip.load();
     clip.style.opacity = '0';
     clip.hidden = true;
+    clearScatterBoard(scatterEl());
+    const board = scatterEl();
+    if (board) board.hidden = true;
+    nav.querySelector<HTMLElement>('[data-nav-gallery]')?.classList.remove('is-scatter');
+    resetScatterDots();
+  };
+
+  const fromWorkReturn = () => {
+    try {
+      if (document.documentElement.matches(':active-view-transition-type(work-out)')) return true;
+    } catch {
+      /* older engines */
+    }
+    try {
+      const navAny = (window as Window & { navigation?: { activation?: { from?: { url?: string } } } }).navigation;
+      const from = navAny?.activation?.from?.url;
+      if (!from) return false;
+      return /\/work\/[^/]+\/?$/.test(new URL(from, location.href).pathname);
+    } catch {
+      return false;
+    }
+  };
+
+  // First scatter paint after a project back only: keep early size, no tile intro.
+  let scatterReturnHold = fromWorkReturn();
+  // One-shot: skip tile intro while the face→gallery open motion is running.
+  let scatterQuiet = false;
+
+  const paintScatterPage = (seed: string, animate = true) => {
+    const board = scatterEl();
+    const page = currentPage();
+    if (!board || !page) return;
+    board.hidden = false;
+    // Layout needs a measured board; force a reflow after sizing.
+    board.getBoundingClientRect();
+    paintScatterBoard(board, pageTiles(page), seed, { animate });
   };
 
   const showSlide = (index: number, morph = true) => {
     const node = screen();
-    if (!node || node.kind !== 'gallery' || !node.slides.length) return;
-    const count = node.slides.length;
+    const count = galleryPageCount(node);
+    if (!node || node.kind !== 'gallery' || !count) return;
     slide = (index + count) % count;
-    const item = node.slides[slide];
+    const scatter = isScatterGallery(node);
+    const page = scatter ? node.pages[slide] : null;
+    const item = scatter ? page?.items[0] : node.slides[slide];
+    if (!item && !page) return;
     const photo = nav.querySelector<HTMLImageElement>('[data-nav-photo]')!;
     const source = nav.querySelector<HTMLSourceElement>('[data-nav-source]');
     const clip = nav.querySelector<HTMLVideoElement>('[data-nav-video]')!;
@@ -339,6 +398,80 @@ export function initArrowNav(root: ParentNode = document) {
     const slug = caption.querySelector<HTMLInputElement>('[data-nav-buy-slug]')!;
     const gallery = nav.querySelector<HTMLElement>('[data-nav-gallery]')!;
     const shopShot = nav.dataset.screen === 'shop';
+    const shopScreen = shopShot;
+    gallery.classList.toggle('is-scatter', scatter);
+
+    if (scatter && page) {
+      mediaGen += 1;
+      photo.hidden = true;
+      photo.removeAttribute('src');
+      photo.style.opacity = '0';
+      clip.hidden = true;
+      clip.pause();
+      clip.removeAttribute('src');
+      clip.removeAttribute('poster');
+      clip.load();
+      paintBlur('');
+      gallery.classList.remove('is-alpha');
+      const hold = scatterReturnHold;
+      scatterReturnHold = false;
+      const quiet = hold || scatterQuiet;
+      scatterQuiet = false;
+      // On work-out / gallery open, snap size and skip the tile intro so the
+      // board does not move under the transition.
+      fitGallery({ width: 16, height: 10 }, morph && !full && !hold);
+      paintScatterPage(page.slug, !quiet);
+      title.textContent = page.title;
+      body.innerHTML = page.caption;
+      projectLink.hidden = false;
+      projectLink.href = page.href;
+      projectLink.removeAttribute('data-nav-flight');
+      projectLink.removeAttribute('data-dir');
+      projectTitle.textContent = page.title;
+      projectAction.textContent = page.action;
+      title.hidden = true;
+      body.hidden = true;
+      projectLink.dataset.return = '1';
+      gallery.dataset.project = page.slug;
+      slug.value = '';
+      buy.hidden = true;
+      caption.hidden = false;
+      projectLink.classList.remove('shop-buy-button');
+      delete projectAction.dataset.price;
+      delete projectAction.dataset.priceStyle;
+      delete projectAction.dataset.priceLead;
+      projectAction.hidden = false;
+      fitProjectLink();
+      const dots = nav.querySelector<HTMLElement>('[data-nav-dots]')!;
+      dots.hidden = false;
+      const built = node.pages.map((_, i) => {
+        const dot = document.createElement('span');
+        dot.className = i === slide ? 'arrow-dot is-on' : 'arrow-dot';
+        return dot;
+      });
+      dots.replaceChildren(...built);
+      packDots(built);
+      progressStart = performance.now();
+      videoTime = 0;
+      if (autoplay) wakeProgress();
+      {
+        const near = warmItemsFromPages(node.pages, slide);
+        near.forEach((media, i) => warmSlide(media, i < 4 ? 'high' : 'auto'));
+        warmDestination(page.href);
+        const next = node.pages[(slide + 1) % node.pages.length];
+        if (next && next !== page) warmDestination(next.href);
+      }
+      placeCaption();
+      placeGalleryArrows();
+      return;
+    }
+
+    if (!item) return;
+    const board = scatterEl();
+    if (board) {
+      clearScatterBoard(board);
+      board.hidden = true;
+    }
     const photoSrc = shopShot && phone() && item.mobile ? item.mobile : item.src;
     if (shopShot) restoreShopFrame(photo);
     if (shopShot && item.href) warmShopCards(item.href);
@@ -415,7 +548,6 @@ export function initArrowNav(root: ParentNode = document) {
     fitGallery(item, morph && !full);
     title.textContent = item.title;
     body.innerHTML = item.caption;
-    const shopScreen = nav.dataset.screen === 'shop';
     if (item.href) {
       projectLink.hidden = false;
       projectLink.href = item.href;
@@ -502,7 +634,7 @@ export function initArrowNav(root: ParentNode = document) {
     if (progressFrame) cancelAnimationFrame(progressFrame);
     const tick = (now: number) => {
       if (!autoplay) return;
-      const item = screen()?.slides[slide];
+      const item = scatterOn() ? null : currentItem();
       const clip = nav.querySelector<HTMLVideoElement>('[data-nav-video]');
       let t = 0;
       let done = false;
@@ -544,7 +676,7 @@ export function initArrowNav(root: ParentNode = document) {
   const startAutoplay = () => {
     if (reduce) return;
     const node = screen();
-    if (!node || node.kind !== 'gallery' || node.slides.length < 2) return;
+    if (!node || node.kind !== 'gallery' || galleryPageCount(node) < 2) return;
     if (nav.dataset.screen === 'shop') return;
     autoplay = true;
     progressStart = performance.now();
@@ -556,9 +688,22 @@ export function initArrowNav(root: ParentNode = document) {
     return Number.isFinite(n) ? Math.round(n) : 64;
   };
 
-  const frameFor = (width: number, height: number) => {
+  const frameFor = (width: number, height: number, scatter = false) => {
     const host = nav.getBoundingClientRect();
     const margin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--margin')) || 20;
+    const pad = phone() ? 20 : 48;
+    if (scatter) {
+      // Keep in step with the inline early paint in ArrowNav.astro.
+      // Half this chrome is the free band above/below the board: enough for
+      // back, and for the project pill + dots centered like other screens.
+      const band = phone() ? controlSize() + 40 : controlSize() + 56;
+      const chrome = band * 2;
+      const nextWidth = Math.max(1, Math.round(host.width - 2 * pad));
+      const nextHeight = Math.max(1, Math.round(host.height - chrome));
+      const left = Math.round(host.left + (host.width - nextWidth) / 2);
+      const top = Math.round(host.top + (host.height - nextHeight) / 2);
+      return { left, top, right: left + nextWidth, bottom: top + nextHeight, width: nextWidth, height: nextHeight };
+    }
     const maxWidth = phone()
       ? Math.round(host.width - 2 * controlSize() - 2 * margin)
       : Math.round(Math.min(720, host.width * 0.62));
@@ -576,7 +721,8 @@ export function initArrowNav(root: ParentNode = document) {
   };
 
   const restingFrame = () => {
-    const item = screen()?.slides[slide];
+    if (scatterOn()) return frameFor(16, 10, true);
+    const item = currentItem();
     return frameFor(item?.width || 16, item?.height || 10);
   };
 
@@ -586,7 +732,7 @@ export function initArrowNav(root: ParentNode = document) {
     if (full || scrubLock) return;
     if (flightLock && morph) return;
     const gallery = galleryEl();
-    const box = frameFor(item.width, item.height);
+    const box = frameFor(item.width, item.height, scatterOn());
     const jump = !morph || reduce || full || flightLock;
     if (jump) gallery.style.transition = 'none';
     gallery.style.width = `${box.width}px`;
@@ -623,9 +769,12 @@ export function initArrowNav(root: ParentNode = document) {
       return;
     }
     if (flightLock && !force) return;
-    const edges = nav.classList.contains('is-full');
+    // Scatter boards are nearly full-bleed. Side gaps are smaller than the
+    // control, so place L/R like fullscreen: inset from the viewport, over the board.
+    const scatter = scatterOn();
+    const edges = nav.classList.contains('is-full') || scatter;
     const view = visibleRect();
-    const box = edges
+    const box = edges && !scatter
       ? view
       : frame
         ?? (nav.classList.contains('is-cover')
@@ -633,30 +782,63 @@ export function initArrowNav(root: ParentNode = document) {
           : nav.querySelector<HTMLElement>('[data-nav-gallery]')!.getBoundingClientRect());
     const size = controlSize();
     const pad = phone() ? 20 : 48;
-    // On a phone the arrows sit in the caption row with the product pill. Centre
-    // on the pill itself: the caption box also holds the pill's top margin.
-    // When that pill is on screen, each arrow also sits in the middle of the
-    // gap between the pill and the screen edge.
+    // On a phone the shop arrows sit in the caption row with the product pill.
+    // Scatter keeps them mid-board, matching the refs.
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]');
     const pill = caption?.querySelector<HTMLElement>('[data-nav-project]:not([hidden]), [data-nav-buy]:not([hidden])');
     const row = pill ?? (caption && !caption.hidden ? caption : null);
     const rowMid = row ? row.getBoundingClientRect() : null;
     const pillShown =
       !!pill && !!caption && !caption.hidden && getComputedStyle(caption).opacity !== '0' && !!rowMid && rowMid.width > 0;
-    const y = edges
-      ? Math.round(
-          (phone() && rowMid && rowMid.height > 0 ? rowMid.top + rowMid.height / 2 : view.top + view.height / 2) - size / 2,
-        )
-      : Math.round(box.top + box.height / 2 - size / 2);
+    // Scatter free space follows the image cluster, not the empty board box.
+    let cluster = box;
+    if (scatter) {
+      const tiles = scatterEl()?.querySelectorAll('.arrow-scatter-tile');
+      if (tiles?.length) {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        tiles.forEach((tile) => {
+          const r = tile.getBoundingClientRect();
+          minX = Math.min(minX, r.left);
+          minY = Math.min(minY, r.top);
+          maxX = Math.max(maxX, r.right);
+          maxY = Math.max(maxY, r.bottom);
+        });
+        cluster = {
+          left: minX,
+          top: minY,
+          right: maxX,
+          bottom: maxY,
+          width: maxX - minX,
+          height: maxY - minY,
+        };
+      }
+    }
+    const y = scatter
+      ? Math.round(cluster.top + cluster.height / 2 - size / 2)
+      : edges
+        ? Math.round(
+            (phone() && rowMid && rowMid.height > 0 ? rowMid.top + rowMid.height / 2 : view.top + view.height / 2) - size / 2,
+          )
+        : Math.round(box.top + box.height / 2 - size / 2);
     const inGap = (start: number, end: number, fallback: number) => {
       const room = end - start;
       return room < size ? fallback : Math.round(start + (room - size) / 2);
     };
-    let leftX = edges ? view.left + pad : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
-    let rightX = edges
-      ? Math.round(view.right - pad - size)
-      : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
-    if (phone() && edges && pillShown && rowMid) {
+    // Scatter: centre L/R in the side gaps beside the cluster, same as inset galleries.
+    let leftX = scatter
+      ? inGap(view.left, cluster.left, view.left + pad)
+      : edges
+        ? view.left + pad
+        : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
+    let rightX = scatter
+      ? inGap(cluster.right, view.right, Math.round(view.right - pad - size))
+      : edges
+        ? Math.round(view.right - pad - size)
+        : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
+    if (phone() && edges && !scatter && pillShown && rowMid) {
       leftX = inGap(view.left, rowMid.left, leftX);
       rightX = inGap(rowMid.right, view.right, rightX);
     }
@@ -680,7 +862,12 @@ export function initArrowNav(root: ParentNode = document) {
     back.style.left = edges ? `${Math.round(view.left + (view.width - size) / 2)}px` : `${Math.round(nav.clientWidth / 2 - size / 2)}px`;
     back.style.right = 'auto';
     back.style.bottom = 'auto';
-    back.style.top = edges ? `${view.top + pad}px` : `${Math.round(above - size / 2)}px`;
+    // Scatter: centre Back in the free band above the cluster.
+    back.style.top = scatter
+      ? `${Math.round(view.top + (cluster.top - view.top - size) / 2)}px`
+      : edges
+        ? `${view.top + pad}px`
+        : `${Math.round(above - size / 2)}px`;
     back.style.width = `${size}px`;
     back.style.height = `${size}px`;
     back.style.transform = 'none';
@@ -765,8 +952,11 @@ export function initArrowNav(root: ParentNode = document) {
       nav.classList.toggle('is-full', open);
       nav.classList.remove('is-zoom');
       clearBox();
-      const current = screen()?.slides[slide];
-      if (current) fitGallery(current, false);
+      if (scatterOn()) fitGallery({ width: 16, height: 10 }, false);
+      else {
+        const current = currentItem();
+        if (current) fitGallery(current, false);
+      }
       placeGalleryArrows();
       return;
     }
@@ -813,8 +1003,11 @@ export function initArrowNav(root: ParentNode = document) {
       nav.classList.remove('is-zoom');
       if (!full) {
         buttons.forEach((el) => el.getAnimations().forEach((item) => item.cancel()));
-        const current = screen()?.slides[slide];
-        if (current) fitGallery(current, false);
+        if (scatterOn()) fitGallery({ width: 16, height: 10 }, false);
+        else {
+          const current = currentItem();
+          if (current) fitGallery(current, false);
+        }
         placeGalleryArrows();
       }
     }).catch(() => {});
@@ -855,14 +1048,58 @@ export function initArrowNav(root: ParentNode = document) {
     copy.style.top = `${Math.round((limit - origin) / 2)}px`;
   };
 
+  const resetScatterDots = () => {
+    const dots = nav.querySelector<HTMLElement>('[data-nav-dots]');
+    if (!dots) return;
+    dots.style.position = '';
+    dots.style.left = '';
+    dots.style.right = '';
+    dots.style.top = '';
+    dots.style.bottom = '';
+    dots.style.transform = '';
+    dots.style.margin = '';
+  };
+
   const placeCaption = () => {
     const gallery = galleryEl();
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]')!;
     if (gallery.hidden) return;
     if (full) {
       caption.style.top = '';
+      resetScatterDots();
       return;
     }
+    if (scatterOn()) {
+      // Ref: dots anchor near the page edge. The project pill centres in the
+      // free space between the image cluster and those dots.
+      const box = gallery.getBoundingClientRect();
+      const navBox = nav.getBoundingClientRect();
+      const board = scatterEl();
+      const tiles = board ? board.querySelectorAll('.arrow-scatter-tile') : [];
+      let contentBottom = box.bottom;
+      if (tiles.length) {
+        contentBottom = 0;
+        tiles.forEach((tile) => {
+          contentBottom = Math.max(contentBottom, tile.getBoundingClientRect().bottom);
+        });
+      }
+      const pageBottom = nav.clientHeight;
+      const edge = phone() ? 16 : 15;
+      const dotsMid = pageBottom - edge;
+      const pillMid = (contentBottom - navBox.top + dotsMid) / 2;
+      caption.style.top = `${Math.round(pillMid)}px`;
+      const galleryTop = box.top - navBox.top;
+      const dots = dotsEl();
+      dots.style.position = 'absolute';
+      dots.style.left = '50%';
+      dots.style.right = 'auto';
+      dots.style.top = `${Math.round(dotsMid - galleryTop)}px`;
+      dots.style.bottom = 'auto';
+      dots.style.transform = 'translate(-50%, -50%)';
+      dots.style.margin = '0';
+      return;
+    }
+    resetScatterDots();
     const height = gallery.offsetHeight;
     const bottom = nav.clientHeight / 2 + height / 2;
     caption.style.top = `${Math.round((bottom + nav.clientHeight) / 2)}px`;
@@ -904,9 +1141,12 @@ export function initArrowNav(root: ParentNode = document) {
     );
     const gw = Math.max(1, Math.round(locked?.width || gallery.offsetWidth || 1));
     const gh = Math.max(1, Math.round(locked?.height || gallery.offsetHeight || 1));
+    // Hold the settled box still. Size must not ease under the mask.
+    gallery.style.transition = 'none';
     gallery.style.width = `${gw}px`;
     gallery.style.height = `${gh}px`;
     gallery.style.aspectRatio = 'auto';
+    gallery.getBoundingClientRect();
     const insetX = Math.max(0, (gw - faceW) / 2);
     const insetY = Math.max(0, (gh - faceW) / 2);
     const faceR = faceW / 2;
@@ -944,7 +1184,12 @@ export function initArrowNav(root: ParentNode = document) {
         gallery.style.width = '';
         gallery.style.height = '';
         gallery.style.aspectRatio = '';
+        gallery.style.transition = '';
         if (fromFull) resetCover();
+        else if (nav.dataset.kind !== 'gallery') {
+          // Scatter close: drop the board only after it has masked away.
+          clearGalleryMedia();
+        }
       }
       galleryMaskOpen = null;
       if (open) gallery.hidden = false;
@@ -978,7 +1223,7 @@ export function initArrowNav(root: ParentNode = document) {
 
   const scrubProgress = (clientX: number) => {
     const node = screen();
-    const count = node?.slides.length ?? 0;
+    const count = galleryPageCount(node);
     if (!node || node.kind !== 'gallery' || count < 2) return { count: 0, t: 0, index: slide, indexF: slide };
     const dots = Array.from(dotsEl().children) as HTMLElement[];
     const first = dots[0]?.getBoundingClientRect();
@@ -1071,9 +1316,15 @@ export function initArrowNav(root: ParentNode = document) {
     scrubLock = false;
     nav.classList.remove('is-scrubbing');
     resetScrubHud();
-    const item = screen()?.slides[slide];
-    if (item && !full) {
-      fitGallery(item, true);
+    if (!full) {
+      if (scatterOn()) {
+        fitGallery({ width: 16, height: 10 }, true);
+        const page = currentPage();
+        if (page) paintScatterPage(page.slug);
+      } else {
+        const item = currentItem();
+        if (item) fitGallery(item, true);
+      }
       placeGalleryArrows();
       placeCaption();
     }
@@ -1110,7 +1361,7 @@ export function initArrowNav(root: ParentNode = document) {
   const openHoverHud = (clientX: number) => {
     const node = screen();
     const hud = scrubEl();
-    if (!hud || !node || node.kind !== 'gallery' || node.slides.length < 2) return;
+    if (!hud || !node || node.kind !== 'gallery' || galleryPageCount(node) < 2) return;
     hud.hidden = false;
     const progress = hoverProgress(clientX);
     paintScrubHud(clientX, progress);
@@ -1252,8 +1503,19 @@ export function initArrowNav(root: ParentNode = document) {
     const enteringGallery = !wasGallery && nav.dataset.kind === 'gallery';
     const outward = depthOf(id) > depthOf(fromId);
     const nowGallery = nav.dataset.kind === 'gallery';
-    if (!nowGallery && !closingFull) resetCover();
+    const closingGallery = wasGallery && !nowGallery;
+    // Animated close keeps the live board in its settled box and masks away.
+    // resetCover / hidden would resize or blank it for a frame first.
+    if (!nowGallery && !closingFull && !(closingGallery && !reduce)) resetCover();
     if (!nowGallery && closingFull && fromId === 'shop') nav.dataset.closing = 'shop';
+    if (closingGallery && !reduce && closeBox) {
+      const gallery = galleryEl();
+      gallery.hidden = false;
+      gallery.style.transition = 'none';
+      gallery.style.width = `${closeBox.width}px`;
+      gallery.style.height = `${closeBox.height}px`;
+      gallery.style.aspectRatio = 'auto';
+    }
     if (!nowGallery) {
       const proj = nav.querySelector<HTMLElement>('[data-nav-project]');
       if (proj) {
@@ -1291,11 +1553,14 @@ export function initArrowNav(root: ParentNode = document) {
         } else {
           face.hidden = true;
         }
+        // growGallery is the open motion; do not also run the page-flip tile intro.
+        scatterQuiet = true;
         showSlide(0, false);
       } else if (wasGallery) {
         pendingGallerySlide = true;
       } else {
         clearGalleryMedia();
+        scatterQuiet = true;
         showSlide(0, false);
       }
     } else if (wasGallery && !reduce) {
@@ -1551,13 +1816,21 @@ export function initArrowNav(root: ParentNode = document) {
       if (nav.dataset.kind === 'gallery') faceEl().hidden = true;
       placeGalleryArrows();
       if (nav.dataset.kind === 'gallery') {
-        const current = screen()?.slides[slide];
-        const clip = galleryEl().querySelector('video');
-        const sized =
-          clip && !clip.hidden && clip.videoWidth
-            ? { width: clip.videoWidth, height: clip.videoHeight }
-            : current;
-        if (sized) fitGallery(sized, true);
+        if (scatterOn()) {
+          fitGallery({ width: 16, height: 10 }, true);
+          const page = currentPage();
+          // Size sync only. Tile intro already ran in showSlide (or was skipped
+          // for the open), so do not replay it after the travel settles.
+          if (page) paintScatterPage(page.slug, false);
+        } else {
+          const current = currentItem();
+          const clip = galleryEl().querySelector('video');
+          const sized =
+            clip && !clip.hidden && clip.videoWidth
+              ? { width: clip.videoWidth, height: clip.videoHeight }
+              : current;
+          if (sized) fitGallery(sized, true);
+        }
       }
       startAutoplay();
       landed();
@@ -1616,7 +1889,7 @@ export function initArrowNav(root: ParentNode = document) {
     if (isTypingTarget(event.target)) return;
     if (document.documentElement.classList.contains('is-contact-open')) return;
     const node = screen();
-    if (!node || node.kind !== 'gallery' || node.slides.length < 2) return;
+    if (!node || node.kind !== 'gallery' || galleryPageCount(node) < 2) return;
     const delta = wheelPixels(event);
     if (!delta) return;
     event.preventDefault();
@@ -1733,6 +2006,8 @@ export function initArrowNav(root: ParentNode = document) {
       if (link && !link.hidden) link.click();
       return;
     }
+    // Scatter board is the view; no zoom. Project opens from the pill.
+    if (scatterOn()) return;
     if (screen()?.full) return;
     setFull(!full);
   });
@@ -1742,7 +2017,7 @@ export function initArrowNav(root: ParentNode = document) {
     if (intro.isOn() || scrubbing || pressFrom) return;
     if (!phone()) return;
     const node = screen();
-    if (!node || node.kind !== 'gallery' || node.slides.length < 2) return;
+    if (!node || node.kind !== 'gallery' || galleryPageCount(node) < 2) return;
     event.preventDefault();
     event.stopPropagation();
     clearScrollFlip(false);
@@ -1787,7 +2062,7 @@ export function initArrowNav(root: ParentNode = document) {
   dotsEl().addEventListener('pointerenter', (event) => {
     if (event.pointerType !== 'mouse' || scrubbing || phone() || !hoverFine()) return;
     const node = screen();
-    if (!node || node.kind !== 'gallery' || node.slides.length < 2) return;
+    if (!node || node.kind !== 'gallery' || galleryPageCount(node) < 2) return;
     hoveringDots = true;
     stopAutoplay();
     openHoverHud(event.clientX);
@@ -1806,7 +2081,7 @@ export function initArrowNav(root: ParentNode = document) {
   dotsEl().addEventListener('click', (event) => {
     if (phone() || scrubbing) return;
     const node = screen();
-    if (!node || node.kind !== 'gallery' || node.slides.length < 2) return;
+    if (!node || node.kind !== 'gallery' || galleryPageCount(node) < 2) return;
     if (!(event.target as Element | null)?.closest?.('[data-nav-dots]')) return;
     const next = hoverProgress(event.clientX).index;
     if (next !== slide) {
@@ -1814,7 +2089,7 @@ export function initArrowNav(root: ParentNode = document) {
       playSnick();
     }
     if (hoveringDots) {
-      const count = screen()?.slides.length ?? 0;
+      const count = galleryPageCount(screen());
       paintScrubHud(event.clientX, { count, index: next, indexF: next });
     }
   });
@@ -1826,6 +2101,7 @@ export function initArrowNav(root: ParentNode = document) {
     if ((event.key === ' ' || event.key === 'Enter') && screen()?.kind === 'gallery') {
       event.preventDefault();
       if (event.repeat || intro.isOn() || pressFrom) return;
+      if (scatterOn()) return;
       if (screen()?.full) return;
       setFull(!full);
       return;
@@ -2002,14 +2278,21 @@ export function initArrowNav(root: ParentNode = document) {
   placeCaption();
   placeGalleryArrows();
   const relayout = () => {
-    const current = screen()?.kind === 'gallery' ? screen()?.slides[slide] : null;
-    if (current && full) {
+    const onGallery = screen()?.kind === 'gallery';
+    if (onGallery && full) {
       const box = galleryEl();
       box.style.width = '';
       box.style.height = '';
       box.style.aspectRatio = '';
     }
-    if (current && !full) fitGallery(current, false);
+    if (onGallery && scatterOn()) {
+      if (!full) fitGallery({ width: 16, height: 10 }, false);
+      const page = currentPage();
+      if (page) paintScatterPage(page.slug, false);
+    } else {
+      const current = onGallery ? currentItem() : null;
+      if (current && !full) fitGallery(current, false);
+    }
     layoutShopPhoto();
     placeCopy();
     placeCaption();

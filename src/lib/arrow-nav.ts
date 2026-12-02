@@ -22,6 +22,8 @@ export type ArrowSlide = {
   caption: string;
   product: string;
   alpha: boolean;
+  /** Same CMS Outline toggle as the project page frame. */
+  outline: boolean;
   kind: 'image' | 'video';
   width: number;
   height: number;
@@ -32,6 +34,16 @@ export type ArrowSlide = {
   priceSlug?: string;
   /** Shop gallery only. Top-face centre of the uncropped vase, as fractions. */
   viewer?: { x: number; y: number; smaller: boolean };
+};
+
+/** One project page inside a Web / 3D / Product / Space gallery. */
+export type ArrowPage = {
+  slug: string;
+  title: string;
+  caption: string;
+  href: string;
+  action: string;
+  items: ArrowSlide[];
 };
 
 const GALLERY_MAX = 2000;
@@ -73,10 +85,15 @@ export type ArrowNode = {
   body: string;
   kind: 'branch' | 'gallery' | 'placeholder' | 'contact';
   full?: boolean;
+  /** Shop gallery: one slide per product. Category galleries leave this empty. */
   slides: ArrowSlide[];
+  /** Category galleries: one page per project. Shop leaves this empty. */
+  pages: ArrowPage[];
   paragraphs: string[];
   href?: string;
 };
+
+export { galleryPageCount, isScatterGallery } from './gallery-scatter.mjs';
 
 export type ArrowTree = {
   landing: { title: string; body: string; hint: string };
@@ -85,7 +102,14 @@ export type ArrowTree = {
 
 type GalleryId = (typeof galleryCategoryValues)[number];
 
-type Piece = { gallery: GalleryId; src: string; alt: string; video?: string; poster?: string };
+type Piece = {
+  gallery: GalleryId;
+  src: string;
+  alt: string;
+  outline?: boolean;
+  video?: string;
+  poster?: string;
+};
 
 const galleryIds = new Set<string>(galleryCategoryValues);
 
@@ -101,20 +125,29 @@ function projectPieces(data: CollectionEntry<'projects'>['data']): Piece[] {
   };
   for (const block of data.blocks) {
     const value = block.value;
-    if (block.discriminant === 'image') add(value.gallery, { src: value.src, alt: value.alt });
-    else if (block.discriminant === 'video' && value.src) {
-      add(value.gallery, { src: value.src, alt: value.alt || '', video: value.src, poster: value.poster || '' });
+    if (block.discriminant === 'image') {
+      add(value.gallery, { src: value.src, alt: value.alt, outline: value.outline === true });
+    } else if (block.discriminant === 'video' && value.src) {
+      add(value.gallery, {
+        src: value.src,
+        alt: value.alt || '',
+        outline: value.outline === true,
+        video: value.src,
+        poster: value.poster || '',
+      });
     } else if (block.discriminant === 'pair') {
-      add(value.leftGallery, { src: value.left, alt: value.leftAlt });
-      add(value.rightGallery, { src: value.right, alt: value.rightAlt });
+      const outline = value.outline === true;
+      add(value.leftGallery, { src: value.left, alt: value.leftAlt, outline });
+      add(value.rightGallery, { src: value.right, alt: value.rightAlt, outline });
     } else if (block.discriminant === 'process') {
       for (const image of value.images) {
+        const outline = image.outline === true;
         if (isProcessVideo(image)) {
           const video = processVideoSrc(image);
           const poster = processVideoPoster(image);
-          add(image.gallery, { src: poster || video, alt: image.alt, video, poster });
+          add(image.gallery, { src: poster || video, alt: image.alt, outline, video, poster });
         } else {
-          add(image.gallery, { src: image.src, alt: image.alt });
+          add(image.gallery, { src: image.src, alt: image.alt, outline });
         }
       }
     }
@@ -136,6 +169,7 @@ async function imageSlide(piece: Piece, title: string, caption: string, slug: st
       caption,
       product: '',
       alpha: false,
+      outline: piece.outline === true,
       kind: 'video',
       width: poster?.width || 16,
       height: poster?.height || 10,
@@ -157,6 +191,7 @@ async function imageSlide(piece: Piece, title: string, caption: string, slug: st
     caption,
     product: '',
     alpha,
+    outline: piece.outline === true,
     kind: 'image',
     width: file.width,
     height: file.height,
@@ -182,6 +217,7 @@ async function viewerSlide(product: ProductEntry, alt: string): Promise<ArrowSli
     caption: '',
     product: '',
     alpha,
+    outline: false,
     kind: 'image',
     width: file.width,
     height: file.height,
@@ -211,6 +247,22 @@ export function serviceButtonLabel(title: string) {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
+async function categoryPages(galleryId: string, projects: Awaited<ReturnType<typeof getProjects>>): Promise<ArrowPage[]> {
+  const pages: ArrowPage[] = [];
+  for (const project of projects) {
+    const mine = projectPieces(project.data).filter((piece) => piece.gallery === galleryId);
+    if (!mine.length) continue;
+    const caption = renderInline(project.data.summary.replace(/\s+/g, ' ').trim());
+    const title = project.data.title;
+    const slug = project.id;
+    const href = `/work/${project.id}/`;
+    const action = 'View project';
+    const items = await Promise.all(mine.map((piece) => imageSlide(piece, title, caption, slug, href, action)));
+    pages.push({ slug, title, caption, href, action, items });
+  }
+  return pages;
+}
+
 export async function getArrowNav(): Promise<ArrowTree> {
   const entry = await getEntry('arrowNav', 'arrow-nav');
   if (!entry) throw new Error('Missing src/content/site/arrow-nav.yaml');
@@ -220,22 +272,10 @@ export async function getArrowNav(): Promise<ArrowTree> {
     landing,
     nodes: await Promise.all(
       nodes.map(async (node) => {
-        const slides =
-          node.kind !== 'gallery'
-            ? []
-            : node.id === 'shop'
-              ? await shopSlides()
-              : (
-                  await Promise.all(
-                    projects.map(async (project) => {
-                      const caption = renderInline(project.data.summary.replace(/\s+/g, ' ').trim());
-                      const mine = projectPieces(project.data).filter((piece) => piece.gallery === node.id);
-                      return Promise.all(
-                        mine.map((piece) => imageSlide(piece, project.data.title, caption, project.id, `/work/${project.id}/`, 'View project')),
-                      );
-                    }),
-                  )
-                ).flat();
+        const shop = node.kind === 'gallery' && node.id === 'shop';
+        const category = node.kind === 'gallery' && !shop;
+        const slides = shop ? await shopSlides() : [];
+        const pages = category ? await categoryPages(node.id, projects) : [];
         return {
           id: node.id,
           parent: node.parent,
@@ -247,6 +287,7 @@ export async function getArrowNav(): Promise<ArrowTree> {
           full: node.full === true,
           paragraphs: [],
           slides,
+          pages,
         };
       }),
     ),
@@ -273,6 +314,7 @@ export async function getShopNav(): Promise<ArrowTree> {
         full: node.full === true,
         paragraphs: [],
         slides: await shopSlides(),
+        pages: [],
       },
     ],
   };

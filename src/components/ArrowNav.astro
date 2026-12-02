@@ -69,6 +69,7 @@ const { tree, startScreen, backHref } = Astro.props;
           </script>
           <video data-nav-video hidden muted loop playsinline preload="auto"></video>
         </div>
+        <div class="arrow-gallery-scatter" data-nav-scatter hidden></div>
         <div class="arrow-dots" data-nav-dots></div>
       </div>
       <button type="button" class="arrow-pill" data-nav-flight data-dir="left">
@@ -141,8 +142,12 @@ const { tree, startScreen, backHref } = Astro.props;
     for (var i = 0; i < nodes.length; i++) {
       if (nodes[i].id === hash) node = nodes[i];
     }
-    if (!node || node.kind !== 'gallery' || !node.slides || !node.slides.length) return;
-    var slide = node.slides[0];
+    var pages = node.pages || [];
+    var scatter = pages.length > 0;
+    if (!scatter && (!node.slides || !node.slides.length)) return;
+    var slide = scatter
+      ? { slug: pages[0].slug, title: pages[0].title, href: pages[0].href, action: pages[0].action, alpha: false, kind: 'image', src: '', width: 16, height: 10 }
+      : node.slides[0];
     if (hash === 'shop') {
       try {
         var wanted = sessionStorage.getItem('shop-slide');
@@ -171,11 +176,18 @@ const { tree, startScreen, backHref } = Astro.props;
     if (caption) caption.hidden = false;
     if (!gallery) return;
     gallery.hidden = false;
+    gallery.classList.toggle('is-scatter', scatter);
     if (slide.slug) gallery.dataset.project = slide.slug;
     if (slide.alpha) gallery.classList.add('is-alpha');
     var photo = gallery.querySelector('[data-nav-photo]');
     var clip = gallery.querySelector('[data-nav-video]');
-    if (slide.kind === 'video') {
+    var scatterBoard = gallery.querySelector('[data-nav-scatter]');
+    if (scatter) {
+      if (photo) photo.hidden = true;
+      if (clip) clip.hidden = true;
+      if (scatterBoard) scatterBoard.hidden = false;
+    } else if (slide.kind === 'video') {
+      if (scatterBoard) scatterBoard.hidden = true;
       if (photo) photo.hidden = true;
       if (clip) {
         clip.hidden = false;
@@ -183,6 +195,7 @@ const { tree, startScreen, backHref } = Astro.props;
         clip.src = slide.src;
       }
     } else if (photo) {
+      if (scatterBoard) scatterBoard.hidden = true;
       if (clip) clip.hidden = true;
       photo.hidden = false;
       photo.alt = slide.alt || '';
@@ -190,18 +203,32 @@ const { tree, startScreen, backHref } = Astro.props;
     }
     var phone = matchMedia('(max-width: 759px)').matches;
     var control = phone ? 48 : 70;
-    var hostW = window.innerWidth;
-    var hostH = window.innerHeight;
+    // Prefer the nav box so this matches frameFor() after hydrate.
+    var hostW = nav.clientWidth || window.innerWidth;
+    var hostH = nav.clientHeight || window.innerHeight;
     var margin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--margin'));
     if (!margin) margin = Math.max(20, Math.min(160, (hostW - 1120) / 2));
-    var maxW = phone ? Math.round(hostW - 2 * control - 2 * margin) : Math.round(Math.min(720, hostW * 0.62));
-    var maxH = Math.round(Math.min(hostH * 0.62, hostH - control * 2));
-    var ratio = slide.width > 0 && slide.height > 0 ? slide.width / slide.height : 1.6;
-    var w = Math.max(1, maxW);
-    var h = Math.max(1, Math.round(w / ratio));
-    if (maxH > 0 && h > maxH) {
-      h = maxH;
-      w = Math.max(1, Math.round(h * ratio));
+    var maxW;
+    var maxH;
+    var w;
+    var h;
+    if (scatter) {
+      maxW = Math.round(hostW - 2 * (phone ? 20 : 48));
+      // Match frameFor(): band above/below for back and for pill + dots.
+      var band = phone ? control + 40 : control + 56;
+      maxH = Math.round(hostH - band * 2);
+      w = Math.max(1, maxW);
+      h = Math.max(1, maxH);
+    } else {
+      maxW = phone ? Math.round(hostW - 2 * control - 2 * margin) : Math.round(Math.min(720, hostW * 0.62));
+      maxH = Math.round(Math.min(hostH * 0.62, hostH - control * 2));
+      var ratio = slide.width > 0 && slide.height > 0 ? slide.width / slide.height : 1.6;
+      w = Math.max(1, maxW);
+      h = Math.max(1, Math.round(w / ratio));
+      if (maxH > 0 && h > maxH) {
+        h = maxH;
+        w = Math.max(1, Math.round(h * ratio));
+      }
     }
     if (node.full) nav.classList.add('is-full', 'is-cover');
     else {

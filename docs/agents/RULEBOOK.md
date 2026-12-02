@@ -52,7 +52,7 @@ The spacing system is the custom properties in `src/styles/global.css`. Use the 
 
 Raw pixels that already recur, and are allowed when no token is the job, are 1, 3, 4, 6, 8, 10, 12, 16, 20, 40, and 96. 1px is the link underline and the hairline. 3px is the underline offset. 16px is `--gutter`. 20px is `--pad`. Counts of those raw steps in margin, padding, and gap are the high ones on the site.
 
-Radius uses `--radius` (31px), `--radius-sm` (15px), and `--arrow-pill-radius` (35px). Every single-line pill button (`height: var(--arrow-control)`) must use `border-radius: var(--arrow-pill-radius)` so its ends are always semicircular pills, never rounded rectangles.
+Radius uses `--radius` (31px), `--radius-sm` (15px), `--radius-thumb` (15px desktop, 8px below 760), and `--arrow-pill-radius` (35px). `--radius-thumb` is for small gallery thumbnails. Every single-line pill button (`height: var(--arrow-control)`) must use `border-radius: var(--arrow-pill-radius)` so its ends are always semicircular pills, never rounded rectangles.
 
 A new margin, padding, gap, or radius pixel that is not in this list waits for Johann.
 
