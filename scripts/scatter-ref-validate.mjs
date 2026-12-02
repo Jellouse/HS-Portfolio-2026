@@ -46,8 +46,8 @@ const GATES = {
   aspectMax: 0.85,
   centerXMax: 18,
   centerYMax: 48,
-  rotAbsMax: 30,
-  rotAbsMinPeak: 8,
+  rotAbsMax: 12.05,
+  rotAbsMinPeak: 3,
 };
 
 const board = { width: 350, height: 828 };
@@ -117,7 +117,7 @@ const html = `<!doctype html>
 <div class="row">
   <figure>
     <figcaption>Reference (johann.space)</figcaption>
-    <img class="ref" src="/home/ubuntu/.cursor/projects/agent-repos-HS-Portfolio-2026/assets/01a235e3-52a9-7921-9d1c-96b78732cf74.jpg" alt="reference">
+    <img class="ref" src="./scatter-reference.jpg" alt="reference">
   </figure>
   <figure>
     <figcaption>Packed result (${REF_ITEMS.length} tiles, same aspect mix)</figcaption>

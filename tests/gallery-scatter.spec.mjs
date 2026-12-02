@@ -56,7 +56,7 @@ const check = (ok, msg) => {
   check(scatterMaxOverlap(poses) <= 0.001, 'desktop maxOverlap not zero');
   for (const pose of poses) {
     check(pose.w > 0 && pose.h > 0, 'pose had empty size');
-    check(Math.abs(pose.rot) <= 14.05, `desktop rotation out of range ${pose.rot}`);
+    check(Math.abs(pose.rot) <= 8.05, `desktop rotation out of range ${pose.rot}`);
   }
   const mid = scatterComposition(poses, board);
   check(Math.abs(mid.cx - board.width / 2) <= 2, `desktop cluster x ${mid.cx.toFixed(1)} not centred`);
@@ -84,7 +84,7 @@ const check = (ok, msg) => {
   check(scatterOverlaps(poses, 0).length === 0, 'phone poses overlapped');
   check(scatterMaxOverlap(poses) <= 0.001, 'phone maxOverlap not zero');
   for (const pose of poses) {
-    check(Math.abs(pose.rot) <= 28.05, `phone rotation out of range ${pose.rot}`);
+    check(Math.abs(pose.rot) <= 12.05, `phone rotation out of range ${pose.rot}`);
     for (const hole of holes) {
       const coversCentre =
         pose.x < hole.x + hole.w / 2 &&

@@ -16,8 +16,8 @@ export function galleryPageCount(node) {
 }
 
 const MARGIN = 16;
-const MAX_ROT = 14;
-const MAX_ROT_PORTRAIT = 28;
+const MAX_ROT = 8;
+const MAX_ROT_PORTRAIT = 12;
 // Tile area vs board. Reference Analogue Store phone field lands ~0.40–0.55.
 const FILL = 0.48;
 const FILL_PORTRAIT = 0.68;
@@ -199,12 +199,12 @@ export function layoutScatter(items, board, options = {}) {
   const cy0 = board.height / 2;
 
   const rotCap = portrait ? MAX_ROT_PORTRAIT : MAX_ROT;
-  // Mild tilts for landscapes (keeps AABB packable); squares can go steeper.
+  // Keep tilts modest — reference field is mostly ±5–12°, not dramatic spins.
   const rots = items.map((item, i) => {
     const aspect = item.width > 0 && item.height > 0 ? item.width / item.height : 1;
     const squareish = aspect > 0.85 && aspect < 1.2;
-    const cap = squareish ? Math.min(rotCap, 26) : Math.min(rotCap * 0.4, portrait ? 12 : 10);
-    const mag = 0.3 + rand() * 0.7;
+    const cap = squareish ? rotCap : rotCap * 0.75;
+    const mag = 0.35 + rand() * 0.65;
     const sign = i % 2 === 0 ? -1 : 1;
     const flip = rand() < 0.18 ? -1 : 1;
     return sign * flip * mag * cap;
