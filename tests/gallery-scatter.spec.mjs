@@ -71,7 +71,7 @@ const clusterCenter = (poses) => {
   check(overlaps.length === 0, `poses overlapped: ${JSON.stringify(overlaps)}`);
   for (const pose of poses) {
     check(pose.w > 0 && pose.h > 0, 'pose had empty size');
-    check(Math.abs(pose.rot) <= 5.05, `rotation out of range ${pose.rot}`);
+    check(Math.abs(pose.rot) <= 5.05, `desktop rotation out of range ${pose.rot}`);
   }
   const mid = clusterCenter(poses);
   check(Math.abs(mid.cx - board.width / 2) <= 2, `desktop cluster x ${mid.cx.toFixed(1)} not centred`);
@@ -89,13 +89,31 @@ const clusterCenter = (poses) => {
     height: 1000 + (i % 2) * 200,
   }));
   const board = { width: 390, height: 700 };
-  const poses = layoutScatter(tall, board, { seed: 'atomic-ski', padding: 8, margin: 16 });
+  const poses = layoutScatter(tall, board, { seed: 'atomic-ski' });
   check(poses.length === tall.length, `phone board expected ${tall.length} poses`);
-  const overlaps = scatterOverlaps(poses, 8);
-  check(overlaps.length === 0, `phone poses overlapped: ${JSON.stringify(overlaps)}`);
+  for (const pose of poses) {
+    check(Math.abs(pose.rot) <= 14.05, `phone rotation out of range ${pose.rot}`);
+  }
   const mid = clusterCenter(poses);
   check(Math.abs(mid.cx - board.width / 2) <= 2, `phone cluster x ${mid.cx.toFixed(1)} not centred`);
   check(Math.abs(mid.cy - board.height / 2) <= 2, `phone cluster y ${mid.cy.toFixed(1)} not centred`);
+  let area = 0;
+  let maxW = 0;
+  const cxs = [];
+  const cys = [];
+  for (const pose of poses) {
+    area += pose.w * pose.h;
+    maxW = Math.max(maxW, pose.w);
+    cxs.push(pose.x + pose.w / 2);
+    cys.push(pose.y + pose.h / 2);
+  }
+  const cover = area / (board.width * board.height);
+  const spreadX = Math.max(...cxs) - Math.min(...cxs);
+  const spreadY = Math.max(...cys) - Math.min(...cys);
+  check(cover >= 0.4, `phone cluster too sparse: cover ${cover.toFixed(2)}`);
+  check(maxW >= 130, `phone tiles still boxed small: maxW ${maxW}`);
+  check(spreadX >= 120, `phone collage still stacked in x: spread ${spreadX.toFixed(0)}`);
+  check(spreadY >= 160, `phone collage still stacked in y: spread ${spreadY.toFixed(0)}`);
 }
 
 {

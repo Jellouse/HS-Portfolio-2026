@@ -696,7 +696,8 @@ export function initArrowNav(root: ParentNode = document) {
       // Keep in step with the inline early paint in ArrowNav.astro.
       // Half this chrome is the free band above/below the board: enough for
       // back, and for the project pill + dots centered like other screens.
-      const band = phone() ? controlSize() + 40 : controlSize() + 56;
+      // Phone keeps a tight band so the cluster can use most of the screen.
+      const band = phone() ? controlSize() + 16 : controlSize() + 56;
       const chrome = band * 2;
       const nextWidth = Math.max(1, Math.round(host.width - 2 * pad));
       const nextHeight = Math.max(1, Math.round(host.height - chrome));
@@ -755,6 +756,34 @@ export function initArrowNav(root: ParentNode = document) {
     }
   };
 
+  // Phone: FLIP chrome to its new pin so page changes do not teleport controls.
+  const glideChrome = (
+    el: HTMLElement,
+    before: DOMRect | undefined,
+    { center = false }: { center?: boolean } = {},
+  ) => {
+    if (!before || reduce || !phone() || flightLock || el.hidden) return;
+    const next = el.getBoundingClientRect();
+    const dx = Math.round(before.left - next.left);
+    const dy = Math.round(before.top - next.top);
+    if (!dx && !dy) return;
+    el.getAnimations().forEach((anim) => anim.cancel());
+    const from = center
+      ? `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`
+      : `translate(${dx}px, ${dy}px)`;
+    const to = center ? 'translate(-50%, -50%)' : 'translate(0px, 0px)';
+    const move = el.animate([{ transform: from }, { transform: to }], {
+      duration: moveMs(),
+      easing: cssEase('--ease-nav'),
+      fill: 'both',
+    });
+    move.finished
+      .finally(() => {
+        move.cancel();
+      })
+      .catch(() => {});
+  };
+
   const placeGalleryArrows = (
     frame: { left: number; top: number; right: number; bottom: number; width: number; height: number } | null = null,
     force = false,
@@ -769,6 +798,9 @@ export function initArrowNav(root: ParentNode = document) {
       return;
     }
     if (flightLock && !force) return;
+    const before = new Map(
+      [left, right, back].filter((el) => !el.hidden).map((el) => [el, el.getBoundingClientRect()] as const),
+    );
     // Scatter boards are nearly full-bleed. Side gaps are smaller than the
     // control, so place L/R like fullscreen: inset from the viewport, over the board.
     const scatter = scatterOn();
@@ -827,14 +859,19 @@ export function initArrowNav(root: ParentNode = document) {
       const room = end - start;
       return room < size ? fallback : Math.round(start + (room - size) / 2);
     };
-    // Scatter: centre L/R in the side gaps beside the cluster, same as inset galleries.
+    // Scatter desktop: centre L/R in the side gaps. Phone: keep them on the
+    // edge so they do not squeeze a small cluster into a boxed middle column.
     let leftX = scatter
-      ? inGap(view.left, cluster.left, view.left + pad)
+      ? phone()
+        ? view.left + pad
+        : inGap(view.left, cluster.left, view.left + pad)
       : edges
         ? view.left + pad
         : Math.round(view.left + (box.left - view.left) / 2 - size / 2);
     let rightX = scatter
-      ? inGap(cluster.right, view.right, Math.round(view.right - pad - size))
+      ? phone()
+        ? Math.round(view.right - pad - size)
+        : inGap(cluster.right, view.right, Math.round(view.right - pad - size))
       : edges
         ? Math.round(view.right - pad - size)
         : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
@@ -871,6 +908,7 @@ export function initArrowNav(root: ParentNode = document) {
     back.style.width = `${size}px`;
     back.style.height = `${size}px`;
     back.style.transform = 'none';
+    for (const el of [left, right, back]) glideChrome(el, before.get(el));
   };
 
   const resetCover = () => {
@@ -1069,6 +1107,7 @@ export function initArrowNav(root: ParentNode = document) {
       resetScatterDots();
       return;
     }
+    const before = !caption.hidden ? caption.getBoundingClientRect() : undefined;
     if (scatterOn()) {
       // Ref: dots anchor near the page edge. The project pill centres in the
       // free space between the image cluster and those dots.
@@ -1097,12 +1136,14 @@ export function initArrowNav(root: ParentNode = document) {
       dots.style.bottom = 'auto';
       dots.style.transform = 'translate(-50%, -50%)';
       dots.style.margin = '0';
+      glideChrome(caption, before, { center: true });
       return;
     }
     resetScatterDots();
     const height = gallery.offsetHeight;
     const bottom = nav.clientHeight / 2 + height / 2;
     caption.style.top = `${Math.round((bottom + nav.clientHeight) / 2)}px`;
+    glideChrome(caption, before, { center: true });
   };
 
   const fadeLines = (target: ParentNode) => fadeLinesDom(target, moveMs());

@@ -215,7 +215,7 @@ const { tree, startScreen, backHref } = Astro.props;
     if (scatter) {
       maxW = Math.round(hostW - 2 * (phone ? 20 : 48));
       // Match frameFor(): band above/below for back and for pill + dots.
-      var band = phone ? control + 40 : control + 56;
+      var band = phone ? control + 16 : control + 56;
       maxH = Math.round(hostH - band * 2);
       w = Math.max(1, maxW);
       h = Math.max(1, maxH);
