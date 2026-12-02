@@ -1,7 +1,7 @@
 /**
  * Scatter layout for category gallery pages.
- * Dense mid-board pile: original aspect, seeded rotation, capped overlap.
- * No gravity. Deterministic from seed. Scales with any tile count.
+ * Mid-board collage: seeded rotation, light overlap, horizontal balance.
+ * Deterministic from seed. Scales with any tile count.
  */
 
 /** Category galleries ship `pages`; shop keeps `slides`. Safe for client scripts. */
@@ -16,19 +16,18 @@ export function galleryPageCount(node) {
 }
 
 const MARGIN = 16;
-const MAX_ROT = 14;
-const MAX_ROT_PORTRAIT = 22;
-// Board fill targets a piled mass, not a sparse cloud.
-const FILL = 0.44;
-const FILL_PORTRAIT = 0.6;
-// Fraction of the smaller tile's area that may overlap (rotated AABB).
-const MAX_OVERLAP = 0.3;
-const MAX_OVERLAP_PORTRAIT = 0.34;
-// Centres must stay at least this fraction of the smaller edge apart.
-const MIN_SEP = 0.28;
-const MIN_SEP_PORTRAIT = 0.24;
-const TARGET_ASPECT = 1.2;
-const ASPECT_SOFT = 1.45;
+const MAX_ROT = 16;
+const MAX_ROT_PORTRAIT = 24;
+// Cover the board with a collage, not a vertical chain.
+const FILL = 0.5;
+const FILL_PORTRAIT = 0.9;
+// Soft kiss — enough to collage, not enough to staircase.
+const MAX_OVERLAP = 0.18;
+const MAX_OVERLAP_PORTRAIT = 0.26;
+const MIN_SEP = 0.32;
+const MIN_SEP_PORTRAIT = 0.22;
+const TARGET_ASPECT = 1.15;
+const ASPECT_SOFT = 1.5;
 
 function hashSeed(input) {
   let h = 2166136261;
@@ -101,8 +100,7 @@ function inBounds(body, board, margin) {
 
 /**
  * Chrome holes for a full-bleed phone board.
- * Only back + bottom pill: L/R float over tiles. Side holes forced a tall
- * spine that read as a scared vertical stack instead of a cloud.
+ * Only back + bottom pill: L/R float over tiles.
  * @param {{ width: number, height: number }} board
  * @param {{ control?: number, pad?: number }=} opts
  * @returns {{ x: number, y: number, w: number, h: number }[]}
@@ -116,7 +114,6 @@ export function phoneChromeHoles(board, opts = {}) {
   const gap = 8;
   const backW = control + gap * 2;
   const backH = control + gap * 2;
-  // Slim bottom strip so tiles can still sit beside the pill.
   const bottomH = Math.round(control * 1.35 + gap * 2);
   return [
     { x: Math.round((w - backW) / 2), y: Math.max(0, pad - gap), w: backW, h: backH },
@@ -159,15 +156,29 @@ function fits(body, placed, board, margin, holes, maxOverlap, minSep) {
   return true;
 }
 
-function clusterCentroid(list, fallback) {
-  if (!list.length) return fallback;
-  let sx = 0;
-  let sy = 0;
-  for (const body of list) {
-    sx += body.cx;
-    sy += body.cy;
+function boundsOf(list) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const item of list) {
+    const box = rotatedBox(item.w, item.h, item.rot);
+    minX = Math.min(minX, item.cx - box.w / 2);
+    maxX = Math.max(maxX, item.cx + box.w / 2);
+    minY = Math.min(minY, item.cy - box.h / 2);
+    maxY = Math.max(maxY, item.cy + box.h / 2);
   }
-  return { cx: sx / list.length, cy: sy / list.length };
+  return {
+    minX,
+    maxX,
+    minY,
+    maxY,
+    w: maxX - minX,
+    h: maxY - minY,
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+    aspect: (maxX - minX) / Math.max(1, maxY - minY),
+  };
 }
 
 /**
@@ -183,7 +194,6 @@ export function layoutScatter(items, board, options = {}) {
   const portrait = board.height > board.width * 1.05;
   const maxOverlap = options.maxOverlap ?? (portrait ? MAX_OVERLAP_PORTRAIT : MAX_OVERLAP);
   const minSep = options.minSep ?? (portrait ? MIN_SEP_PORTRAIT : MIN_SEP);
-  // Phone full-bleed board: small edge margin; chrome is carved out as holes.
   const margin = options.margin ?? (portrait ? 8 : MARGIN);
   const holes = Array.isArray(options.holes) ? options.holes : [];
   const rand = mulberry32(hashSeed(options.seed));
@@ -193,22 +203,34 @@ export function layoutScatter(items, board, options = {}) {
   const cy0 = board.height / 2;
 
   const rotCap = portrait ? MAX_ROT_PORTRAIT : MAX_ROT;
-  const rots = items.map(() => (rand() * 2 - 1) * rotCap);
-  const jitters = items.map(() => (rand() - 0.5) * 16);
+  // Alternate sign bias so a run of landscape tiles does not lean one way.
+  const rots = items.map((_, i) => {
+    const mag = 0.35 + rand() * 0.65;
+    const sign = i % 2 === 0 ? -1 : 1;
+    // Small chance to flip, still seeded.
+    const flip = rand() < 0.22 ? -1 : 1;
+    return sign * flip * mag * rotCap;
+  });
+  const jitters = items.map(() => (rand() - 0.5) * 20);
   const order = items.map((_, i) => i);
-  // Stable shuffle from the same PRNG.
   for (let i = order.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rand() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
 
+  // Mid-board collage disc on phone; desktop uses the full content box.
+  const cloudH = portrait ? innerH * (count <= 5 ? 0.44 : count <= 8 ? 0.5 : 0.58) : innerH;
+  const cloudW = portrait ? innerW * 0.98 : innerW;
+  const rx = cloudW / 2;
+  const ry = cloudH / 2;
+
   const sizeFor = (item, budget) => {
     const aspect = item.width > 0 && item.height > 0 ? item.width / item.height : 1;
     let w = Math.sqrt(budget * aspect);
     let h = w / aspect;
-    // Phone: larger tiles on thin pages; heavy pages stay shorter so they fan sideways.
-    const maxW = innerW * (portrait ? (count <= 7 ? 0.64 : 0.56) : 0.52);
-    const maxH = innerH * (portrait ? (count <= 7 ? 0.3 : 0.2) : 0.52);
+    // Leave room for two columns on a phone.
+    const maxW = (portrait ? cloudW : innerW) * (portrait ? (count <= 5 ? 0.62 : count <= 8 ? 0.52 : 0.44) : 0.46);
+    const maxH = (portrait ? cloudH : innerH) * (portrait ? (count <= 5 ? 0.42 : count <= 8 ? 0.34 : 0.26) : 0.44);
     if (w > maxW) {
       w = maxW;
       h = w / aspect;
@@ -224,38 +246,50 @@ export function layoutScatter(items, board, options = {}) {
   };
 
   const baseFill = portrait ? FILL_PORTRAIT : FILL;
-  // Heavy pages shrink a little so the pile does not become a wall.
   const fill =
-    count >= 10 ? baseFill * (portrait ? 0.88 : 0.82) : count <= 3 ? baseFill * 1.08 : baseFill;
-  let budget = (innerW * innerH * fill) / count;
+    count >= 10 ? baseFill * (portrait ? 0.92 : 0.85) : count <= 3 ? baseFill * 1.06 : baseFill;
+  // Size tiles against the collage disc, not the empty phone chrome.
+  let budget = ((portrait ? cloudW * cloudH : innerW * innerH) * fill) / count;
 
-  // Phone: wider spiral so the pile grows as a mass, not a tall spine.
   const cloudAspect = portrait
-    ? count >= 10
-      ? 1.45
-      : 1.32
+    ? cloudW / Math.max(1, cloudH)
     : Math.min(TARGET_ASPECT, Math.max(0.85, Math.sqrt(innerW / Math.max(innerH, 1))));
-  const spiralX = Math.sqrt(cloudAspect);
-  const spiralY = 1 / Math.sqrt(cloudAspect);
-  const aspectSoft = portrait ? 1.4 : ASPECT_SOFT;
-  const aspectTarget = portrait ? (count >= 10 ? 0.85 : 0.9) : TARGET_ASPECT;
-  const aspectFloor = portrait ? 0.75 : 0.75;
+  const spiralX = Math.sqrt(Math.max(cloudAspect, 0.7));
+  const spiralY = 1 / Math.sqrt(Math.max(cloudAspect, 0.7));
+  const aspectTarget = portrait ? 1.05 : TARGET_ASPECT;
+  const aspectFloor = portrait ? 0.78 : 0.75;
 
-  const runningAspect = (seated, body) => {
-    const list = seated.concat(body);
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const item of list) {
-      const box = rotatedBox(item.w, item.h, item.rot);
-      minX = Math.min(minX, item.cx - box.w / 2);
-      maxX = Math.max(maxX, item.cx + box.w / 2);
-      minY = Math.min(minY, item.cy - box.h / 2);
-      maxY = Math.max(maxY, item.cy + box.h / 2);
-    }
-    return (maxX - minX) / Math.max(1, maxY - minY);
+  const inCloud = (body, pad = 1.08) => {
+    if (!portrait) return true;
+    const ex = (body.cx - cx0) / (rx * pad);
+    const ey = (body.cy - cy0) / (ry * pad);
+    return ex * ex + ey * ey <= 1;
   };
+
+  // Seeded brick lattice keeps phone pages wide; spiral alone drifts into a spine.
+  const brickSlots = (() => {
+    if (!portrait) return [];
+    const cols = count <= 4 ? 2 : count <= 9 ? 2 : 3;
+    const rows = Math.ceil(count / cols);
+    const slots = [];
+    let left = count;
+    for (let row = 0; row < rows; row += 1) {
+      const rowCount = Math.min(cols, left);
+      left -= rowCount;
+      const y = cy0 + ((row + 0.5) / rows - 0.5) * ry * 1.35;
+      const stagger = (row % 2 === 0 ? -1 : 1) * rx * 0.1;
+      for (let col = 0; col < rowCount; col += 1) {
+        const x = cx0 + ((col + 0.5) / rowCount - 0.5) * rx * 1.9 + stagger;
+        slots.push({ cx: x, cy: y });
+      }
+    }
+    // Stable shuffle so slot assignment varies by seed, not by paint order.
+    for (let i = slots.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [slots[i], slots[j]] = [slots[j], slots[i]];
+    }
+    return slots;
+  })();
 
   const pack = (scale) => {
     const next = new Array(count);
@@ -264,28 +298,52 @@ export function layoutScatter(items, board, options = {}) {
       const item = items[index];
       const { w, h } = sizeFor(item, budget * scale * scale);
       const rot = rots[index];
-      let balanced = null;
-      let balancedDist = Infinity;
+      let best = null;
+      let bestScore = Infinity;
       let fallback = null;
       let fallbackScore = Infinity;
 
-      const pile = clusterCentroid(seated, { cx: cx0, cy: cy0 });
-      // Grow from the living pile centre so later tiles nest instead of orbit.
-      const candidates = [{ cx: pile.cx, cy: pile.cy }];
+      const candidates = [{ cx: cx0, cy: cy0, r: 0 }];
+      const slot = brickSlots[seated.length];
+      if (slot) {
+        const jx = jitters[index] * 1.1;
+        const jy = jitters[(index + 3) % count] * 1.1;
+        candidates.push(
+          { cx: slot.cx + jx, cy: slot.cy + jy, r: 0 },
+          { cx: slot.cx - jy, cy: slot.cy + jx * 0.6, r: 8 },
+          { cx: slot.cx + jy * 0.8, cy: slot.cy - jx, r: 8 },
+        );
+      }
+      if (portrait && seated.length) {
+        const lane = Math.max(44, Math.round(w * 0.58));
+        const nudge = jitters[index] * 0.4;
+        for (const other of seated) {
+          candidates.push(
+            { cx: other.cx - lane, cy: other.cy + nudge, r: lane },
+            { cx: other.cx + lane, cy: other.cy - nudge, r: lane },
+            { cx: other.cx - lane * 0.65, cy: other.cy - other.h * 0.62, r: lane },
+            { cx: other.cx + lane * 0.65, cy: other.cy - other.h * 0.62, r: lane },
+            { cx: other.cx - lane * 0.65, cy: other.cy + other.h * 0.62, r: lane },
+            { cx: other.cx + lane * 0.65, cy: other.cy + other.h * 0.62, r: lane },
+          );
+        }
+      }
       const golden = Math.PI * (3 - Math.sqrt(5));
       const jitter = jitters[index];
-      const steps = portrait ? 460 : 340;
-      const step = portrait ? 3.2 : 4.5;
-      const preferR = portrait ? Math.min(innerW, innerH) * 0.58 : Math.min(innerW, innerH) * 0.55;
+      const steps = portrait ? 360 : 340;
       for (let k = 0; k < steps; k += 1) {
-        const r = 4 + k * step + jitter;
-        const a = k * golden + index * 0.7;
+        // Parameter t walks 0..1 across the collage disc.
+        const t = (k + 0.5) / steps;
+        const rNorm = Math.sqrt(t);
+        const a = k * golden + index * 0.85 + jitter * 0.02;
         candidates.push({
-          cx: pile.cx + Math.cos(a) * r * spiralX,
-          cy: pile.cy + Math.sin(a) * r * spiralY,
-          r,
+          cx: cx0 + Math.cos(a) * rNorm * rx * spiralX * 0.92,
+          cy: cy0 + Math.sin(a) * rNorm * ry * spiralY * 0.92,
+          r: rNorm * Math.min(rx, ry),
         });
       }
+
+      const before = seated.length ? boundsOf(seated) : null;
 
       for (const spot of candidates) {
         const body = {
@@ -297,50 +355,57 @@ export function layoutScatter(items, board, options = {}) {
         };
         if (!fits(body, seated, board, margin, holes, maxOverlap, minSep)) continue;
 
-        let contact = 0;
+        const after = boundsOf(seated.concat(body));
+        const distBoard = Math.hypot(body.cx - cx0, body.cy - cy0);
         let maxTouch = 0;
         for (const other of seated) {
-          const touch = overlapFraction(body, other);
-          if (touch > 0) {
-            contact += 1;
-            maxTouch = Math.max(maxTouch, touch);
-          }
+          maxTouch = Math.max(maxTouch, overlapFraction(body, other));
         }
 
-        const distBoard = (body.cx - cx0) ** 2 + (body.cy - cy0) ** 2;
-        const distPile = (body.cx - pile.cx) ** 2 + (body.cy - pile.cy) ** 2;
-        const aspect = seated.length ? runningAspect(seated, body) : aspectTarget;
-        const reach = typeof spot.r === 'number' ? spot.r : Math.sqrt(distPile);
-        const roundEnough = portrait
-          ? aspect >= aspectFloor && aspect <= aspectSoft && reach <= preferR
-          : aspect <= aspectSoft && reach <= preferR;
-        // Prefer a mild kiss with the pile once two tiles are down.
-        const wantsContact = seated.length >= 2;
-        const goodContact = !wantsContact || (contact > 0 && maxTouch >= 0.02);
-        if (roundEnough && goodContact && distPile < balancedDist) {
-          balancedDist = distPile;
-          balanced = body;
-          if (distPile < 28 * 28) break;
-        }
+        const wide = Math.max(0, after.aspect - aspectTarget);
+        const tall = Math.max(0, aspectFloor - after.aspect);
+        const nest = Math.max(0, maxTouch - 0.1) * 280;
+        const widen =
+          before && after.w > before.w + 4 && after.aspect > before.aspect
+            ? -180
+            : before && after.h > before.h + 8 && after.aspect < before.aspect
+              ? 220
+              : 0;
+        const column =
+          portrait && seated.length >= 1
+            ? Math.max(0, 52 - Math.abs(body.cx - cx0)) * 2.8
+            : 0;
+        const side = portrait ? -Math.min(70, Math.abs(body.cx - cx0)) * 1.2 : 0;
+        const tooTall = portrait && after.h > cloudH * 1.05 ? (after.h - cloudH) * 3 : 0;
 
-        const wide = Math.max(0, aspect - aspectTarget);
-        const tall = Math.max(0, aspectFloor - aspect);
-        const far = Math.max(0, reach - preferR);
-        const lonely = wantsContact && contact === 0 ? 1 : 0;
+        const slotPull =
+          slot != null
+            ? Math.hypot(body.cx - slot.cx, body.cy - slot.cy) * (portrait ? 1.6 : 0)
+            : 0;
         const score =
-          Math.sqrt(distPile) * (portrait ? 2.2 : 7) +
-          Math.sqrt(distBoard) * (portrait ? 1.0 : 3) +
-          wide * wide * 70000 +
-          tall * tall * (portrait ? 320000 : 24000) +
-          far * far * 5 +
-          lonely * 120;
-        if (score < fallbackScore) {
+          distBoard * (portrait ? 0.55 : 4) +
+          wide * wide * 30000 +
+          tall * tall * (portrait ? 650000 : 28000) +
+          nest +
+          widen +
+          column +
+          side +
+          tooTall +
+          slotPull;
+
+        if (inCloud(body)) {
+          if (score < bestScore) {
+            bestScore = score;
+            best = body;
+            if (seated.length === 0 && distBoard < 18) break;
+          }
+        } else if (score < fallbackScore) {
           fallbackScore = score;
           fallback = body;
         }
       }
 
-      const found = balanced || fallback;
+      const found = best || fallback;
       if (!found) return null;
       seated.push(found);
       next[index] = found;
@@ -348,9 +413,8 @@ export function layoutScatter(items, board, options = {}) {
     return next;
   };
 
-  // Grow to the largest capped-overlap size that still packs, then shrink.
   let placed = null;
-  let lo = portrait ? 0.5 : 0.32;
+  let lo = portrait ? 0.6 : 0.35;
   let hi = portrait ? 1.35 : 1.08;
   for (let i = 0; i < 12; i += 1) {
     const mid = (lo + hi) / 2;
@@ -397,9 +461,37 @@ export function layoutScatter(items, board, options = {}) {
     return pose;
   });
 
-  // Soft settle. Keep it gentle so the pile does not collapse into a column.
-  const settleSteps = portrait ? 10 : 28;
-  const settlePull = portrait ? 0.018 : 0.03;
+  // Grow tiles in place so a successful sparse pack still fills the collage.
+  const growSteps = portrait ? 10 : 6;
+  for (let step = 0; step < growSteps; step += 1) {
+    let grew = false;
+    for (let i = 0; i < count; i += 1) {
+      const body = poses[i];
+      const aspect = body.w / Math.max(1, body.h);
+      const nextW = Math.round(body.w * 1.06);
+      const nextH = Math.max(24, Math.round(nextW / aspect));
+      if (nextW <= body.w) continue;
+      const trial = {
+        ...body,
+        w: nextW,
+        h: nextH,
+        x: Math.round(body.cx - nextW / 2),
+        y: Math.round(body.cy - nextH / 2),
+      };
+      trial.cx = trial.x + trial.w / 2;
+      trial.cy = trial.y + trial.h / 2;
+      const others = poses.filter((_, j) => j !== i);
+      if (fits(trial, others, board, margin, holes, maxOverlap, minSep)) {
+        poses[i] = trial;
+        grew = true;
+      }
+    }
+    if (!grew) break;
+  }
+
+  // Very light settle — heavy settle collapsed the collage into a column.
+  const settleSteps = portrait ? 6 : 20;
+  const settlePull = portrait ? 0.012 : 0.025;
   for (let step = 0; step < settleSteps; step += 1) {
     for (let i = 0; i < count; i += 1) {
       const body = poses[i];
@@ -417,7 +509,6 @@ export function layoutScatter(items, board, options = {}) {
     }
   }
 
-  // Recenter the whole cluster so its bounding box sits on the board middle.
   const clusterBounds = (list) => {
     let minX = Infinity;
     let minY = Infinity;
@@ -481,7 +572,6 @@ export function layoutScatter(items, board, options = {}) {
 
 /**
  * Pairwise rotated-AABB overlap test for settled poses.
- * Pass padding 0 for any contact; positive padding requires a gap.
  * @param {{ x: number, y: number, w: number, h: number, rot: number }[]} poses
  * @param {number=} padding
  */
