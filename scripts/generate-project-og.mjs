@@ -19,7 +19,7 @@ const { parse } = require('yaml');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'public/og/projects');
 const BG_PATH = join(ROOT, 'public/og/bg.jpg');
-const FONT_PATH = join(ROOT, 'public/fonts/ABCAreal-Medium.woff2');
+const FONT_PATH = join(ROOT, 'public/fonts/ABCAreal-Regular.woff2');
 const WIDTH = 1200;
 const HEIGHT = 630;
 
@@ -62,7 +62,7 @@ function cardHtml({ title, years, bgData, fontData }) {
 @font-face {
   font-family: "ABC Areal";
   src: url("${fontData}") format("woff2");
-  font-weight: 500;
+  font-weight: 400;
   font-style: normal;
   font-display: block;
 }
@@ -87,20 +87,20 @@ html, body {
   color: #fff;
 }
 .stack {
-  max-width: 720px;
+  max-width: 900px;
 }
 .title {
   margin: 0;
-  font-size: 40px;
-  line-height: 48px;
-  font-weight: 500;
+  font-size: 49.62px;
+  line-height: 52px;
+  font-weight: 400;
   color: #fff;
 }
 .years {
   margin: 12px 0 0;
-  font-size: 40px;
-  line-height: 48px;
-  font-weight: 500;
+  font-size: 49.62px;
+  line-height: 52px;
+  font-weight: 400;
   color: rgba(255, 255, 255, 0.55);
 }
 </style>
@@ -122,7 +122,7 @@ async function main() {
     process.exit(1);
   }
   if (!existsSync(FONT_PATH)) {
-    console.error('Missing public/fonts/ABCAreal-Medium.woff2');
+    console.error('Missing public/fonts/ABCAreal-Regular.woff2');
     process.exit(1);
   }
 
