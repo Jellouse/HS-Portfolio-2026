@@ -6,16 +6,18 @@ interface Props {
   title: string;
   description: string;
   image?: ImageMetadata;
+  /** Site-root or absolute URL for a prebuilt 1200×630 OG asset. */
+  imageUrl?: string;
   type?: 'website' | 'article';
   jsonLd?: unknown;
   noindex?: boolean;
 }
 
-const { title, description, image, type = 'website', jsonLd, noindex = false } = Astro.props;
+const { title, description, image, imageUrl, type = 'website', jsonLd, noindex = false } = Astro.props;
 
 const path = Astro.url.pathname;
 const canonical = new URL(path.endsWith('/') || /\.[a-z0-9]+$/i.test(path) ? path : `${path}/`, Astro.site);
-const og = image
+const og = !imageUrl && image
   ? await getImage({
       src: image,
       width: Math.min(1200, image.width),
@@ -27,10 +29,17 @@ const og = image
     })
   : null;
 
-const useDefault = Astro.url.pathname === '/' || !og;
-const ogUrl = useDefault ? new URL('/og/og-2026-11-1.jpg', Astro.site).href : new URL(og!.src, Astro.site).href;
-const ogW = useDefault ? 1200 : og!.attributes.width ?? Math.min(1200, image!.width);
-const ogH = useDefault ? 630 : og!.attributes.height ?? Math.min(630, image!.height);
+const customUrl = imageUrl
+  ? /^https?:\/\//i.test(imageUrl)
+    ? imageUrl
+    : new URL(imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`, Astro.site).href
+  : null;
+const useDefault = Astro.url.pathname === '/' || (!customUrl && !og);
+const ogUrl = useDefault
+  ? new URL('/og/og-2026-11-1.jpg', Astro.site).href
+  : customUrl ?? new URL(og!.src, Astro.site).href;
+const ogW = useDefault || customUrl ? 1200 : og!.attributes.width ?? Math.min(1200, image!.width);
+const ogH = useDefault || customUrl ? 630 : og!.attributes.height ?? Math.min(630, image!.height);
 const ogType = 'image/jpeg';
 const json = jsonLd
   ? JSON.stringify(jsonLd).replace(/</g, '\u003c')
