@@ -15,43 +15,40 @@ import {
   scatterComposition,
 } from '../src/lib/gallery-scatter.mjs';
 
-const out = process.argv[2] || '/opt/cursor/artifacts/scatter-ref-validate.html';
+const out = process.argv[2] || '/opt/cursor/artifacts/scatter-trace/ref-validate.html';
 
-// Measured from the reference screenshot: 10 tiles, landscape majority + squares.
-// Aspects mirror the Analogue Store collage (3:2, 5:4, 1:1, 4:3).
+// True aspects recovered from the clean phone PNG (AABB + fill).
 export const REF_ITEMS = [
-  { width: 1500, height: 1000 }, // 3:2 landscape
-  { width: 1250, height: 1000 }, // 5:4 landscape
-  { width: 1000, height: 1000 }, // square
-  { width: 1500, height: 1000 }, // 3:2
-  { width: 1000, height: 1000 }, // square (steep rot candidate)
-  { width: 1333, height: 1000 }, // 4:3
-  { width: 1500, height: 1000 }, // 3:2
-  { width: 1000, height: 1000 }, // square
-  { width: 1500, height: 1000 }, // 3:2
-  { width: 1250, height: 1000 }, // 5:4
+  { width: 1790, height: 1000 },
+  { width: 1300, height: 1000 },
+  { width: 850, height: 1000 },
+  { width: 1690, height: 1000 },
+  { width: 1020, height: 1000 },
+  { width: 1670, height: 1000 },
+  { width: 1790, height: 1000 },
+  { width: 1280, height: 1000 },
+  { width: 1730, height: 1000 },
+  { width: 1300, height: 1000 },
 ];
 
-// Targets from reference measurement (phone white board ~350×~780 usable).
+// Targets from the clean phone reference (750×1344), scaled to this board.
 const GATES = {
   overlaps: 0,
-  // ~0.44 of the white gallery band ≈ ~0.34–0.40 of the full phone frame.
   coverMin: 0.33,
   coverMax: 0.55,
   clusterWMin: 0.82,
-  clusterHMin: 0.58,
-  clusterHMax: 0.88,
-  // Portrait board: reference cluster is wide and tall (~0.5–0.7 W/H).
-  aspectMin: 0.45,
+  clusterHMin: 0.7,
+  clusterHMax: 0.92,
+  aspectMin: 0.5,
   aspectMax: 0.85,
-  centerXMax: 18,
-  centerYMax: 48,
-  rotAbsMax: 12.05,
-  rotAbsMinPeak: 3,
+  centerXMax: 28,
+  centerYMax: 140,
+  rotAbsMax: 34.05,
+  rotAbsMinPeak: 8,
 };
 
-const board = { width: 350, height: 828 };
-const holes = phoneChromeHoles(board);
+const board = { width: 750, height: 1344 };
+const holes = phoneChromeHoles(board, { control: 56, pad: 28 });
 const poses = layoutScatter(REF_ITEMS, board, { seed: 'analogue-store-ref', holes });
 const comp = scatterComposition(poses, board);
 
@@ -117,7 +114,7 @@ const html = `<!doctype html>
 <div class="row">
   <figure>
     <figcaption>Reference (johann.space)</figcaption>
-    <img class="ref" src="./scatter-reference.jpg" alt="reference">
+    <img class="ref" src="./ref-phone.png" alt="reference">
   </figure>
   <figure>
     <figcaption>Packed result (${REF_ITEMS.length} tiles, same aspect mix)</figcaption>
