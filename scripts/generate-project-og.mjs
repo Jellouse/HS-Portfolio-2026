@@ -95,6 +95,7 @@ html, body {
   line-height: 52px;
   font-weight: 400;
   color: #fff;
+  text-wrap: balance;
 }
 .years {
   margin: 12px 0 0;
