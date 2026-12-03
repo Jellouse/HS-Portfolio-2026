@@ -1,0 +1,53 @@
+title: Film case
+year: 2026
+published: true
+summary: >-
+  A 3D printed case that holds 3 35mm film canisters. It uses embedded magnets
+  for a secure closure. This project has taught me what it is like to use 3D
+  printing for production. Very stressful.
+rounded: true
+info:
+  - label: With
+    value: Analogue
+    href: https://analogueagency.com/
+  - label: Material
+    value: PLA
+  - label: Role
+    value: Concept, Design, Production
+processFromFolder: false
+blocks:
+  - discriminant: image
+    value:
+      src: /src/content/projects/film-case/blocks/0/value/src.jpg
+      gallery: product
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/film-case/blocks/1/value/src.jpg
+      gallery: product
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/film-case/blocks/2/value/src.jpg
+      gallery: product
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/film-case/blocks/3/value/src.jpg
+      gallery: product
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/film-case/blocks/4/value/src.jpg
+      gallery: none
+      frame: default
+      flush: false
+      outline: false
