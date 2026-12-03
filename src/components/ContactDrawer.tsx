@@ -4,7 +4,13 @@ import { isTypingTarget } from '../lib/browser';
 import { canChromeVt, reduceMotion, runChromeVt } from '../lib/chrome-vt';
 import { contactChoiceRows, contactService, isContactPreset } from '../lib/contact-services';
 import { typePx } from '../lib/type-scale';
-import { playSnick } from '../scripts/ui-sound';
+import {
+  clearBackSkip,
+  playBackSound,
+  playSelectSound,
+  playSnick,
+  playUiSound,
+} from '../scripts/ui-sound';
 
 const TITLES: Record<number, string> = {
   1: 'What can i help you with?',
@@ -197,6 +203,7 @@ export default function ContactDrawer(_props: { email: string }) {
         project: '',
         email: '',
       });
+      void playUiSound('transition');
       // The button that opened the form is under the pointer. Without this, the
       // option that lands there would show its hover state before the pointer
       // has moved, so a fresh screen would look part-selected.
@@ -277,7 +284,9 @@ export default function ContactDrawer(_props: { email: string }) {
       pressed.current?.classList.remove('is-pressed');
       pressed.current = el;
       el.classList.add('is-pressed');
-      playSnick();
+      // Back sound fires in go(-1) so the leave action always owns it (click,
+      // keyup, Escape). Press only snicks non-back controls.
+      if (!el.classList.contains('arrow-back')) playSnick();
     };
     const release = () => {
       pressed.current?.classList.remove('is-pressed');
@@ -363,10 +372,12 @@ export default function ContactDrawer(_props: { email: string }) {
           body: JSON.stringify({ service: svc, project: proj, email: mail }),
         });
         if (!res.ok) throw new Error(String(res.status));
+        void playUiSound('success');
         announce(THANKS);
       } catch {
         const m = 'That didn’t go through. Please email hello@humansize.de instead.';
         setMsg(m);
+        void playUiSound('error');
         announce(m);
       }
     })();
@@ -379,13 +390,33 @@ export default function ContactDrawer(_props: { email: string }) {
     return false;
   };
 
+  const leaveToHome = () => {
+    playBackSound();
+    // Open plays transition; leave must too. Drop any Back suppress so it
+    // cannot swallow this paired level change.
+    clearBackSkip();
+    void playUiSound('transition');
+    close();
+  };
+
   const go = (dir: 1 | -1, s = stepRef.current, ok = isFilled(s)) => {
     if (moving.current) return;
-    if (dir === -1 && s === 1) {
-      close();
+    if (dir === -1) {
+      if (s === 1) {
+        leaveToHome();
+        return;
+      }
+      // In-form step back: Back owns the cue and suppresses the chrome VT transition.
+      playBackSound();
+      setStepChrome(Math.min(3, Math.max(1, s + dir)));
       return;
     }
-    if (dir === 1 && !ok) return;
+    if (dir === 1 && !ok) {
+      void playUiSound('error');
+      if (s === 3) emailInput.current?.reportValidity();
+      else if (s === 2) text.current?.focus();
+      return;
+    }
     if (dir === 1 && s === 3) return void send();
     setStepChrome(Math.min(3, Math.max(1, s + dir)));
   };
@@ -444,6 +475,8 @@ export default function ContactDrawer(_props: { email: string }) {
     const value = el.dataset.service ?? '';
     serviceRef.current = value;
     if (service !== value) flushSync(() => setService(value));
+    // L/R through the service chips (Retail store, Prototype, …).
+    playSelectSound();
   };
 
   useEffect(() => {
@@ -461,7 +494,7 @@ export default function ContactDrawer(_props: { email: string }) {
         e.preventDefault();
         if (e.repeat) return;
         clearPress();
-        close();
+        leaveToHome();
         return;
       }
       if (e.key === 'Tab' && panel.current) {
@@ -498,12 +531,13 @@ export default function ContactDrawer(_props: { email: string }) {
           pressKey.current = e.key;
           pressed.current = target;
           target.classList.add('is-pressed');
-          playSnick();
+          // ArrowUp back sound plays in go(-1) on keyup; Down still snicks on press.
+          if (e.key !== 'ArrowUp') playSnick();
           return;
         }
         if (e.key === 'Backspace') {
           e.preventDefault();
-          if (!e.repeat) close();
+          if (!e.repeat) go(-1, 1);
         }
         return;
       }
@@ -536,7 +570,8 @@ export default function ContactDrawer(_props: { email: string }) {
       pressed.current?.classList.remove('is-pressed');
       pressed.current = el;
       el.classList.add('is-pressed');
-      playSnick();
+      // Back sound plays in go(-1) on keyup; other dirs snick on press.
+      if (dir !== 'up') playSnick();
     };
 
     const onKeyUp = (e: KeyboardEvent) => {

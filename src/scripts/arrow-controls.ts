@@ -1,7 +1,7 @@
 import { isExitKey, isTypingTarget } from '../lib/browser';
 import { routeAfterSnick } from './arrow-route';
 import { projectSections } from './project-sections';
-import { playSnick } from './ui-sound';
+import { armBackTransitionSuppress, playBackSound, playSnick, playUiSound } from './ui-sound';
 
 interface HorizontalStepper {
   left: () => boolean;
@@ -39,7 +39,9 @@ export function bindArrowControls({
   const press = (el: HTMLElement) => {
     root.querySelectorAll('.is-pressed').forEach((item) => item.classList.remove('is-pressed'));
     el.classList.add('is-pressed');
-    playSnick();
+    const isBack = el === back || el.classList.contains('arrow-back');
+    if (isBack) playBackSound();
+    else playSnick();
   };
 
   if (back) {
@@ -51,6 +53,7 @@ export function bindArrowControls({
         return;
       }
       const finish = () => {
+        armBackTransitionSuppress();
         if (backMode === 'arrow-return') {
           if (sessionStorage.getItem('arrow-return') === '1' && history.length >= 2) {
             sessionStorage.removeItem('arrow-return');
@@ -124,6 +127,7 @@ export function bindArrowControls({
         stopHold();
         return;
       }
+      void playUiSound('step');
       wait = Math.max(HOLD_FAST_MS, Math.round(wait * HOLD_DECAY));
       holdTimer = window.setTimeout(tick, wait);
     };
@@ -149,8 +153,10 @@ export function bindArrowControls({
     if (isVerticalStep || isHorizontalStep) {
       event.preventDefault();
       if (event.repeat) return;
-      if (stepControl(event.key)) startHold(event.key);
-      else if (el) press(el);
+      if (stepControl(event.key)) {
+        void playUiSound('step');
+        startHold(event.key);
+      } else if (el) press(el);
       return;
     }
 
