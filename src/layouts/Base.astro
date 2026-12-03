@@ -568,6 +568,7 @@ const site = await getSite();
       import { initScrollFade } from '../scripts/scroll-fade';
       import { initSiteScrollMotion } from '../scripts/site-scroll-motion';
       import { bindPressScale } from '../lib/press-scale';
+      import { bootUiSounds } from '../scripts/ui-sound';
       import '../scripts/shop-page-boot';
       initSiteChrome();
       bindPressScale();
@@ -575,6 +576,7 @@ const site = await getSite();
       initSiteScrollMotion();
       initTextReveal();
       initScrollFade();
+      bootUiSounds();
 </script>
     
     <Analytics />

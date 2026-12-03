@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom';
 import { prefersReducedMotion } from './browser';
 import { clearPressScaleForVt } from './press-scale';
+import { playUiSound } from '../scripts/ui-sound';
 
 export type ChromeVtType = 'chrome-shrink' | 'chrome-grow';
 
@@ -25,6 +26,8 @@ export function runChromeVt(update: () => void, opts: ChromeVtOptions = {}): Pro
     delete root.dataset.vtPressClear;
     return Promise.resolve();
   }
+  // Contact steps, services chrome morphs, and other same-document level hops.
+  void playUiSound('transition');
   const flag = opts.flag ?? '';
   root.dataset.chromeVtRun = flag;
   if (flag === 'contact') {
