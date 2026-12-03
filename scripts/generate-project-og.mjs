@@ -11,6 +11,7 @@ import {
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
 import { yearRange } from '../src/lib/project-label.mjs';
 
 const require = createRequire(import.meta.url);
@@ -22,6 +23,7 @@ const BG_PATH = join(ROOT, 'public/og/bg.jpg');
 const FONT_PATH = join(ROOT, 'public/fonts/ABCAreal-Regular.woff2');
 const WIDTH = 1200;
 const HEIGHT = 630;
+const missingOnly = process.argv.includes('--missing');
 
 function escapeHtml(value) {
   return String(value)
@@ -117,6 +119,16 @@ html, body {
 </html>`;
 }
 
+async function launchBrowser() {
+  try {
+    return await chromium.launch();
+  } catch (first) {
+    console.log('og: Playwright Chromium missing; installing…');
+    execSync('npx playwright install chromium', { stdio: 'inherit', cwd: ROOT });
+    return await chromium.launch();
+  }
+}
+
 async function main() {
   if (!existsSync(BG_PATH)) {
     console.error('Missing public/og/bg.jpg');
@@ -130,17 +142,26 @@ async function main() {
   const projects = publishedProjects();
   mkdirSync(OUT_DIR, { recursive: true });
 
+  const targets = missingOnly
+    ? projects.filter((project) => !existsSync(join(OUT_DIR, `${project.slug}.jpg`)))
+    : projects;
+
+  if (!targets.length) {
+    console.log(missingOnly ? 'og: nothing missing' : 'og: no published projects');
+    return;
+  }
+
   const bgData = `data:image/jpeg;base64,${readFileSync(BG_PATH).toString('base64')}`;
   const fontData = `data:font/woff2;base64,${readFileSync(FONT_PATH).toString('base64')}`;
 
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage({
     viewport: { width: WIDTH, height: HEIGHT },
     deviceScaleFactor: 1,
   });
 
-  const keep = new Set();
-  for (const project of projects) {
+  const keep = new Set(projects.map((project) => `${project.slug}.jpg`));
+  for (const project of targets) {
     await page.setContent(cardHtml({ ...project, bgData, fontData }), { waitUntil: 'load' });
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -152,17 +173,18 @@ async function main() {
       quality: 80,
       clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT },
     });
-    keep.add(`${project.slug}.jpg`);
     console.log(`og: ${project.slug}`);
   }
 
   await browser.close();
 
-  for (const name of readdirSync(OUT_DIR)) {
-    if (!name.endsWith('.jpg')) continue;
-    if (keep.has(name)) continue;
-    rmSync(join(OUT_DIR, name));
-    console.log(`og: removed ${name}`);
+  if (!missingOnly) {
+    for (const name of readdirSync(OUT_DIR)) {
+      if (!name.endsWith('.jpg')) continue;
+      if (keep.has(name)) continue;
+      rmSync(join(OUT_DIR, name));
+      console.log(`og: removed ${name}`);
+    }
   }
 
   // Touch a tiny manifest so git sees the folder intent even if empty someday.
@@ -171,7 +193,7 @@ async function main() {
     '',
   );
 
-  console.log(`og: wrote ${projects.length} project image(s)`);
+  console.log(`og: wrote ${targets.length} project image(s)`);
 }
 
 main().catch((err) => {

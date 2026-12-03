@@ -35,14 +35,14 @@ File names are kebab-case. A module that both pages use lives in `src/lib/` or `
 3. Blocks are `text`, `image`, `pair`, `video`, or `process`. A text block can be a title, body, or both. `process` is an optional centred Process label and a two-column grid of photos and videos. The project page ends with a centred Info label and the info list, aligned to the image column. Gallery on an image, video, pair side, or process item puts that piece in Web, 3D, Object, or Space.
 4. Leave `published` off until the project has the images and alt text it needs.
 5. Put unknowns in `todo`. Those notes are not rendered.
-6. Run `npm run generate:og` and commit the new `public/og/projects/<slug>.jpg` before publishing. `check-content` fails if a published project is missing that file.
+6. Publishing is enough for the gallery. `npm run build` writes any missing `public/og/projects/<slug>.jpg` before the content check. Commit those JPEGs when you can so the next build has less to do.
 7. Update `src/pages/llms.txt.ts` only if you want a line the generator does not already build. It reads the collection.
 
 ## Project OG images
 
 Each published project page shares a 1200×630 JPEG at `public/og/projects/<slug>.jpg`. The card is the red gradient in `public/og/bg.jpg`, the project `title` in white, and the year line from `yearRange` (`year` / `yearEnd`) at about half opacity. No wordmark. Homepage and other pages keep `public/og/og-2026-11-1.jpg`. Shop products still use the product hero.
 
-These files are committed. Vercel does not regenerate them. After any change to a project's `title`, `year`, `yearEnd`, `published`, or slug, run `npm run generate:og` locally (Playwright Chromium) and commit the updated JPEGs. The script rewrites every published project and deletes stale files. `src/pages/work/[slug].astro` points Seo at that path when the file exists.
+`prebuild` runs `npm run generate:og:missing`, so a Keystatic publish that forgets the JPEG still deploys. Prefer committing the files: after a title, year, `yearEnd`, `published`, or slug change, run `npm run generate:og` locally (Playwright Chromium) and commit. That rewrite updates every published project and deletes stale files. `src/pages/work/[slug].astro` points Seo at that path when the file exists.
 
 ## Add a video to a process section
 
@@ -132,7 +132,7 @@ Defined in `src/styles/global.css`:
 - `npm run build` static pages plus the Keystatic server routes
 - `npm run preview` serve the build
 - `node scripts/shop-viewer-crops.mjs <dir>` rebuilds the shop gallery images from the vase masters. It reads each product's top-face center in the YAML and places that point on the shared line: desktop also lines up the top edge of the image, a phone also lines up the bottom of the vase. `smaller` lifts the phone line for that vase. A 2x export lands on the same picture.
-- `npm run generate:og` rebuilds every published project's Open Graph JPEG in `public/og/projects/` from `public/og/bg.jpg` and the project title/year. Commit the result. Needs Playwright Chromium (`npx playwright install chromium` once).
+- `npm run generate:og` rebuilds every published project's Open Graph JPEG in `public/og/projects/` from `public/og/bg.jpg` and the project title/year. Commit the result. Needs Playwright Chromium (`npx playwright install chromium` once). `npm run generate:og:missing` only writes absent files; `prebuild` runs that so deploys do not fail on a new published project.
 - `npm test` builds, then runs every spec in `tests/run.mjs`. It must pass before any merge.
 - `npm run test:quick` runs the specs without rebuilding. Filter with `node tests/run.mjs intro shop`.
 
