@@ -44,10 +44,19 @@ blocks:
       frame: default
       flush: false
       outline: false
-  - discriminant: image
+  - discriminant: pair
     value:
-      src: /src/content/projects/film-case/blocks/4/value/src.jpg
-      gallery: none
+      layout: pair
+      left: /src/content/projects/film-case/blocks/4/value/left.jpg
+      leftGallery: product
+      right: /src/content/projects/film-case/blocks/4/value/right.jpg
+      rightGallery: product
       frame: default
-      flush: false
       outline: false
+  - discriminant: process
+    value:
+      images:
+        - src: /src/content/projects/film-case/blocks/5/value/images/0/src.jpg
+          gallery: none
+          flush: false
+          outline: false
