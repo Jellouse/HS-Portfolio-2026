@@ -22,7 +22,7 @@ File names are kebab-case. A module that both pages use lives in `src/lib/` or `
 ## Where content lives
 
 - Site copy, email, about, socials: `src/content/site/site.yaml`
-- Homepage screens: `src/content/site/arrow-nav.yaml`, edited in Keystatic as Homepage. Web, 3D, Product, and Space galleries come from the Gallery field on each project image or video. The project title and summary are the headline and caption. Shop uses each product's Shop gallery images, desktop and mobile, with the product name and Learn more. The down button is the Contact screen (kind `contact`) and opens the contact form.
+- Homepage screens: `src/content/site/arrow-nav.yaml`, edited in Keystatic as Homepage. Web, 3D, Object, and Space galleries come from the Gallery field on each project image or video. The project title and summary are the headline and caption. Shop uses each product's Shop gallery images, desktop and mobile, with the product name and Learn more. The down button is the Contact screen (kind `contact`) and opens the contact form.
 - One folder per project: `src/content/projects/<slug>/index.yaml` plus images in that folder
 - Products: `src/content/products/<slug>/index.yaml`. Three groups: Product (`name`, order, description, SEO), Shop gallery (`overview` plus `viewer` desktop/mobile crops and face center), and Detail strip (`detail.cards`). Each card has an image, a label (caption or callout), fit, and one card is the shop vase (`hero`).
 - Image paths in YAML are absolute from the repo, like `/src/content/projects/atomic-ski/blocks/0/value/src.jpg`
@@ -32,7 +32,7 @@ File names are kebab-case. A module that both pages use lives in `src/lib/` or `
 
 1. `npm run dev` and open `/keystatic`, or duplicate a project folder.
 2. Set title, caption (`Name, Year`), order, summary (two or three sentences), info lines (`Key: Value`, optional link on the value), and blocks. Leave out unknown info lines.
-3. Blocks are `text`, `image`, `pair`, `video`, or `process`. A text block can be a title, body, or both. `process` is an optional centred Process label and a two-column grid of photos and videos. The project page ends with a centred Info label and the info list, aligned to the image column. Gallery on an image, video, pair side, or process item puts that piece in Web, 3D, Product, or Space.
+3. Blocks are `text`, `image`, `pair`, `video`, or `process`. A text block can be a title, body, or both. `process` is an optional centred Process label and a two-column grid of photos and videos. The project page ends with a centred Info label and the info list, aligned to the image column. Gallery on an image, video, pair side, or process item puts that piece in Web, 3D, Object, or Space.
 4. Leave `published` off until the project has the images and alt text it needs.
 5. Put unknowns in `todo`. Those notes are not rendered.
 6. Run `npm run generate:og` and commit the new `public/og/projects/<slug>.jpg` before publishing. `check-content` fails if a published project is missing that file.
@@ -53,7 +53,7 @@ Videos are not committed to the project's `process/` folder (that folder is phot
 3. Upload an mp4, webm, or mov (H.264 MP4 plays everywhere). The limit is 200 MB. A `.mov` is often HEVC and may only play in Safari; export as H.264 MP4 ("Most Compatible") if you can.
 4. In the project's Process block, add an item. Use Upload video on that item, or paste the URL into Video.
 5. Add a Poster still, or an Image, so the frame keeps its shape before the video loads. Alt text is optional. Flush and Outline work like they do on photos.
-6. To include it in a homepage gallery, set Gallery on that item (Web, 3D, Product, or Space).
+6. To include it in a homepage gallery, set Gallery on that item (Web, 3D, Object, or Space).
 7. If "Use process folder" is on, folder photos show first, then any videos from the Process list. To mix a video between photos, turn the folder off and list every item in the Process block, in order.
 
 In YAML, a process item can look like this (the `src` image is the poster if `poster` is omitted):
