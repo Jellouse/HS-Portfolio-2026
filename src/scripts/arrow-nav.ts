@@ -4,7 +4,15 @@ import { applyPrices } from './shop-price';
 import { initHeroBlob } from './hero-blob';
 import { mountFaceGlance, type FaceGlance } from './face-glance';
 import { introDebug } from './intro-debug';
-import { playSnick } from './ui-sound';
+import {
+  armBackTransitionSuppress,
+  backOwnsTransition,
+  clearBackSkip,
+  playBackSound,
+  playSelectSound,
+  playSnick,
+  playUiSound,
+} from './ui-sound';
 import { bindAppViewport, syncAppViewport } from '../lib/viewport-layout';
 import { isTraverse, leaveForRoute, routeAfterSnick, takeRoute } from './arrow-route';
 import type { ArrowDir, ArrowTree } from '../lib/arrow-nav';
@@ -366,7 +374,17 @@ export function initArrowNav(root: ParentNode = document) {
     board.hidden = false;
     // Layout needs a measured board; force a reflow after sizing.
     board.getBoundingClientRect();
-    paintScatterBoard(board, pageTiles(page), seed, { animate });
+    paintScatterBoard(board, pageTiles(page), seed, {
+      animate,
+      // Videos without a poster start as 16×10. Keep the measured frame on the
+      // slide so the next paint (resize, return) already has the real ratio.
+      onVideoSize: (index, width, height) => {
+        const item = page.items[index];
+        if (!item) return;
+        item.width = width;
+        item.height = height;
+      },
+    });
   };
 
   const showSlide = (index: number, morph = true) => {
@@ -1344,7 +1362,7 @@ export function initArrowNav(root: ParentNode = document) {
     const next = indexFromScrubX(clientX);
     if (next === slide) return;
     showSlide(next);
-    playSnick();
+    playSelectSound();
   };
 
   const hoverFine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -1415,7 +1433,7 @@ export function initArrowNav(root: ParentNode = document) {
     stopAutoplay();
     const step = () => {
       showSlide(slide + (dir === 'right' ? 1 : -1));
-      playSnick();
+      playSelectSound();
     };
     step();
     const holdFast = 80;
@@ -1434,9 +1452,12 @@ export function initArrowNav(root: ParentNode = document) {
     return true;
   };
 
-  const travel = (id: string, push: boolean) => {
+  const travel = (id: string, push: boolean, opts?: { back?: boolean }) => {
     if (id === screenId || (id !== 'landing' && !nodes.has(id))) return;
     if (intro.isPlaying()) intro.end();
+    // Back slot replaces the paired transition for this travel only.
+    if (opts?.back && backOwnsTransition()) clearBackSkip();
+    else void playUiSound('transition');
     // Release before cloning flights so a pressed scale does not ride the ghost.
     setPressed(null, null);
     nav.querySelectorAll('.is-pressed').forEach((el) => {
@@ -1846,6 +1867,7 @@ export function initArrowNav(root: ParentNode = document) {
     const node = screen();
     const backHref = nav.dataset.backHref;
     if (dir === 'up' && backHref && (full || screenId === start)) {
+      armBackTransitionSuppress();
       routeAfterSnick(backHref);
       return;
     }
@@ -1863,12 +1885,12 @@ export function initArrowNav(root: ParentNode = document) {
       }
     }
     if (dir === 'up' && full) {
-      if (node?.full) travel(node.parent === 'landing' ? 'landing' : node.parent, true);
+      if (node?.full) travel(node.parent === 'landing' ? 'landing' : node.parent, true, { back: true });
       else setFull(false);
       return;
     }
     if (dir === 'up' && node) {
-      travel(node.parent === 'landing' ? 'landing' : node.parent, true);
+      travel(node.parent === 'landing' ? 'landing' : node.parent, true, { back: true });
       return;
     }
     const next = child(screenId, dir);
@@ -1906,7 +1928,7 @@ export function initArrowNav(root: ParentNode = document) {
       const dir = scrollCarry > 0 ? 1 : -1;
       scrollCarry -= dir * SCROLL_SLIDE_PX;
       showSlide(slide + dir);
-      playSnick();
+      playSelectSound();
       steps += 1;
     }
   };
@@ -1942,7 +1964,12 @@ export function initArrowNav(root: ParentNode = document) {
       holdPointer = event.pointerId;
       holdTarget = button;
     }
-    if (!startHold(button.dataset.dir as Dir)) playSnick();
+    const dir = button.dataset.dir as Dir;
+    if (!startHold(dir)) {
+      // Landing up is Shop (mode=text). Only mode=back is the back control.
+      if (dir === 'up' && button.dataset.mode === 'back') playBackSound();
+      else playSnick();
+    }
   });
 
   const onPointerEnd = (event: PointerEvent, cancelled: boolean) => {
@@ -2089,7 +2116,7 @@ export function initArrowNav(root: ParentNode = document) {
     const next = hoverProgress(event.clientX).index;
     if (next !== slide) {
       showSlide(next);
-      playSnick();
+      playSelectSound();
     }
     if (hoveringDots) {
       const count = galleryPageCount(screen());
@@ -2125,7 +2152,10 @@ export function initArrowNav(root: ParentNode = document) {
         : nav.querySelector<HTMLElement>(`[data-dir="${dir}"]`);
     if (!button || button.hidden) return;
     setPressed(button, 'key', event.key);
-    if (backKey(event.key) || !startHold(dir)) playSnick();
+    if (backKey(event.key) || !startHold(dir)) {
+      if (backKey(event.key) || (dir === 'up' && button.dataset.mode === 'back')) playBackSound();
+      else playSnick();
+    }
   });
 
   // Capture phase so press clears before any other keyup work / paint, and
