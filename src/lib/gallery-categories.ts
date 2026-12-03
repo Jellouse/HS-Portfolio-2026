@@ -3,6 +3,6 @@ export const galleryCategoryValues = ['web', 'renders', 'product', 'space'] as c
 export const galleryCategories = [
   { label: 'Web', value: 'web' },
   { label: '3D', value: 'renders' },
-  { label: 'Product', value: 'product' },
+  { label: 'Object', value: 'product' },
   { label: 'Space', value: 'space' },
 ] as const;

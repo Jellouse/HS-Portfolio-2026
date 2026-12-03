@@ -36,7 +36,7 @@ export type ArrowSlide = {
   viewer?: { x: number; y: number; smaller: boolean };
 };
 
-/** One project page inside a Web / 3D / Product / Space gallery. */
+/** One project page inside a Web / 3D / Object / Space gallery. */
 export type ArrowPage = {
   slug: string;
   title: string;

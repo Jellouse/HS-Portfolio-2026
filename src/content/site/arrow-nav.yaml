@@ -51,8 +51,8 @@ nodes:
   - id: product
     parent: physical
     dir: left
-    label: Product
-    title: Product
+    label: Object
+    title: Object
     kind: gallery
   - id: space
     parent: physical
