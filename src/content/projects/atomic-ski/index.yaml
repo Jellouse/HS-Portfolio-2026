@@ -212,7 +212,7 @@ blocks:
     value:
       src: /src/content/projects/atomic-ski/blocks/21/value/src.jpg
       alt: Atomic ski goggles arranged in a curve, Atomic Ski website
-      gallery: renders
+      gallery: none
       frame: default
       flush: false
       outline: false
