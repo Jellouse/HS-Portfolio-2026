@@ -60,3 +60,19 @@ blocks:
           gallery: none
           flush: false
           outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/1/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/2/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/3/src.png
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/4/src.jpg
+          gallery: none
+          flush: false
+          outline: false
