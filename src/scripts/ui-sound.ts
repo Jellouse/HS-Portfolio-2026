@@ -154,7 +154,7 @@ export function defaultSoundConfig(): SoundConfig {
       menuClose: defaultSlot('none', { enabled: false }),
       intro: defaultSlot('sample', {
         sampleId: '/sounds/intro.wav',
-        volume: 0.46,
+        volume: 0.115,
         fadeInMs: 400,
       }),
       success: defaultSlot('sample', {

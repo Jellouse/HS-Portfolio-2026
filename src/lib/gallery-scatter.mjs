@@ -348,9 +348,9 @@ export function layoutScatter(items, board, options = {}) {
     count >= 10
       ? baseFill * (portrait ? 1.12 : 0.95)
       : count <= 2
-        ? baseFill * (portrait ? 1.22 : 1.55)
+        ? baseFill * (portrait ? 1.4 : 1.9)
         : count <= 4
-          ? baseFill * (portrait ? 1.16 : 1.35)
+          ? baseFill * (portrait ? 1.3 : 1.7)
           : baseFill * (portrait ? 1.08 : 1);
   let budget = ((portrait ? cloudW * cloudH : innerW * innerH) * fill) / count;
 
@@ -374,30 +374,30 @@ export function layoutScatter(items, board, options = {}) {
       (portrait ? cloudW : innerW) *
       (portrait
         ? count <= 5
-          ? 0.56
+          ? 0.62
           : count <= 8
             ? 0.44
             : 0.4
         : count <= 2
-          ? 0.4
+          ? 0.5
           : count <= 4
-            ? 0.34
+            ? 0.42
             : count <= 6
-              ? 0.26
+              ? 0.28
               : 0.21);
     const maxH =
       (portrait ? cloudH : innerH) *
       (portrait
         ? count <= 5
-          ? 0.26
+          ? 0.3
           : count <= 8
             ? 0.18
             : 0.16
         : count <= 2
-          ? 0.42
+          ? 0.52
           : count <= 4
-            ? 0.36
-            : 0.28);
+            ? 0.44
+            : 0.3);
     if (w > maxW) {
       w = maxW;
       h = w / aspect;
@@ -706,9 +706,9 @@ export function layoutScatter(items, board, options = {}) {
     : portrait
       ? 28
       : count <= 4
-        ? 18
+        ? 24
         : 10;
-  const growFactor = portrait ? 1.05 : count <= 4 ? 1.05 : 1.04;
+  const growFactor = portrait ? 1.05 : count <= 4 ? 1.06 : 1.04;
   for (let step = 0; step < growSteps; step += 1) {
     let grew = false;
     for (let i = 0; i < count; i += 1) {
