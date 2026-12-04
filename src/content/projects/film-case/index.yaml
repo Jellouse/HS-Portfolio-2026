@@ -44,10 +44,35 @@ blocks:
       frame: default
       flush: false
       outline: false
-  - discriminant: image
+  - discriminant: pair
     value:
-      src: /src/content/projects/film-case/blocks/4/value/src.jpg
-      gallery: none
+      layout: pair
+      left: /src/content/projects/film-case/blocks/4/value/left.jpg
+      leftGallery: none
+      right: /src/content/projects/film-case/blocks/4/value/right.jpg
+      rightGallery: product
       frame: default
-      flush: false
       outline: false
+  - discriminant: process
+    value:
+      images:
+        - src: /src/content/projects/film-case/blocks/5/value/images/0/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/1/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/2/src.jpg
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/3/src.png
+          gallery: none
+          flush: false
+          outline: false
+        - src: /src/content/projects/film-case/blocks/5/value/images/4/src.jpg
+          gallery: none
+          flush: false
+          outline: false
