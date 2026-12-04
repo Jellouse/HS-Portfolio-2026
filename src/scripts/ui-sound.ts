@@ -22,7 +22,7 @@ export type SlotSource = 'synth' | 'sample' | 'none';
 export type SlotConfig = {
   enabled: boolean;
   source: SlotSource;
-  /** Public URL for sample slots, e.g. `/sounds/select.wav`. */
+  /** Public URL for sample slots, e.g. `/sounds/select.mp3`. */
   sampleId: string | null;
   volume: number;
   rate: number;
@@ -112,7 +112,7 @@ export function defaultSoundConfig(): SoundConfig {
     slots: {
       tap: defaultSlot('none', { enabled: false, volume: 0.13, rate: 0.82, detune: -100 }),
       select: defaultSlot('sample', {
-        sampleId: '/sounds/select.wav',
+        sampleId: '/sounds/select.mp3',
         volume: 0.13,
         rate: 2.76,
         detune: -970,
@@ -123,7 +123,7 @@ export function defaultSoundConfig(): SoundConfig {
       back: defaultSlot('none', {
         enabled: false,
         source: 'sample',
-        sampleId: '/sounds/success.wav',
+        sampleId: '/sounds/success.mp3',
         rate: 1.87,
         detune: -1010,
         fadeOutMs: 2000,
@@ -153,16 +153,16 @@ export function defaultSoundConfig(): SoundConfig {
       }),
       menuClose: defaultSlot('none', { enabled: false }),
       intro: defaultSlot('sample', {
-        sampleId: '/sounds/intro.wav',
+        sampleId: '/sounds/intro.mp3',
         volume: 0.115,
         fadeInMs: 400,
       }),
       success: defaultSlot('sample', {
-        sampleId: '/sounds/success.wav',
+        sampleId: '/sounds/success.mp3',
         volume: 0.33,
       }),
       error: defaultSlot('sample', {
-        sampleId: '/sounds/error.wav',
+        sampleId: '/sounds/error.mp3',
         volume: 0.29,
       }),
       ambient: defaultSlot('none', {
@@ -222,7 +222,7 @@ async function playIntroWhenReady() {
       introAwaiting = false;
       return;
     }
-    if (slot.source === 'sample' && slot.sampleId) await ensureBuffer(slot.sampleId);
+    if (slot.source === 'sample' && slot.sampleId) await ensureBuffer(slot.sampleId, 'high');
     if (!introAwaiting) return;
     const ctx = wake();
     if (!ctx) return;
@@ -333,7 +333,7 @@ function playSynthSnick(volume = 1) {
   return SNICK_MS;
 }
 
-async function ensureBuffer(id: string): Promise<AudioBuffer | null> {
+async function ensureBuffer(id: string, priority: RequestPriority = 'auto'): Promise<AudioBuffer | null> {
   const hit = buffers.get(id);
   if (hit) return hit;
   const pending = decoding.get(id);
@@ -341,7 +341,7 @@ async function ensureBuffer(id: string): Promise<AudioBuffer | null> {
   if (!wake() || !ac) return null;
   const work = (async () => {
     try {
-      const res = await fetch(id);
+      const res = await fetch(id, { priority });
       if (!res.ok) return null;
       const data = await res.arrayBuffer();
       const buf = await ac!.decodeAudioData(data.slice(0));
@@ -594,7 +594,12 @@ export function snickRemaining(): number {
 export function bootUiSounds() {
   if (booted || typeof window === 'undefined') return;
   booted = true;
+  const intro = config.slots.intro;
+  if (intro.enabled && intro.source === 'sample' && intro.sampleId) {
+    void ensureBuffer(intro.sampleId, 'high');
+  }
   for (const id of SLOT_IDS) {
+    if (id === 'intro') continue;
     const slot = config.slots[id];
     if (slot.enabled && slot.source === 'sample' && slot.sampleId) void ensureBuffer(slot.sampleId);
   }
