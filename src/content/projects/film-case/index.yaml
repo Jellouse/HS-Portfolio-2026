@@ -48,7 +48,7 @@ blocks:
     value:
       layout: pair
       left: /src/content/projects/film-case/blocks/4/value/left.jpg
-      leftGallery: product
+      leftGallery: none
       right: /src/content/projects/film-case/blocks/4/value/right.jpg
       rightGallery: product
       frame: default
