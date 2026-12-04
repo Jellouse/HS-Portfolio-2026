@@ -547,8 +547,6 @@ html[data-vt-press-clear] :is(
   background-size: cover;
   background-position: center;
   transform-origin: center center;
-  /* Same soft lift as .hero-dials. */
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   will-change: transform, opacity;
 }
 

@@ -343,12 +343,15 @@ export function layoutScatter(items, board, options = {}) {
   const ry = cloudH / 2;
 
   const baseFill = portrait ? FILL_PORTRAIT : FILL;
+  // Sparse pages use more of the board; dense ones stay closer to the trace.
   const fill =
     count >= 10
       ? baseFill * (portrait ? 1.12 : 0.95)
-      : count <= 3
-        ? baseFill * 0.95
-        : baseFill * (portrait ? 1.08 : 1);
+      : count <= 2
+        ? baseFill * (portrait ? 1.22 : 1.55)
+        : count <= 4
+          ? baseFill * (portrait ? 1.16 : 1.35)
+          : baseFill * (portrait ? 1.08 : 1);
   let budget = ((portrait ? cloudW * cloudH : innerW * innerH) * fill) / count;
 
   const widthTemplate = portrait ? PHONE_REF_WIDTHS : DESKTOP_REF_WIDTHS;
@@ -361,16 +364,40 @@ export function layoutScatter(items, board, options = {}) {
       w = board.width * widthTemplate[index % widthTemplate.length] * scale;
       h = w / aspect;
     } else {
-      w = Math.sqrt(budget * scale * scale * aspect);
+      // Mild per-tile scale so sparse boards do not look uniform.
+      const variety = 0.82 + ((index * 37 + count * 11) % 100) / 100 * 0.42;
+      w = Math.sqrt(budget * scale * scale * aspect) * variety;
       h = w / aspect;
     }
-    // Reference phone tiles span ~24–39% of board width; desktop ~11–21%.
+    // Few tiles may take a larger share; dense boards keep the trace caps.
     const maxW =
       (portrait ? cloudW : innerW) *
-      (portrait ? (count <= 5 ? 0.5 : count <= 8 ? 0.44 : 0.4) : count <= 6 ? 0.23 : 0.21);
+      (portrait
+        ? count <= 5
+          ? 0.56
+          : count <= 8
+            ? 0.44
+            : 0.4
+        : count <= 2
+          ? 0.4
+          : count <= 4
+            ? 0.34
+            : count <= 6
+              ? 0.26
+              : 0.21);
     const maxH =
       (portrait ? cloudH : innerH) *
-      (portrait ? (count <= 5 ? 0.22 : count <= 8 ? 0.18 : 0.16) : 0.26);
+      (portrait
+        ? count <= 5
+          ? 0.26
+          : count <= 8
+            ? 0.18
+            : 0.16
+        : count <= 2
+          ? 0.42
+          : count <= 4
+            ? 0.36
+            : 0.28);
     if (w > maxW) {
       w = maxW;
       h = w / aspect;
@@ -672,8 +699,16 @@ export function layoutScatter(items, board, options = {}) {
 
   // Grow in place while gutters remain. Skip when sizes already come from the trace.
   const usingTraceSizes = count === widthTemplate.length;
-  const growSteps = usingTraceSizes ? (portrait ? 8 : 0) : portrait ? 28 : 10;
-  const growFactor = portrait ? 1.05 : 1.04;
+  const growSteps = usingTraceSizes
+    ? portrait
+      ? 8
+      : 0
+    : portrait
+      ? 28
+      : count <= 4
+        ? 18
+        : 10;
+  const growFactor = portrait ? 1.05 : count <= 4 ? 1.05 : 1.04;
   for (let step = 0; step < growSteps; step += 1) {
     let grew = false;
     for (let i = 0; i < count; i += 1) {
