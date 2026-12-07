@@ -30,7 +30,15 @@ import {
 } from './arrow-nav-dom';
 import { createWarmer } from './arrow-nav-warm';
 import { createIntro } from './arrow-nav-intro';
-import { clearScatterBoard, pageTiles, paintScatterBoard, warmItemsFromPages } from './gallery-scatter';
+import {
+  blurScatterFocus,
+  clearScatterBoard,
+  focusScatterTile,
+  pageTiles,
+  paintScatterBoard,
+  scatterFocused,
+  warmItemsFromPages,
+} from './gallery-scatter';
 
 type Dir = ArrowDir | 'up';
 
@@ -708,6 +716,49 @@ export function initArrowNav(root: ParentNode = document) {
     autoplay = true;
     progressStart = performance.now();
     wakeProgress();
+  };
+
+  let sideFades: Animation[] = [];
+  const fadeSideArrows = (hide: boolean, instant = false) => {
+    const sides = [...nav.querySelectorAll<HTMLElement>('[data-dir="left"], [data-dir="right"]')];
+    const from = sides.map((el) => getComputedStyle(el).opacity);
+    sideFades.forEach((anim) => anim.cancel());
+    sideFades = [];
+    nav.classList.toggle('is-scatter-focus', hide);
+    if (instant || reduce) return;
+    sideFades = sides.map((el, i) =>
+      el.animate([{ opacity: from[i] }, { opacity: hide ? 0 : 1 }], {
+        duration: cssMs('--dur-nav', 500),
+        easing: cssEase('--ease-nav'),
+      }),
+    );
+  };
+
+  // Lift a scatter tile between the back control and the project pill.
+  const focusTile = (tile: HTMLElement) => {
+    const board = scatterEl();
+    if (!board || scatterFocused(board)) return;
+    const pad = phone() ? 20 : 48;
+    const box = board.getBoundingClientRect();
+    const back = nav.querySelector<HTMLElement>('[data-dir="up"]');
+    const pill = nav.querySelector<HTMLElement>('[data-nav-project]');
+    const above = back && !back.hidden ? back.getBoundingClientRect().bottom + pad : -Infinity;
+    const below = pill && !pill.hidden ? pill.getBoundingClientRect().top - pad : Infinity;
+    const top = Math.max(box.top + pad, above);
+    const bottom = Math.min(box.bottom - pad, below);
+    const resume = autoplay;
+    focusScatterTile(
+      board,
+      tile,
+      { left: box.left + pad, top, width: box.width - pad * 2, height: bottom - top },
+      (instant) => {
+        fadeSideArrows(false, instant);
+        if (resume) startAutoplay();
+      },
+    );
+    if (!scatterFocused(board)) return;
+    stopAutoplay();
+    fadeSideArrows(true);
   };
 
   const controlSize = () => {
@@ -1918,6 +1969,7 @@ export function initArrowNav(root: ParentNode = document) {
     const delta = wheelPixels(event);
     if (!delta) return;
     event.preventDefault();
+    if (scatterFocused(scatterEl())) return;
     stopAutoplay();
     if (scrollIdle) window.clearTimeout(scrollIdle);
     scrollIdle = window.setTimeout(() => clearScrollFlip(true), SCROLL_IDLE_MS);
@@ -2036,10 +2088,24 @@ export function initArrowNav(root: ParentNode = document) {
       if (link && !link.hidden) link.click();
       return;
     }
-    // Scatter board is the view; no zoom. Project opens from the pill.
+    // Scatter board is the view; no zoom. Tiles lift on their own (below).
     if (scatterOn()) return;
     if (screen()?.full) return;
     setFull(!full);
+  });
+
+  nav.addEventListener('click', (event) => {
+    if (intro.isOn() || scrubbing || !scatterOn()) return;
+    const board = scatterEl();
+    if (!board) return;
+    const target = event.target as Element | null;
+    if (scatterFocused(board)) {
+      if (target?.closest?.('[data-dir], [data-nav-project], [data-nav-dots], [data-nav-scrub]')) return;
+      blurScatterFocus(board);
+      return;
+    }
+    const tile = target?.closest?.<HTMLElement>('.arrow-scatter-tile');
+    if (tile && board.contains(tile)) focusTile(tile);
   });
 
   dotsEl().addEventListener('pointerdown', (event) => {
@@ -2128,6 +2194,18 @@ export function initArrowNav(root: ParentNode = document) {
     if (event.metaKey || event.altKey || event.ctrlKey) return;
     if (isTypingTarget(event.target)) return;
     if (document.documentElement.classList.contains('is-contact-open')) return;
+    if (scatterOn() && scatterFocused(scatterEl())) {
+      // Down still opens the project. The rest put the tile back, or wait.
+      if (['Escape', 'Backspace', 'ArrowUp', ' ', 'Enter'].includes(event.key)) {
+        event.preventDefault();
+        if (!event.repeat) blurScatterFocus(scatterEl());
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        return;
+      }
+    }
     if ((event.key === ' ' || event.key === 'Enter') && screen()?.kind === 'gallery') {
       event.preventDefault();
       if (event.repeat || intro.isOn() || pressFrom) return;

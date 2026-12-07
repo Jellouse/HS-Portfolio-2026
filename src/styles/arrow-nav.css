@@ -548,6 +548,43 @@ html[data-vt-press-clear] :is(
   background-position: center;
   transform-origin: center center;
   will-change: transform, opacity;
+  pointer-events: auto;
+  cursor: zoom-in;
+}
+
+/* Only while a tile is lifted or landing. At rest the intro owns the motion,
+   and a standing transition replays the tilt on every repaint. */
+.arrow-gallery-scatter.is-lifting .arrow-scatter-tile {
+  transition:
+    transform var(--dur-nav) var(--ease-nav),
+    opacity var(--dur-nav) var(--ease-nav),
+    filter var(--dur-nav) var(--ease-nav);
+}
+
+/* A pinned layer would raster at tile size and blur when scaled up. */
+.arrow-scatter-tile.is-focus {
+  will-change: auto;
+}
+
+.arrow-gallery.is-scatter:has(.arrow-gallery-scatter.is-focus),
+.arrow-gallery-scatter.is-focus .arrow-scatter-tile {
+  cursor: zoom-out;
+}
+
+.arrow-gallery-scatter.is-focus .arrow-scatter-tile:not(.is-focus) {
+  opacity: 0.1;
+  filter: blur(20px);
+}
+
+.arrow-nav.is-scatter-focus .arrow-pill:is([data-dir='left'], [data-dir='right']) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow-gallery-scatter.is-lifting .arrow-scatter-tile {
+    transition: none;
+  }
 }
 
 .arrow-scatter-tile :is(img, video) {
