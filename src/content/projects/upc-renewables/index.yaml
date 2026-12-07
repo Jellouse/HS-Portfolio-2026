@@ -10,6 +10,11 @@ rounded: true
 info:
   - label: Client
     value: UPC Renewables
+  - label: With
+    value: Analogue Agency
+    href: https://analogueagency.com/
+  - label: Role
+    value: Branding, Webdesign, Development
 processFromFolder: false
 blocks:
   - discriminant: video
@@ -79,7 +84,7 @@ blocks:
       outline: false
   - discriminant: pair
     value:
-      layout: pair
+      layout: stack
       left: /src/content/projects/upc-renewables/blocks/7/value/left.jpg
       leftAlt: Overview of UPC Renewables website pages
       leftGallery: none
