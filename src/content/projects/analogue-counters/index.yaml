@@ -362,8 +362,3 @@ blocks:
           gallery: none
           flush: false
           outline: false
-        - src: >-
-            /src/content/projects/analogue-counters/blocks/21/value/images/21/src.jpg
-          gallery: none
-          flush: false
-          outline: false
