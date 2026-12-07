@@ -24,6 +24,11 @@ export type ScatterPaintOptions = {
 
 const SCATTER_IO = new WeakMap<HTMLElement, IntersectionObserver>();
 const SCATTER_STOP = new WeakMap<HTMLElement, () => void>();
+const SCATTER_FOCUS = new WeakMap<HTMLElement, { tile: HTMLElement; onClear?: (instant: boolean) => void }>();
+const SCATTER_LAND = new WeakMap<HTMLElement, number>();
+
+// One transform shape at rest and in focus, so the transition tweens each part.
+const restTransform = (rot: number) => `translate(0px, 0px) rotate(${rot}deg) scale(1)`;
 
 const ASPECT_SLACK = 0.02;
 
@@ -76,10 +81,63 @@ function placeTiles(
     el.style.height = `${pose.h}px`;
     el.style.left = `${pose.x}px`;
     el.style.top = `${pose.y}px`;
-    el.style.transform = `rotate(${pose.rot}deg)`;
+    el.dataset.rot = String(pose.rot);
     const layer = depth.findIndex((entry) => entry.index === index);
-    el.style.zIndex = String(layer >= 0 ? layer + 1 : index + 1);
+    el.dataset.z = String(layer >= 0 ? layer + 1 : index + 1);
+    if (el.classList.contains('is-focus')) return;
+    el.style.transform = restTransform(pose.rot);
+    el.style.zIndex = el.dataset.z;
   });
+}
+
+export function scatterFocused(board: HTMLElement | null) {
+  return (board && SCATTER_FOCUS.get(board)?.tile) || null;
+}
+
+/** Lift one tile straight into `area` (viewport px) and dim the rest. */
+export function focusScatterTile(
+  board: HTMLElement,
+  tile: HTMLElement,
+  area: { left: number; top: number; width: number; height: number },
+  onClear?: (instant: boolean) => void,
+) {
+  if (SCATTER_FOCUS.has(board)) return;
+  const tiles = [...board.querySelectorAll<HTMLElement>('.arrow-scatter-tile')];
+  // The intro keeps its last frame (fill both) and would pin opacity and transform.
+  for (const el of tiles) el.getAnimations().forEach((anim) => anim.cancel());
+  const host = board.getBoundingClientRect();
+  const w = tile.offsetWidth;
+  const h = tile.offsetHeight;
+  if (!w || !h || area.width <= 0 || area.height <= 0) return;
+  const scale = Math.min(area.width / w, area.height / h);
+  const dx = Math.round(area.left - host.left + area.width / 2 - (tile.offsetLeft + w / 2));
+  const dy = Math.round(area.top - host.top + area.height / 2 - (tile.offsetTop + h / 2));
+  window.clearTimeout(SCATTER_LAND.get(board));
+  board.classList.add('is-lifting', 'is-focus');
+  tile.classList.add('is-focus');
+  tile.style.zIndex = String(tiles.length + 1);
+  tile.style.transform = `translate(${dx}px, ${dy}px) rotate(0deg) scale(${scale.toFixed(4)})`;
+  SCATTER_FOCUS.set(board, { tile, onClear });
+}
+
+/** Send the focused tile back to its place in the scatter. */
+export function blurScatterFocus(board: HTMLElement | null, instant = false) {
+  const focus = board && SCATTER_FOCUS.get(board);
+  if (!board || !focus) return;
+  SCATTER_FOCUS.delete(board);
+  const { tile } = focus;
+  board.classList.remove('is-focus');
+  tile.classList.remove('is-focus');
+  tile.style.transform = restTransform(Number(tile.dataset.rot) || 0);
+  // Stay above the others until it has landed.
+  const settle = () => {
+    board.classList.remove('is-lifting');
+    tile.style.zIndex = tile.dataset.z || '';
+  };
+  window.clearTimeout(SCATTER_LAND.get(board));
+  if (instant || prefersReducedMotion()) settle();
+  else SCATTER_LAND.set(board, window.setTimeout(settle, cssMs('--dur-nav', 500)));
+  focus.onClear?.(instant);
 }
 
 function boardLayout(tiles: ScatterTile[], board: HTMLElement, seed: string) {
@@ -246,6 +304,9 @@ export function paintScatterBoard(
 
 export function clearScatterBoard(board: HTMLElement | null) {
   if (!board) return;
+  blurScatterFocus(board, true);
+  window.clearTimeout(SCATTER_LAND.get(board));
+  board.classList.remove('is-lifting');
   SCATTER_STOP.get(board)?.();
   SCATTER_STOP.delete(board);
   const io = SCATTER_IO.get(board);
