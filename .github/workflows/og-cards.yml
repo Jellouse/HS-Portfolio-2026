@@ -1,0 +1,57 @@
+name: OG cards
+
+# Keeps public/og/projects/*.jpg in step with the project YAML. A Keystatic publish
+# or a title or year edit pushes a commit, this draws any missing or stale card and
+# commits it to the same branch. Vercel cannot run Chromium, so the cards are made here.
+on:
+  push:
+    paths:
+      - 'src/content/projects/*/index.yaml'
+      - 'public/og/bg.jpg'
+      - 'public/fonts/ABCAreal-Regular.woff2'
+      - 'scripts/generate-project-og.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer push covers every card the older one would have drawn.
+concurrency:
+  group: og-cards-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Draw missing and stale cards
+        run: node scripts/generate-project-og.mjs --stale
+
+      - name: Commit the cards
+        run: |
+          paths="public/og/projects scripts/og-manifest.json"
+          if [ -z "$(git status --porcelain -- $paths)" ]; then
+            echo "All cards are current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- $paths
+          git commit -m "Update project OG cards"
+          for attempt in 1 2 3; do
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+          done
+          exit 1

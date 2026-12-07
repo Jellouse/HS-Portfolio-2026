@@ -45,7 +45,7 @@ function walk(node, path, visit) {
   }
 }
 
-export function checkContent(root) {
+export function checkContent(root, { softOg = false } = {}) {
   const errors = [];
   const contentDir = join(root, 'src/content');
   if (!existsSync(contentDir)) return [`${relative(root, contentDir) || 'src/content'}: missing content directory`];
@@ -129,9 +129,11 @@ export function checkContent(root) {
       if (data?.published === false) continue;
       const og = join(root, 'public/og/projects', `${name}.jpg`);
       if (!existsSync(og)) {
-        errors.push(
-          `src/content/projects/${name}/index.yaml: missing OG image public/og/projects/${name}.jpg (run npm run generate:og)`,
-        );
+        const message = `src/content/projects/${name}/index.yaml: missing OG image public/og/projects/${name}.jpg`;
+        // The build only warns. The page falls back to the default share image, and the
+        // OG Cards workflow commits the card. check:design and the specs still fail.
+        if (softOg) console.warn(`warning: ${message} (run npm run generate:og:stale)`);
+        else errors.push(`${message} (run npm run generate:og:stale)`);
       }
     }
   }
@@ -141,7 +143,7 @@ export function checkContent(root) {
 
 function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const errors = checkContent(root);
+  const errors = checkContent(root, { softOg: process.argv.includes('--soft-og') });
   if (errors.length) {
     console.error(errors.join('\n'));
     console.error(`\n${errors.length} content check(s) failed`);
