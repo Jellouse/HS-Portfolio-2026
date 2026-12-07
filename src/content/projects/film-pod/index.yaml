@@ -1,4 +1,4 @@
-title: Film case
+title: Film Pod
 year: 2026
 published: true
 summary: >-
@@ -18,28 +18,14 @@ processFromFolder: false
 blocks:
   - discriminant: image
     value:
-      src: /src/content/projects/film-case/blocks/0/value/src.jpg
+      src: /src/content/projects/film-pod/blocks/0/value/src.jpg
       gallery: product
       frame: default
       flush: false
       outline: false
   - discriminant: image
     value:
-      src: /src/content/projects/film-case/blocks/1/value/src.jpg
-      gallery: product
-      frame: default
-      flush: false
-      outline: false
-  - discriminant: image
-    value:
-      src: /src/content/projects/film-case/blocks/2/value/src.jpg
-      gallery: product
-      frame: default
-      flush: false
-      outline: false
-  - discriminant: image
-    value:
-      src: /src/content/projects/film-case/blocks/3/value/src.jpg
+      src: /src/content/projects/film-pod/blocks/1/value/src.jpg
       gallery: product
       frame: default
       flush: false
@@ -47,32 +33,39 @@ blocks:
   - discriminant: pair
     value:
       layout: pair
-      left: /src/content/projects/film-case/blocks/4/value/left.jpg
-      leftGallery: none
-      right: /src/content/projects/film-case/blocks/4/value/right.jpg
+      left: /src/content/projects/film-pod/blocks/2/value/left.jpg
+      leftGallery: product
+      right: /src/content/projects/film-pod/blocks/2/value/right.jpg
       rightGallery: product
       frame: default
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/film-pod/blocks/3/value/src.jpg
+      gallery: product
+      frame: default
+      flush: false
       outline: false
   - discriminant: process
     value:
       images:
-        - src: /src/content/projects/film-case/blocks/5/value/images/0/src.jpg
+        - src: /src/content/projects/film-pod/blocks/4/value/images/0/src.jpg
           gallery: none
           flush: false
           outline: false
-        - src: /src/content/projects/film-case/blocks/5/value/images/1/src.jpg
+        - src: /src/content/projects/film-pod/blocks/4/value/images/1/src.jpg
           gallery: none
           flush: false
           outline: false
-        - src: /src/content/projects/film-case/blocks/5/value/images/2/src.jpg
+        - src: /src/content/projects/film-pod/blocks/4/value/images/2/src.jpg
           gallery: none
           flush: false
           outline: false
-        - src: /src/content/projects/film-case/blocks/5/value/images/3/src.png
+        - src: /src/content/projects/film-pod/blocks/4/value/images/3/src.png
           gallery: none
           flush: false
           outline: false
-        - src: /src/content/projects/film-case/blocks/5/value/images/4/src.jpg
+        - src: /src/content/projects/film-pod/blocks/4/value/images/4/src.jpg
           gallery: none
           flush: false
           outline: false
