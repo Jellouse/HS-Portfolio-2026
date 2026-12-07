@@ -54,7 +54,7 @@ blocks:
       alt: >-
         Two dotted circles overlapping on light blue, with the words
         Conversation Design
-      gallery: none
+      gallery: web
       frame: default
       flush: false
       outline: false
