@@ -152,11 +152,7 @@ export function defaultSoundConfig(): SoundConfig {
         sampleId: '/sounds/transition.mp3',
       }),
       menuClose: defaultSlot('none', { enabled: false }),
-      intro: defaultSlot('sample', {
-        sampleId: '/sounds/intro.mp3',
-        volume: 0.115,
-        fadeInMs: 400,
-      }),
+      intro: defaultSlot('none', { enabled: false }),
       success: defaultSlot('sample', {
         sampleId: '/sounds/success.mp3',
         volume: 0.33,
@@ -193,8 +189,6 @@ const decoding = new Map<string, Promise<AudioBuffer | null>>();
 const pendingSlots: SoundSlotId[] = [];
 let resumeHooked = false;
 let gestureArmed = false;
-let introAwaiting = false;
-let introStarting = false;
 let booted = false;
 
 function armGestureUnlock() {
@@ -206,34 +200,9 @@ function armGestureUnlock() {
 }
 
 function flushPendingSounds() {
-  if (pendingSlots.length) {
-    const queued = pendingSlots.splice(0);
-    for (const id of queued) void playUiSound(id, { fromQueue: true });
-  }
-  if (introAwaiting) void playIntroWhenReady();
-}
-
-async function playIntroWhenReady() {
-  if (!introAwaiting || introStarting) return;
-  introStarting = true;
-  try {
-    const slot = config.slots.intro;
-    if (!slot?.enabled || slot.source === 'none') {
-      introAwaiting = false;
-      return;
-    }
-    if (slot.source === 'sample' && slot.sampleId) await ensureBuffer(slot.sampleId, 'high');
-    if (!introAwaiting) return;
-    const ctx = wake();
-    if (!ctx) return;
-    if (ctx.state !== 'running') {
-      armGestureUnlock();
-      return;
-    }
-    void playUiSound('intro', { fromQueue: true });
-  } finally {
-    introStarting = false;
-  }
+  if (!pendingSlots.length) return;
+  const queued = pendingSlots.splice(0);
+  for (const id of queued) void playUiSound(id, { fromQueue: true });
 }
 
 function hookResume(ctx: AudioContext) {
@@ -333,7 +302,7 @@ function playSynthSnick(volume = 1) {
   return SNICK_MS;
 }
 
-async function ensureBuffer(id: string, priority: RequestPriority = 'auto'): Promise<AudioBuffer | null> {
+async function ensureBuffer(id: string): Promise<AudioBuffer | null> {
   const hit = buffers.get(id);
   if (hit) return hit;
   const pending = decoding.get(id);
@@ -341,7 +310,7 @@ async function ensureBuffer(id: string, priority: RequestPriority = 'auto'): Pro
   if (!wake() || !ac) return null;
   const work = (async () => {
     try {
-      const res = await fetch(id, { priority });
+      const res = await fetch(id);
       if (!res.ok) return null;
       const data = await res.arrayBuffer();
       const buf = await ac!.decodeAudioData(data.slice(0));
@@ -507,12 +476,6 @@ export async function playUiSound(
   if (!slot || (!slot.enabled && !opts.force) || slot.source === 'none') return 0;
   if (config.muted && !opts.force) return 0;
 
-  if (slotId === 'intro' && !opts.fromQueue && !opts.force) {
-    introAwaiting = true;
-    void playIntroWhenReady();
-    return 0;
-  }
-
   const ctx = wake();
   if (!ctx) return 0;
   if (ctx.state !== 'running') {
@@ -520,8 +483,6 @@ export async function playUiSound(
     armGestureUnlock();
     return 0;
   }
-
-  if (slotId === 'intro') introAwaiting = false;
 
   let ms = 0;
   if (slot.source === 'synth') {
@@ -594,12 +555,7 @@ export function snickRemaining(): number {
 export function bootUiSounds() {
   if (booted || typeof window === 'undefined') return;
   booted = true;
-  const intro = config.slots.intro;
-  if (intro.enabled && intro.source === 'sample' && intro.sampleId) {
-    void ensureBuffer(intro.sampleId, 'high');
-  }
   for (const id of SLOT_IDS) {
-    if (id === 'intro') continue;
     const slot = config.slots[id];
     if (slot.enabled && slot.source === 'sample' && slot.sampleId) void ensureBuffer(slot.sampleId);
   }

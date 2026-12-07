@@ -2269,9 +2269,11 @@ export function initArrowNav(root: ParentNode = document) {
     const kind = phone() ? 'mobile' : 'desktop';
     const place = shopViewerPlace(kind, { width: nw, height: nh }, item.viewer);
     const cover = kind === 'mobile';
+    // Phone covers the screen. Desktop fills the height, so a tall window
+    // still runs the vase to the bottom. A wide window keeps the side margins.
     const frameScale = cover
       ? Math.max(box.width / place.frame.width, box.height / place.frame.height)
-      : Math.min(box.width / place.frame.width, box.height / place.frame.height);
+      : box.height / place.frame.height;
     const frameW = Math.round(place.frame.width * frameScale);
     const frameH = Math.round(place.frame.height * frameScale);
     const frameLeft = Math.round((box.width - frameW) / 2);

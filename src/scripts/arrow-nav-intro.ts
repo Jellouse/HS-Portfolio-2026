@@ -1,6 +1,5 @@
 import { bezier, cssEase } from '../lib/motion';
 import { introDebug, introDebugOn } from './intro-debug';
-import { playUiSound } from './ui-sound';
 
 // Landing intro, from the Jitter export (60fps frames in comments).
 // 0f holds the big face, 19.2f starts the shrink, 124.74f is the hand-off
@@ -249,7 +248,6 @@ export function createIntro({ nav, reduce, moveMs, syncGlance, onSettledHash }: 
       syncGlance();
       return;
     }
-    void playUiSound('intro');
     const phone = matchMedia('(max-width: 759px)').matches;
     const face = parseFloat(getComputedStyle(nav).getPropertyValue('--arrow-face')) || (phone ? 48 : 70);
     scaleEl.style.transform = 'none';
