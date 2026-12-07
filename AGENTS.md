@@ -35,14 +35,20 @@ File names are kebab-case. A module that both pages use lives in `src/lib/` or `
 3. Blocks are `text`, `image`, `pair`, `video`, or `process`. A text block can be a title, body, or both. `process` is an optional centred Process label and a two-column grid of photos and videos. The project page ends with a centred Info label and the info list, aligned to the image column. Gallery on an image, video, pair side, or process item puts that piece in Web, 3D, Object, or Space.
 4. Leave `published` off until the project has the images and alt text it needs.
 5. Put unknowns in `todo`. Those notes are not rendered.
-6. Publishing is enough for the gallery. `npm run build` writes any missing `public/og/projects/<slug>.jpg` before the content check. Commit those JPEGs when you can so the next build has less to do.
+6. Publishing is enough for the gallery. The OG Cards workflow draws the project's `public/og/projects/<slug>.jpg` and commits it to the same branch. Until that commit lands, the page shares the default image.
 7. Update `src/pages/llms.txt.ts` only if you want a line the generator does not already build. It reads the collection.
 
 ## Project OG images
 
 Each published project page shares a 1200×630 JPEG at `public/og/projects/<slug>.jpg`. The card is the red gradient in `public/og/bg.jpg`, the project `title` in white, and the year line from `yearRange` (`year` / `yearEnd`) at about half opacity. No wordmark. Homepage and other pages keep `public/og/og-2026-11-1.jpg`. Shop products still use the product hero.
 
-`prebuild` runs `npm run generate:og:missing`, so a Keystatic publish that forgets the JPEG still deploys. Prefer committing the files: after a title, year, `yearEnd`, `published`, or slug change, run `npm run generate:og` locally (Playwright Chromium) and commit. That rewrite updates every published project and deletes stale files. `src/pages/work/[slug].astro` points Seo at that path when the file exists.
+Cards are kept current three ways, and a missing card never fails a deploy.
+
+- `.github/workflows/og-cards.yml` runs on any push that touches `src/content/projects/*/index.yaml`, `public/og/bg.jpg`, the Regular font, or the generator. It runs `generate:og:stale` on a runner with Chromium and commits `public/og/projects/` and `scripts/og-manifest.json` back to that branch. That covers a Keystatic publish, a title or year change, and a removed or unpublished project. Its own commit touches none of those paths, so it does not loop. Vercel deploys the follow-up commit.
+- `scripts/og-manifest.json` holds a hash of what each card was drawn from (title, year line, `bg.jpg`, the font, and `CARD_VERSION` in the generator). A card is stale when its hash differs. A card with no manifest entry is adopted as current. Bump `CARD_VERSION` after changing the card template so every card redraws.
+- `prebuild` runs `generate-project-og.mjs --stale --soft` and `check-content.mjs --soft-og`. Vercel's build image cannot run Chromium, so a missing card there is a warning and the page uses the default share image. Locally the same run draws what is missing. `check:design` and the specs keep the strict check, so a missing card still fails there.
+
+`src/pages/work/[slug].astro` points Seo at the card path when the file exists.
 
 ## Add a video to a process section
 
@@ -132,7 +138,8 @@ Defined in `src/styles/global.css`:
 - `npm run build` static pages plus the Keystatic server routes
 - `npm run preview` serve the build
 - `node scripts/shop-viewer-crops.mjs <dir>` rebuilds the shop gallery images from the vase masters. It reads each product's top-face center in the YAML and places that point on the shared line: desktop also lines up the top edge of the image, a phone also lines up the bottom of the vase. `smaller` lifts the phone line for that vase. A 2x export lands on the same picture.
-- `npm run generate:og` rebuilds every published project's Open Graph JPEG in `public/og/projects/` from `public/og/bg.jpg` and the project title/year. Commit the result. Needs Playwright Chromium (`npx playwright install chromium` once). `npm run generate:og:missing` only writes absent files; `prebuild` runs that so deploys do not fail on a new published project.
+- `npm run generate:og:stale` draws every card that is missing or whose title, year, or artwork changed, and removes cards for projects that are gone. This is what the OG Cards workflow runs. Needs Playwright Chromium (`npx playwright install chromium` once).
+- `npm run generate:og` redraws every published project's Open Graph JPEG in `public/og/projects/` from `public/og/bg.jpg` and the project title/year, whether or not it changed. `npm run generate:og:missing` only writes absent files. The workflow normally does this, so run them by hand only when you want the result before you push.
 - `npm test` builds, then runs every spec in `tests/run.mjs`. It must pass before any merge.
 - `npm run test:quick` runs the specs without rebuilding. Filter with `node tests/run.mjs intro shop`.
 
