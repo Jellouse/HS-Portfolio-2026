@@ -62,7 +62,7 @@ blocks:
       src: >-
         https://humansize-media.schnettker-johann.workers.dev/projects/upc-renewables/upc-renewables-5-mvd42lqk.mp4
       alt: Animated map on the UPC Renewables history page
-      gallery: none
+      gallery: web
       frame: default
       flush: false
       outline: false
