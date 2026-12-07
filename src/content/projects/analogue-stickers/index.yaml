@@ -147,16 +147,23 @@ blocks:
       frame: default
       flush: false
       outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/analogue-stickers/blocks/15/value/src.jpg
+      gallery: space
+      frame: default
+      flush: false
+      outline: false
   - discriminant: process
     value:
       images:
         - src: >-
-            /src/content/projects/analogue-stickers/blocks/15/value/images/0/src.jpg
+            /src/content/projects/analogue-stickers/blocks/16/value/images/0/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/analogue-stickers/blocks/15/value/images/1/src.jpg
+            /src/content/projects/analogue-stickers/blocks/16/value/images/1/src.jpg
           gallery: none
           flush: false
           outline: false
@@ -167,6 +174,11 @@ blocks:
           outline: false
         - video: >-
             https://humansize-media.schnettker-johann.workers.dev/projects/analogue-stickers/8622a834-9560-4e9f-92eb-9585d24eda5f-mx49x3co.mp4
+          gallery: none
+          flush: false
+          outline: false
+        - src: >-
+            /src/content/projects/analogue-stickers/blocks/16/value/images/4/src.jpg
           gallery: none
           flush: false
           outline: false
