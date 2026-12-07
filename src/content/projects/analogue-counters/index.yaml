@@ -52,17 +52,17 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/analogue-counters/blocks/4/value/src.jpg
-      alt: >-
-        Film cameras and boxed cameras on backlit milk glass inside a vitrine,
-        Analogue store Zeedijk
-      gallery: space
+      gallery: none
       frame: default
       flush: false
       outline: false
   - discriminant: image
     value:
       src: /src/content/projects/analogue-counters/blocks/5/value/src.jpg
-      gallery: none
+      alt: >-
+        Film cameras and boxed cameras on backlit milk glass inside a vitrine,
+        Analogue store Zeedijk
+      gallery: space
       frame: default
       flush: false
       outline: false
