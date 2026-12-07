@@ -62,9 +62,6 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/analogue-counters/blocks/5/value/src.jpg
-      alt: >-
-        Shop window with the Analogue logo and vitrines inside, Analogue store
-        Zeedijk
       gallery: none
       frame: default
       flush: false
@@ -79,6 +76,9 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/analogue-counters/blocks/7/value/src.jpg
+      alt: >-
+        Shop window with the Analogue logo and vitrines inside, Analogue store
+        Zeedijk
       gallery: none
       frame: default
       flush: false
