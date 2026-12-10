@@ -189,3 +189,16 @@ blocks:
           gallery: none
           flush: false
           outline: false
+        - video: >-
+            https://humansize-media.schnettker-johann.workers.dev/projects/analogue-stickers/img-3751-compressed-1-mxh0biqv.mov
+          gallery: none
+          flush: false
+          outline: false
+        - video: >-
+            https://humansize-media.schnettker-johann.workers.dev/projects/analogue-stickers/img-3748-compressed-1-mxh0ceqc.mov
+          gallery: none
+          flush: false
+          outline: false
+        - gallery: none
+          flush: false
+          outline: false
