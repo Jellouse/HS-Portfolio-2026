@@ -135,7 +135,6 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/analogue-stickers/blocks/13/value/src.jpg
-      alt: Illuminated Analogue sign, Analogue window stickers
       gallery: space
       frame: default
       flush: false
@@ -143,13 +142,21 @@ blocks:
   - discriminant: image
     value:
       src: /src/content/projects/analogue-stickers/blocks/14/value/src.jpg
-      gallery: space
+      gallery: none
       frame: default
       flush: false
       outline: false
   - discriminant: image
     value:
       src: /src/content/projects/analogue-stickers/blocks/15/value/src.jpg
+      alt: Illuminated Analogue sign, Analogue window stickers
+      gallery: space
+      frame: default
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/analogue-stickers/blocks/16/value/src.jpg
       gallery: space
       frame: default
       flush: false
@@ -158,12 +165,12 @@ blocks:
     value:
       images:
         - src: >-
-            /src/content/projects/analogue-stickers/blocks/16/value/images/0/src.jpg
+            /src/content/projects/analogue-stickers/blocks/17/value/images/0/src.jpg
           gallery: none
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/analogue-stickers/blocks/16/value/images/1/src.jpg
+            /src/content/projects/analogue-stickers/blocks/17/value/images/1/src.jpg
           gallery: none
           flush: false
           outline: false
@@ -178,7 +185,7 @@ blocks:
           flush: false
           outline: false
         - src: >-
-            /src/content/projects/analogue-stickers/blocks/16/value/images/4/src.jpg
+            /src/content/projects/analogue-stickers/blocks/17/value/images/4/src.jpg
           gallery: none
           flush: false
           outline: false
