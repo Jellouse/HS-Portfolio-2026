@@ -1,27 +1,22 @@
-# Desktop arrow navigation.
-# landing is the root. Each screen's parent id and dir place its button.
-# Galleries read the Gallery field on each project.
 landing:
   title: Humansize
-  body: >-
-    I partner with companies and artists to create their physical and digital
-    presence.
+  body: |-
+    Turning pixels into places.
+    The store, the site, and the stuff on the shelf.
   hint: Use arrow keys to navigate
 nodes:
   - id: digital
     parent: landing
     dir: left
     label: Digital
-    title: ""
-    body: ""
     kind: branch
+    full: false
   - id: physical
     parent: landing
     dir: right
     label: Physical
-    title: ""
-    body: ""
     kind: branch
+    full: false
   - id: shop
     parent: landing
     dir: up
@@ -33,30 +28,33 @@ nodes:
     parent: landing
     dir: down
     label: Contact
-    title: ""
-    body: ""
     kind: contact
+    full: false
   - id: web
     parent: digital
     dir: left
     label: Web
     title: Web
     kind: gallery
+    full: false
   - id: renders
     parent: digital
     dir: right
     label: 3D
     title: 3D
     kind: gallery
+    full: false
   - id: product
     parent: physical
     dir: left
     label: Object
     title: Object
     kind: gallery
+    full: false
   - id: space
     parent: physical
     dir: right
     label: Space
     title: Space
     kind: gallery
+    full: false
