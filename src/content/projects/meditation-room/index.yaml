@@ -25,12 +25,11 @@ blocks:
     value:
       src: /src/content/projects/meditation-room/blocks/0/value/src.jpg
       alt: >-
-        Deep sea exploration room, soft blue and green orbs on a white field,
-        Meditation room
+        Meditation room start screen on warm stone over blurred Zen garden orbs
       gallery: web
       frame: wide
       flush: false
-      outline: true
+      outline: false
   - discriminant: text
     value:
       heading: The idea
@@ -46,12 +45,12 @@ blocks:
     value:
       src: /src/content/projects/meditation-room/blocks/2/value/src.jpg
       alt: >-
-        Soft gradient orbs in cream, green and black, the lying in the garden
-        room, Meditation room
+        Frameless desktop window of the lying in the garden room on cool grey,
+        Meditation room
       gallery: web
       frame: wide
       flush: false
-      outline: true
+      outline: false
   - discriminant: text
     value:
       heading: Every sound is an orb
@@ -70,12 +69,12 @@ blocks:
     value:
       src: /src/content/projects/meditation-room/blocks/4/value/src.jpg
       alt: >-
-        A ring of blurry sound orbs, with the lines Size is volume and Where
-        you place it is where you hear it, Meditation room
+        Three mobile screens showing the Meditation room flow: Enter, Place a
+        sound, Listen
       gallery: none
-      frame: default
+      frame: wide
       flush: false
-      outline: true
+      outline: false
   - discriminant: text
     value:
       heading: Four worlds to start from
@@ -87,6 +86,16 @@ blocks:
         I like that they cover very different days. One for working, one for a
         bath, one for lying in the garden, one for falling asleep somewhere far
         below the surface.
+  - discriminant: image
+    value:
+      src: /src/content/projects/meditation-room/blocks/6/value/src.jpg
+      alt: >-
+        Four tinted strips showing the Standard, Nature, Office, and Underwater
+        sound worlds in Meditation room
+      gallery: none
+      frame: wide
+      flush: false
+      outline: false
   - discriminant: text
     value:
       heading: The room lives in the link
@@ -100,14 +109,14 @@ blocks:
         each one has been listened to.
   - discriminant: image
     value:
-      src: /src/content/projects/meditation-room/blocks/7/value/src.jpg
+      src: /src/content/projects/meditation-room/blocks/8/value/src.jpg
       alt: >-
-        Popular presets, a sheet of shared rooms with a listen count under each
-        one, Meditation room
+        Editorial spread of the Meditation room presets sheet and a close-up of
+        Popular presets with listen counts
       gallery: none
-      frame: default
+      frame: wide
       flush: false
-      outline: true
+      outline: false
   - discriminant: text
     value:
       heading: Try it
@@ -115,3 +124,13 @@ blocks:
         Open [meditate.humansize.de](https://meditate.humansize.de), pick a
         world and drag the rain somewhere new. Then send me the room you end up
         with.
+  - discriminant: image
+    value:
+      src: /src/content/projects/meditation-room/blocks/10/value/src.jpg
+      alt: >-
+        Full-bleed macro close-up of the coming home wet gradient orbs with
+        soft grain, Meditation room
+      gallery: none
+      frame: wide
+      flush: false
+      outline: false
