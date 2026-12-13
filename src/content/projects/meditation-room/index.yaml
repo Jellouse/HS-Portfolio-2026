@@ -1,0 +1,117 @@
+title: Meditation room
+year: 2026
+published: true
+seoTitle: Meditation room, a spatial soundscape editor made of gradients, 2026
+seoDescription: >-
+  A small site for building calm soundscapes out of soft gradients. Every sound
+  is a blurry orb. Size is volume and where you place it is where you hear it.
+summary: >-
+  A small site for building calm soundscapes out of soft gradients. Every sound
+  is a blurry orb. Size is volume and where you place it is where you hear it.
+rounded: true
+info:
+  - label: Design
+    value: Humansize
+  - label: Role
+    value: Design and build
+  - label: Year
+    value: '2026'
+  - label: Site
+    value: meditate.humansize.de
+    href: https://meditate.humansize.de
+processFromFolder: false
+blocks:
+  - discriminant: image
+    value:
+      src: /src/content/projects/meditation-room/blocks/0/value/src.jpg
+      alt: >-
+        Deep sea exploration room, soft blue and green orbs on a white field,
+        Meditation room
+      gallery: web
+      frame: wide
+      flush: false
+      outline: true
+  - discriminant: text
+    value:
+      heading: The idea
+      text: |-
+        I always wanted a beautiful place to build quiet soundscapes. Most
+        ambient tools I tried look like mixers, with rows of sliders and small
+        labels. I wanted a window. Something you open, look at for a while, and
+        listen to.
+
+        So Meditation room is mostly a gradient. A soft radial glow fills the
+        screen and the sounds float on top of it.
+  - discriminant: image
+    value:
+      src: /src/content/projects/meditation-room/blocks/2/value/src.jpg
+      alt: >-
+        Soft gradient orbs in cream, green and black, the lying in the garden
+        room, Meditation room
+      gallery: web
+      frame: wide
+      flush: false
+      outline: true
+  - discriminant: text
+    value:
+      heading: Every sound is an orb
+      text: |-
+        Each sound is a blurry orb. I kept the edges soft so the screen feels
+        like a place and the sounds feel like they have a position in it.
+
+        Two rules run the whole interface. Size is volume. Where you place it
+        is where you hear it.
+
+        Drag an orb bigger and it moves closer. Drag it to the left and the
+        rain falls on your left. Put an owl far in the back, small and quiet.
+        There are no sliders and no panels to open. You move things around
+        until the room feels right.
+  - discriminant: image
+    value:
+      src: /src/content/projects/meditation-room/blocks/4/value/src.jpg
+      alt: >-
+        A ring of blurry sound orbs, with the lines Size is volume and Where
+        you place it is where you hear it, Meditation room
+      gallery: none
+      frame: default
+      flush: false
+      outline: true
+  - discriminant: text
+    value:
+      heading: Four worlds to start from
+      text: |-
+        A room starts in one of four worlds. Standard, Nature, Office and
+        Underwater. Each one has its own set of sounds to place, from rain and
+        an owl to office murmur and deep water.
+
+        I like that they cover very different days. One for working, one for a
+        bath, one for lying in the garden, one for falling asleep somewhere far
+        below the surface.
+  - discriminant: text
+    value:
+      heading: The room lives in the link
+      text: |-
+        Every room is saved in its own link. Build one, copy the address, and
+        send it to someone. They open it and hear exactly what you hear, with
+        every orb in the same place. Nobody has to sign up first.
+
+        If you want to keep your rooms, you can sign in and save them. There is
+        also a page of rooms other people made, with a count of how many times
+        each one has been listened to.
+  - discriminant: image
+    value:
+      src: /src/content/projects/meditation-room/blocks/7/value/src.jpg
+      alt: >-
+        Popular presets, a sheet of shared rooms with a listen count under each
+        one, Meditation room
+      gallery: none
+      frame: default
+      flush: false
+      outline: true
+  - discriminant: text
+    value:
+      heading: Try it
+      text: |-
+        Open [meditate.humansize.de](https://meditate.humansize.de), pick a
+        world and drag the rain somewhere new. Then send me the room you end up
+        with.
