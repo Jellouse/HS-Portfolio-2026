@@ -21,13 +21,15 @@ info:
     href: https://meditate.humansize.de
 processFromFolder: false
 blocks:
-  - discriminant: image
+  - discriminant: video
     value:
-      src: /src/content/projects/meditation-room/blocks/0/value/src.jpg
+      src: /videos/meditation-room/hero.mp4
+      poster: /src/content/projects/meditation-room/blocks/0/value/poster.jpg
       alt: >-
-        Meditation room start screen on warm stone over blurred Zen garden orbs
+        Meditation room start screen slowly crossfading between daylight and
+        night gradient palettes
       gallery: web
-      frame: wide
+      frame: default
       flush: false
       outline: false
   - discriminant: text
@@ -90,10 +92,10 @@ blocks:
     value:
       src: /src/content/projects/meditation-room/blocks/6/value/src.jpg
       alt: >-
-        Four tinted strips showing the Standard, Nature, Office, and Underwater
-        sound worlds in Meditation room
+        Two-by-two grid of the four Meditation room sound worlds mixing
+        daylight and night modes: Standard, Nature, Office, and Underwater
       gallery: none
-      frame: wide
+      frame: default
       flush: false
       outline: false
   - discriminant: text
@@ -111,8 +113,8 @@ blocks:
     value:
       src: /src/content/projects/meditation-room/blocks/8/value/src.jpg
       alt: >-
-        Editorial spread of the Meditation room presets sheet and a close-up of
-        Popular presets with listen counts
+        Night-mode editorial spread of the Meditation room presets sheet over
+        blurred orbs and a close-up of Popular presets with listen counts
       gallery: none
       frame: wide
       flush: false
