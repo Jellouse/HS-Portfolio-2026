@@ -199,6 +199,3 @@ blocks:
           gallery: none
           flush: false
           outline: false
-        - gallery: none
-          flush: false
-          outline: false
