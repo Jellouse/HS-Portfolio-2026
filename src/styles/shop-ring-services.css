@@ -257,13 +257,14 @@
     white-space: nowrap;
   }
 
-  .brand-toggle:not(.is-motion-ready),
-  .project-hero h1:not(.is-motion-ready),
-  .shop-head-title:not(.is-motion-ready),
-  .site-header .site-menu[data-main-menu] :is(a, button):not(.is-motion-ready),
-  .shop-head .shop-menu :is(a, button):not(.is-motion-ready),
-  main .services-menu :is(a, button):not(.is-motion-ready),
-  [data-letter-intro]:not(.is-motion-ready) {
+  html.js .brand-toggle:not(.is-motion-ready),
+  html.js .project-hero h1:not(.is-motion-ready),
+  html.js .shop-head-title:not(.is-motion-ready),
+  html.js .site-header .site-menu[data-main-menu] :is(a, button):not(.is-motion-ready),
+  html.js .shop-head .shop-menu :is(a, button):not(.is-motion-ready),
+  html.js main .services-menu :is(a, button):not(.is-motion-ready),
+  html.js [data-letter-intro]:not(.is-motion-ready),
+  html.is-letter-intro .project-hero .project-summary p:not(.is-motion-ready, .is-letter-host) {
     visibility: hidden;
   }
 
