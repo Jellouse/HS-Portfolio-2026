@@ -11,7 +11,7 @@ body:has(.arrow-nav:not(.contact-hub)) {
   --arrow-fill: rgb(0 0 0 / 6%);
   /* Figma inner glow, first layer on top. Blur is the CSS radius. No outer shadow. */
   --arrow-meditate-glow: inset 0 0 54px 0 rgba(244, 184, 185, 0.5), inset 0 0 29px 0 rgba(203, 110, 65, 0.5), inset 0 0 10px 0 rgba(188, 24, 23, 0.5);
-  --arrow-meditate-glow-night: inset 0 0 54px 0 rgba(244, 184, 185, 0.8), inset 0 0 29px 0 rgba(203, 110, 65, 0.8), inset 0 0 10px 0 rgba(188, 24, 23, 0.8);
+  --arrow-meditate-glow-night: inset 0 0 22px 0 rgba(244, 184, 185, 0.55), inset 0 0 12px 0 rgba(203, 110, 65, 0.7), inset 0 0 5px 0 rgba(188, 24, 23, 0.9);
   position: relative;
   height: var(--app-vh);
   overflow: hidden;
@@ -1184,6 +1184,8 @@ html[data-vt-press-clear] :is(
   .project,
   .shop-detail {
     --arrow-control: 48px;
+    /* 0.7 of the desktop rim (22 / 12 / 5), whole pixels. */
+    --arrow-meditate-glow-night: inset 0 0 15px 0 rgba(244, 184, 185, 0.55), inset 0 0 8px 0 rgba(203, 110, 65, 0.7), inset 0 0 4px 0 rgba(188, 24, 23, 0.9);
   }
 
   :root {
