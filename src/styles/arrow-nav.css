@@ -11,6 +11,7 @@ body:has(.arrow-nav:not(.contact-hub)) {
   --arrow-fill: rgb(0 0 0 / 6%);
   /* Figma inner glow, first layer on top. Blur is the CSS radius. No outer shadow. */
   --arrow-meditate-glow: inset 0 0 54px 0 rgba(244, 184, 185, 0.5), inset 0 0 29px 0 rgba(203, 110, 65, 0.5), inset 0 0 10px 0 rgba(188, 24, 23, 0.5);
+  --arrow-meditate-glow-night: inset 0 0 22px 0 rgba(244, 184, 185, 0.55), inset 0 0 12px 0 rgba(203, 110, 65, 0.7), inset 0 0 5px 0 rgba(188, 24, 23, 0.9);
   position: relative;
   height: var(--app-vh);
   overflow: hidden;
@@ -291,13 +292,30 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   transform: translateX(-50%) scale(var(--press));
 }
 
-/* Digital only. White fill stays put at night; the label uses fixed ink so it
-   stays readable when the sky flips --ink to white. Glow values stay as set. */
+/* Digital only. Day is the white fill with fixed ink. Night takes the sibling
+   fill and ink, and the ember rim. */
 .arrow-pill.arrow-meditate {
   background: var(--bg);
   color: var(--ink-fixed);
   box-shadow: var(--arrow-meditate-glow);
   text-decoration: none;
+  transition:
+    background-color var(--dur-media) var(--ease-nav),
+    color var(--dur-media) var(--ease-nav),
+    box-shadow var(--dur-media) var(--ease-nav),
+    transform 0ms linear,
+    scale 0ms linear;
+}
+
+html[data-sky-ink='white'] body:has([data-sky]) .arrow-pill.arrow-meditate {
+  background: var(--arrow-fill);
+  color: var(--ink);
+  box-shadow: var(--arrow-meditate-glow-night);
+}
+
+html[data-sky-ink='white'] body:has([data-sky]) .arrow-pill.arrow-meditate.is-pressed {
+  background: var(--red);
+  color: var(--bg);
 }
 
 .arrow-back {
@@ -334,6 +352,11 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   .arrow-nav .arrow-pill.arrow-meditate:hover:not(.is-pressed) {
     background: color-mix(in srgb, var(--bg) 86%, var(--ink-fixed));
     color: var(--ink-fixed);
+  }
+
+  html[data-sky-ink='white'] body:has([data-sky]) .arrow-nav .arrow-pill.arrow-meditate:hover:not(.is-pressed) {
+    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+    color: var(--ink);
   }
 }
 
@@ -1161,6 +1184,8 @@ html[data-vt-press-clear] :is(
   .project,
   .shop-detail {
     --arrow-control: 48px;
+    /* 0.7 of the desktop rim (22 / 12 / 5), whole pixels. */
+    --arrow-meditate-glow-night: inset 0 0 15px 0 rgba(244, 184, 185, 0.55), inset 0 0 8px 0 rgba(203, 110, 65, 0.7), inset 0 0 4px 0 rgba(188, 24, 23, 0.9);
   }
 
   :root {
