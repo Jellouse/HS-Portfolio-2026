@@ -367,6 +367,9 @@ const site = await getSite();
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.classList.add('reveal-gate');
         setTimeout(function () { document.documentElement.classList.remove('reveal-gate'); }, 3000);
+        var introSeen = false;
+        try { introSeen = sessionStorage.getItem('hs-site-intro-done') === '1'; } catch (err) {}
+        if (!introSeen) document.documentElement.classList.add('is-letter-intro');
       }
       (function () {
         var q = new URLSearchParams(location.search);

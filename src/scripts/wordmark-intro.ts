@@ -175,7 +175,8 @@ function collectFoldText(headlines: LetterIntroTarget[]) {
     if (roots.some((root) => root === el || root.contains(el) || el.contains(root))) return false;
     if (!el.textContent?.trim()) return false;
     const style = getComputedStyle(el);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    if (style.display === 'none') return false;
+    if (style.visibility === 'hidden' && !el.closest('.project-hero')) return false;
     const rect = el.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return false;
     if (rect.top >= vh || rect.bottom <= 0) return false;
@@ -295,6 +296,11 @@ export async function playLetterIntro() {
     });
   } catch {
   }
+
+  const played = new Set(fold.map((item) => item.el));
+  document.querySelectorAll<HTMLElement>('.project-hero .project-summary p').forEach((el) => {
+    if (!played.has(el)) el.classList.add('is-motion-ready');
+  });
 
   const segments: { letters: HTMLElement[]; color: string }[] = [];
   for (const { shell, textRoot } of targets) {

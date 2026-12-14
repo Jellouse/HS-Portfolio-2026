@@ -69,6 +69,64 @@ for (const [label, opts] of [['desktop', { viewport: { width: 1440, height: 900 
   }
   await ctx.close();
 }
+for (const [label, opts] of [['desktop', { viewport: { width: 1440, height: 900 } }], ['mobile', devices['iPhone 13']]]) {
+  const ctx = await browser.newContext({ ...opts });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const bad = [];
+    let sawLetters = false;
+    const check = () => {
+      for (const el of document.querySelectorAll('.project-hero .project-summary p')) {
+        if (el.querySelector('.motion-letter')) sawLetters = true;
+        let opacity = 1;
+        for (let n = el; n && n.nodeType === 1; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity) || 0;
+        if (!sawLetters && getComputedStyle(el).visibility === 'visible' && opacity > 0.05 && el.textContent.trim())
+          bad.push(el.textContent.trim().slice(0, 40));
+      }
+      if (!sawLetters) requestAnimationFrame(check);
+      else window.__heroStart = [...new Set(bad)];
+    };
+    requestAnimationFrame(check);
+  });
+  await page.goto(BASE + '/work/film-pod/', { waitUntil: 'load' });
+  const shown = await page.waitForFunction(() => window.__heroStart, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+  if (!shown) failures.push(`${label} /work/film-pod/: summary never joined the intro`);
+  else if (shown.length) failures.push(`${label} /work/film-pod/: summary visible before intro: ${shown[0]}`);
+  else console.log(`ok   ${label} /work/film-pod/ summary hidden until intro`);
+  await ctx.close();
+}
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/work/film-pod/', { waitUntil: 'load' });
+  const vis = await page.evaluate(() => {
+    const read = (sel) => {
+      const el = document.querySelector(sel);
+      return el ? getComputedStyle(el).visibility : 'missing';
+    };
+    return { h1: read('.project-hero h1'), summary: read('.project-summary p') };
+  });
+  if (vis.h1 !== 'visible' || vis.summary !== 'visible') failures.push(`no-js hero text hidden (${vis.h1}, ${vis.summary})`);
+  else console.log('ok   no-js hero text visible');
+  await ctx.close();
+}
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/work/film-pod/', { waitUntil: 'commit' });
+  await page.waitForSelector('.project-summary p');
+  const vis = await page.evaluate(() => ({
+    intro: document.documentElement.classList.contains('is-letter-intro'),
+    h1: getComputedStyle(document.querySelector('.project-hero h1')).visibility,
+    summary: getComputedStyle(document.querySelector('.project-summary p')).visibility,
+  }));
+  if (vis.intro || vis.h1 !== 'visible' || vis.summary !== 'visible') failures.push(`reduced-motion hero jumped (${JSON.stringify(vis)})`);
+  else console.log('ok   reduced-motion hero text visible');
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) { failures.forEach((f) => console.log('FAIL ' + f)); console.log('reveal-first-paint FAIL'); process.exit(1); }
