@@ -9,6 +9,8 @@ body:has(.arrow-nav:not(.contact-hub)) {
   --arrow-gap: var(--space-lg);
   --arrow-pill-h: var(--arrow-control);
   --arrow-fill: rgb(0 0 0 / 6%);
+  /* Figma inner glow, first layer on top. Blur is the CSS radius. No outer shadow. */
+  --arrow-meditate-glow: inset 0 0 54px 0 rgba(244, 184, 185, 0.5), inset 0 0 29px 0 rgba(203, 110, 65, 0.5), inset 0 0 10px 0 rgba(188, 24, 23, 0.5);
   position: relative;
   height: var(--app-vh);
   overflow: hidden;
@@ -289,6 +291,15 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   transform: translateX(-50%) scale(var(--press));
 }
 
+/* Digital only. White fill stays put at night; the label uses fixed ink so it
+   stays readable when the sky flips --ink to white. Glow values stay as set. */
+.arrow-pill.arrow-meditate {
+  background: var(--bg);
+  color: var(--ink-fixed);
+  box-shadow: var(--arrow-meditate-glow);
+  text-decoration: none;
+}
+
 .arrow-back {
   position: absolute;
   left: 50%;
@@ -318,6 +329,11 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   .arrow-project:hover,
   .service-inquire:hover:not(.is-pressed) {
     background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+  }
+
+  .arrow-nav .arrow-pill.arrow-meditate:hover:not(.is-pressed) {
+    background: color-mix(in srgb, var(--bg) 86%, var(--ink-fixed));
+    color: var(--ink-fixed);
   }
 }
 
