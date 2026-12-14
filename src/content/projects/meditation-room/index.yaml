@@ -92,8 +92,8 @@ blocks:
     value:
       src: /src/content/projects/meditation-room/blocks/6/value/src.jpg
       alt: >-
-        Two-by-two grid of the four Meditation room sound worlds mixing
-        daylight and night modes: Standard, Nature, Office, and Underwater
+        Two-by-two grid of the four Meditation room sound worlds mixing daylight
+        and night modes: Standard, Nature, Office, and Underwater
       gallery: none
       frame: default
       flush: false
@@ -130,9 +130,9 @@ blocks:
     value:
       src: /src/content/projects/meditation-room/blocks/10/value/src.jpg
       alt: >-
-        Full-bleed macro close-up of the coming home wet gradient orbs with
-        soft grain, Meditation room
-      gallery: none
+        Full-bleed macro close-up of the coming home wet gradient orbs with soft
+        grain, Meditation room
+      gallery: web
       frame: wide
       flush: false
       outline: false
