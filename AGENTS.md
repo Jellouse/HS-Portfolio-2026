@@ -105,7 +105,7 @@ Sizes folded into the scale (these surfaces are tools, not the public pages):
 
 Do not change these. They are the design.
 
-- Scroll-linked blur reveal: `src/scripts/text-blur-scroll.ts` paints `.reveal-word` on scroll (15vh band at the bottom, the same band in reverse at the top). Link underlines use the same `--reveal` progress.
+- Text reveals are one sharp left-to-right clip wipe per block. The mask runs from `clip-path: inset(-0.2em 100% -0.25em 0)` to `inset(-0.2em 0% -0.25em 0)`, then the clip is cleared. Text does not move, fade, blur, or split into letters. Above-the-fold copy is `src/scripts/wordmark-intro.ts` (short items 550ms with a 45ms stagger, fold blocks 900ms). Below-the-fold copy wipes once when it enters, in `src/scripts/text-reveal.ts` (750ms). `prefers-reduced-motion` shows the text at once. Link underlines stay the native 1px line at a 3px offset.
 - Links: 1px underline, 3px offset (`text-underline-offset: 3px`).
 - `@Humansize` on desktop hover: the `@` fades in and the word slides so the pair stays centred on the same point. The shift is `translateX(-50%)` of the `@` itself (`Header.astro`, `.brand-shift`). No measured width.
 - Homepage face: size comes from `src/lib/intro-layout.ts` and `src/lib/viewport-layout.ts`. It sits in the page and scrolls with it. Intro nav fade still uses `src/scripts/intro-face.ts` and `src/lib/intro-scroll.ts`. The old shop ring is kept in the CSS and `IntroHero`, but nothing renders it.

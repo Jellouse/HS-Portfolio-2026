@@ -28,79 +28,63 @@ const check = (ok, msg) => {
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-await page.goto('http://127.0.0.1:4343/', { waitUntil: 'load' });
+await page.goto('http://127.0.0.1:4343/work/industrial-bloom/', { waitUntil: 'load' });
 await page.waitForFunction(() => document.documentElement.classList.contains('is-letter-intro-done'), null, {
   timeout: 25000,
 });
-await page.waitForTimeout(600);
+await page.waitForTimeout(200);
 
-const headerSharp = () =>
+const heroState = () =>
   page.evaluate(() => {
     const parseBlur = (filter) => {
       const match = /blur\(([-\d.]+)px\)/.exec(filter || '');
       return match ? Number(match[1]) : 0;
     };
-    const nav = document.querySelector('.site-menu[data-main-menu]');
-    const brandLetter = document.querySelector('.brand-name .motion-letter');
-    const samples = [];
-    if (nav) {
-      const style = getComputedStyle(nav);
-      samples.push({ who: 'nav', opacity: Number(style.opacity), blur: parseBlur(style.filter) });
-      const probe = nav.querySelector('.motion-letter') || nav.querySelector('a');
-      if (probe) {
-        const ls = getComputedStyle(probe);
-        samples.push({ who: 'nav-letter', opacity: Number(ls.opacity), blur: parseBlur(ls.filter), color: ls.color });
-      }
-    }
-    if (brandLetter) {
-      const ls = getComputedStyle(brandLetter);
-      samples.push({ who: 'brand', opacity: Number(ls.opacity), blur: parseBlur(ls.filter), color: ls.color });
-    }
-    return samples;
+    const read = (el) => {
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return {
+        opacity: Number(style.opacity),
+        blur: parseBlur(style.filter),
+        clip: style.clipPath,
+        letters: el.querySelectorAll('.motion-letter').length,
+        running: el.getAnimations().filter((anim) => anim.playState === 'running').length,
+      };
+    };
+    return {
+      title: read(document.querySelector('.project-hero h1')),
+      summary: read(document.querySelector('.project-hero .project-summary p')),
+    };
   });
 
-const snapshot = () =>
-  page.evaluate(() => {
-    const letters = [...document.querySelectorAll('.site-menu[data-main-menu] .motion-letter')];
-    const running = letters.filter((l) => l.getAnimations().some((a) => a.playState === 'running')).length;
-    const clearish = letters.filter((l) => {
-      const c = getComputedStyle(l).color;
-      return c === 'rgba(0, 0, 0, 0)' || c === 'transparent';
-    }).length;
-    return { letters: letters.length, running, clearish };
-  });
+const open = (sample, name) => {
+  const clear = !sample?.clip || sample.clip === 'none';
+  check(!!sample && sample.blur < 0.5 && sample.opacity > 0.99 && clear, `${name} open after intro (${sample?.clip}, blur ${sample?.blur})`);
+  check(!!sample && sample.letters === 0, `${name} is not split into letters`);
+  check(!!sample && sample.running === 0, `${name} clip is finished`);
+};
 
-const before = await snapshot();
-const headerNow = await headerSharp();
-const navLetter = headerNow.find((s) => s.who === 'nav-letter');
-const brand = headerNow.find((s) => s.who === 'brand');
-check(navLetter && navLetter.blur < 0.5 && navLetter.opacity > 0.99, `nav sharp after intro (opacity ${navLetter?.opacity}, blur ${navLetter?.blur})`);
-check(brand && brand.blur < 0.5 && brand.opacity > 0.99, `brand sharp after intro (opacity ${brand?.opacity}, blur ${brand?.blur})`);
-check(navLetter && navLetter.color !== 'rgba(0, 0, 0, 0)' && navLetter.color !== 'transparent', 'nav letters painted');
-check(before.letters >= 12, `nav split into letters (${before.letters})`);
-check(before.running === 0 && before.clearish === 0, 'nav letters settled after intro');
+const before = await heroState();
+open(before.title, 'title');
+open(before.summary, 'summary');
 
 await page.evaluate(() => scrollTo(0, Math.round(innerHeight * 0.7)));
-await page.waitForTimeout(800);
+await page.waitForTimeout(400);
 await page.evaluate(() => scrollTo(0, 0));
-await page.waitForTimeout(800);
+await page.waitForTimeout(400);
 
-const after = await snapshot();
-check(after.running === 0, `no letter animations after scroll (${after.running} running)`);
-check(after.clearish === 0, `nav letters stay visible (${after.clearish} still clear)`);
-
-const headerAfterScroll = await headerSharp();
-const navAfter = headerAfterScroll.find((s) => s.who === 'nav-letter');
-check(navAfter && navAfter.blur < 0.5 && navAfter.opacity > 0.99, `nav stays sharp at scroll 0 (${navAfter?.blur}px blur)`);
+const after = await heroState();
+open(after.title, 'title after scroll');
+open(after.summary, 'summary after scroll');
 
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction(() => document.documentElement.classList.contains('is-letter-intro-done'), null, {
   timeout: 25000,
 });
-await page.waitForTimeout(400);
-const afterReload = await headerSharp();
-const navReload = afterReload.find((s) => s.who === 'nav-letter');
-check(navReload && navReload.blur < 0.5 && navReload.opacity > 0.99, `nav sharp after reload (${navReload?.blur}px blur)`);
+await page.waitForTimeout(200);
+const reloaded = await heroState();
+open(reloaded.title, 'title after reload');
+open(reloaded.summary, 'summary after reload');
 
 await browser.close();
 server.close();

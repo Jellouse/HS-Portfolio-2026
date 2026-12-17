@@ -25,13 +25,17 @@ const SEL = "main :is(p,h1,h2,h3,h4,li,blockquote,figcaption,.caption,.project-s
 const SKIP = '.sr-only, [data-no-reveal], [data-no-reveal] *';
 
 const probe = ({ SEL, SKIP }) => {
+  const masked = (el) => {
+    const clip = getComputedStyle(el).clipPath;
+    return !!clip && clip !== 'none';
+  };
   const bad = new Set();
   let frames = 0;
   const check = () => {
     frames += 1;
     let pending = 0;
     for (const el of document.querySelectorAll(SEL)) {
-      if (el.matches(SKIP) || el.closest('.is-split')) continue;
+      if (el.matches(SKIP) || el.classList.contains('is-revealed') || masked(el)) continue;
       const r = el.getBoundingClientRect();
       if (!r.height || r.top > innerHeight || r.bottom < 0) continue;
       pending += 1;
@@ -57,14 +61,19 @@ for (const [label, opts] of [['desktop', { viewport: { width: 1440, height: 900 
     const res = await page.waitForFunction(() => window.__firstPaint, null, { timeout: 8000 }).then((h) => h.jsonValue()).catch(() => null);
     if (!res) { failures.push(`${label} ${url}: text never split`); continue; }
     if (res.bad.length) failures.push(`${label} ${url}: shown sharp before reveal: ${res.bad.slice(0, 3).join(' | ')}`);
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => document.documentElement.classList.contains('is-letter-intro-done'), null, {
+      timeout: 15000,
+    }).catch(() => {});
     const hidden = await page.evaluate(({ SEL, SKIP }) => [...document.querySelectorAll(SEL)].filter((el) => {
       if (el.matches(SKIP)) return false;
       const r = el.getBoundingClientRect();
       if (!r.height || r.bottom > innerHeight * 0.7 || r.bottom < 0) return false;
-      return Number(getComputedStyle(el).opacity) < 0.99;
+      const style = getComputedStyle(el);
+      const clip = style.clipPath;
+      const closed = !!clip && clip !== 'none';
+      return Number(style.opacity) < 0.99 || closed;
     }).length, { SEL, SKIP });
-    if (hidden) failures.push(`${label} ${url}: ${hidden} first-screen text blocks not faded in`);
+    if (hidden) failures.push(`${label} ${url}: ${hidden} first-screen text blocks still masked`);
     console.log(`${failures.length ? '' : 'ok   '}${label} ${url} (${res.frames} frames)`);
   }
   await ctx.close();
@@ -74,16 +83,20 @@ for (const [label, opts] of [['desktop', { viewport: { width: 1440, height: 900 
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     const bad = [];
-    let sawLetters = false;
+    let started = false;
+    const masked = (el) => {
+      const clip = getComputedStyle(el).clipPath;
+      return !!clip && clip !== 'none';
+    };
     const check = () => {
       for (const el of document.querySelectorAll('.project-hero .project-summary p')) {
-        if (el.querySelector('.motion-letter')) sawLetters = true;
+        if (el.classList.contains('is-motion-ready') || el.classList.contains('is-clip-play')) started = true;
         let opacity = 1;
         for (let n = el; n && n.nodeType === 1; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity) || 0;
-        if (!sawLetters && getComputedStyle(el).visibility === 'visible' && opacity > 0.05 && el.textContent.trim())
+        if (!started && !masked(el) && getComputedStyle(el).visibility === 'visible' && opacity > 0.05 && el.textContent.trim())
           bad.push(el.textContent.trim().slice(0, 40));
       }
-      if (!sawLetters) requestAnimationFrame(check);
+      if (!started) requestAnimationFrame(check);
       else window.__heroStart = [...new Set(bad)];
     };
     requestAnimationFrame(check);
