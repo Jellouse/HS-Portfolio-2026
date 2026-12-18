@@ -1,6 +1,6 @@
 /** Controls that shrink on press via `--press` / `.is-pressed`. */
 export const PRESS_SCALE_SEL =
-  '.arrow-pill, .arrow-back, .arrow-project, .arrow-flight, .shop-buy-button, .shop-button, .service-inquire, .contact-option';
+  '.arrow-pill, .arrow-back, .arrow-project, .arrow-flight, .arrow-speak-link, .shop-buy-button, .shop-button, .service-inquire, .contact-option';
 
 /** Drop `.is-pressed` so the control returns to full size. */
 export function clearPressScale(root: ParentNode = document) {

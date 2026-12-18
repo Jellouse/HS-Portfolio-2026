@@ -415,6 +415,7 @@ html:active-view-transition :is(
     .arrow-back,
     .arrow-project,
     .arrow-flight,
+    .arrow-speak-link,
     .shop-buy-button,
     .shop-button,
     .service-inquire,
@@ -425,6 +426,7 @@ html[data-vt-press-clear] :is(
     .arrow-back,
     .arrow-project,
     .arrow-flight,
+    .arrow-speak-link,
     .shop-buy-button,
     .shop-button,
     .service-inquire,
@@ -1282,6 +1284,126 @@ html[data-vt-press-clear] :is(
   }
 }
 
+/* The face speaks. Anchored under the mark, clear of the pill row, so the cluster stays centred. */
+.arrow-speak {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--arrow-face) / 2 + 8px);
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+.arrow-speak-link {
+  --press: 1;
+  --speak-fill: var(--arrow-fill);
+  position: relative;
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  scale: var(--press);
+  opacity: 1;
+  transform-origin: top center;
+  transition:
+    scale var(--dur-hover) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+.arrow-speak-bubble {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: var(--arrow-pill-radius);
+  background: var(--speak-fill);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.arrow-speak-notch {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 1px);
+  display: block;
+  width: 24px;
+  height: 8px;
+  fill: var(--speak-fill);
+  transform: translateX(-50%);
+  transition: fill var(--dur-hover) var(--ease-out);
+}
+
+.arrow-speak-name {
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.arrow-speak-now {
+  color: var(--muted);
+}
+
+.js .arrow-nav.is-intro .arrow-speak,
+.arrow-nav:has([data-nav-face][hidden]) .arrow-speak {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.js .arrow-nav.is-intro .arrow-speak-link,
+.arrow-nav:has([data-nav-face][hidden]) .arrow-speak-link {
+  opacity: 0;
+  animation: none;
+}
+
+.js .arrow-nav:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
+  opacity: 0;
+  animation: arrow-speak-in var(--dur-fast) var(--ease-out-expo) var(--dur-ui) both;
+}
+
+@keyframes arrow-speak-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrow-speak-link:hover {
+    --speak-fill: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrow-speak-link.is-pressed {
+    --press: 0.97;
+  }
+}
+
+@media (max-width: 759px) {
+  .arrow-speak {
+    top: calc(50% + var(--arrow-face) / 2 + 6px);
+  }
+
+  .arrow-speak-notch {
+    width: 18px;
+    height: 6px;
+  }
+
+  /* Phone gap under the face is one step. The down pill moves down so the bubble clears it. */
+  .arrow-nav:not(.contact-hub):has(.arrow-speak):not(:has([data-nav-face][hidden])) .arrow-pill[data-dir='down'] {
+    top: calc(50% + var(--arrow-face) / 2 + var(--space-sm) + 12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arrow-pill,
   .arrow-back,
@@ -1289,7 +1411,10 @@ html[data-vt-press-clear] :is(
   .arrow-gallery,
   .arrow-face-scale,
   .arrow-face-blob,
-  .arrow-caption {
+  .arrow-caption,
+  .arrow-speak-link,
+  .arrow-speak-bubble,
+  .arrow-speak-notch {
     transition: none;
   }
 
@@ -1301,6 +1426,12 @@ html[data-vt-press-clear] :is(
 
   .js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-copy, .arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
     opacity: 1;
+  }
+
+  .js .arrow-nav:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
