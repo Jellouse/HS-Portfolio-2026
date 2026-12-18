@@ -42,19 +42,17 @@ for (const url of urls) {
   await page.waitForFunction(() => document.documentElement.classList.contains('is-letter-intro-done'), null, { timeout: 20000 }).catch(() => {});
 
   const blocks = await page.evaluate((ALLOW) => {
-    const clipRight = (el) => {
+    const closed = (el) => {
       const clip = getComputedStyle(el).clipPath || '';
-      if (!clip || clip === 'none') return null;
+      if (!clip || clip === 'none') return false;
       const match = /inset\(([^)]+)\)/.exec(clip);
-      if (!match) return 1;
+      if (!match) return true;
       const parts = match[1].trim().split(/\s+/);
-      const right = parts.length === 1 ? parts[0] : parts[1];
-      if (right.endsWith('%')) return parseFloat(right) / 100;
-      if (right.endsWith('px')) {
-        const width = el.getBoundingClientRect().width;
-        return width > 0 ? parseFloat(right) / width : 1;
-      }
-      return 1;
+      const right = parts.length >= 2 ? parts[1] : parts[0];
+      const left = parts.length === 4 ? parts[3] : '0px';
+      const width = el.getBoundingClientRect().width;
+      const px = (value) => (value.endsWith('%') ? (parseFloat(value) / 100) * width : parseFloat(value));
+      return width - px(left) - px(right) < 4;
     };
     const out = [];
     let id = 0;
@@ -80,7 +78,7 @@ for (const url of urls) {
         text: (stable.textContent || '').trim().slice(0, 50),
         host: !!(mask || stable.classList.contains('is-revealed')),
         armed: !!mask,
-        mask: mask ? clipRight(mask) : null,
+        mask: mask ? closed(mask) : false,
         opacity: +style.opacity,
         filter: style.filter,
         transform: style.transform,
@@ -92,7 +90,7 @@ for (const url of urls) {
   for (const b of blocks) {
     checked += 1;
     if (!b.host || !b.armed) failures.push(`${url}: no clip reveal on "${b.text}"`);
-    else if (!(b.mask > 0.85)) failures.push(`${url}: "${b.text}" not masked before entry (${b.mask})`);
+    else if (!b.mask) failures.push(`${url}: "${b.text}" not masked to its text before entry`);
     else if (/blur\((?!0px)/.test(b.filter) || b.opacity < 0.99) failures.push(`${url}: "${b.text}" still fades (${b.opacity}, ${b.filter})`);
   }
 

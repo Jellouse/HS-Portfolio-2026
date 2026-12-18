@@ -87,7 +87,7 @@ The common pair is `var(--dur-hover)` with `var(--ease-out)`. Opacity on menus o
 | `--ease-shop` | `var(--ease-nav)` (alias for shop overview ↔ detail) |
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` (hover, UI, fades, menus) |
 | `--ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` (text and mark reveals) |
-| `--ease-clip-head` | `cubic-bezier(0.22, 1, 0.36, 1)` (short header and headline wipes) |
+| `--ease-clip-head` | `cubic-bezier(0.22, 0.61, 0.36, 1)` (text clip wipes) |
 | `--ease-clip-out` | `cubic-bezier(0.4, 0, 1, 1)` (manual text wipe out) |
 | `--ease-glance` | `cubic-bezier(0.82, 0, 0.12, 1)` (landing face glance) |
 | `--dur-fast` | 150ms |
@@ -98,8 +98,8 @@ The common pair is `var(--dur-hover)` with `var(--ease-out)`. Opacity on menus o
 | `--dur-media` | 300ms |
 | `--dur-sheet` | 400ms |
 | `--dur-nav` | 500ms |
-| `--dur-clip-head` | 550ms |
-| `--dur-clip-fold` | 900ms |
+| `--dur-clip-head` | 500ms |
+| `--dur-clip-fold` | 750ms |
 | `--dur-clip-scroll` | 750ms |
 | `--dur-clip-in` | 650ms |
 | `--dur-clip-out` | 320ms |

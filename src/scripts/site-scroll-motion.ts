@@ -270,28 +270,39 @@ const smoothstep = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-function prepareSkippedIntro() {
-  document.documentElement.classList.add('is-scroll-intro-ready', 'is-letter-intro-done');
-  const root = document.documentElement;
-  if (!root.hasAttribute('data-letter-intro-prepared')) {
-    root.setAttribute('data-letter-intro-prepared', '');
-    document.dispatchEvent(new Event('letter-intro-prepared'));
-  }
-  introLetterSequence().forEach(({ shell }) => shell.classList.add('is-motion-ready'));
-  finalizeHeaderChrome();
+function playReturnWipe() {
+  resetLetterIntro();
+  const run = async () => {
+    try {
+      await document.fonts.ready.catch(() => {});
+      await doubleRaf();
+      await playLetterIntro();
+    } catch {
+      document.documentElement.classList.add('is-letter-intro-done');
+    }
+  };
+  void run();
 }
 
 export function initSiteScrollMotion() {
   document.documentElement.classList.add('has-scroll-motion');
 
   if (siteIntroSeen()) {
-    prepareSkippedIntro();
+    document.documentElement.classList.add('is-scroll-intro-ready');
     wireMediaReady();
     lazyVideos();
     initMediaScrollFade();
-    paintScrollWords();
-    requestAnimationFrame(() => paintScrollWords());
     initHeaderScrollFade();
+    if (reduced.matches) {
+      document.documentElement.classList.add('is-letter-intro-done');
+      introLetterSequence().forEach(({ shell }) => shell.classList.add('is-motion-ready', 'is-revealed'));
+      document.querySelectorAll<HTMLElement>('.project-hero .project-summary p').forEach((el) => {
+        el.classList.add('is-motion-ready', 'is-revealed');
+      });
+      finalizeHeaderChrome();
+      return;
+    }
+    playReturnWipe();
     return;
   }
 

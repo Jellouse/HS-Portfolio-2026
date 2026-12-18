@@ -1,5 +1,6 @@
 import { bezier, cssEase } from '../lib/motion';
 import { introDebug, introDebugOn } from './intro-debug';
+import { clearClip, wipeMeasured } from './text-clip';
 
 // Landing intro, from the Jitter export (60fps frames in comments).
 // 0f holds the big face, 19.2f starts the shrink, 124.74f is the hand-off
@@ -120,25 +121,17 @@ export function createIntro({ nav, reduce, moveMs, syncGlance, onSettledHash }: 
         }),
       );
     });
-    const copy = nav.querySelector<HTMLElement>('.arrow-copy');
-    if (copy && !copy.hidden) {
-      anims.push(
-        copy.animate([{ translate: `0px -${INTRO_COPY_SHIFT}px` }, { translate: '0px 0px' }], {
-          duration: copyMs,
-          delay: INTRO_COPY_MS,
-          easing: EASE_INTRO_LINE,
-          fill: 'both',
-        }),
-      );
-      anims.push(
-        copy.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: copyMs,
-          delay: INTRO_COPY_MS,
-          easing: EASE_INTRO_FADE,
-          fill: 'both',
-        }),
-      );
-    }
+    const lines = [...nav.querySelectorAll<HTMLElement>('[data-nav-copy] :is(.arrow-title, .arrow-body)')].filter(
+      (el) => !el.hidden && !el.closest('[hidden]') && !!el.textContent?.trim(),
+    );
+    window.setTimeout(() => {
+      if (!introPlaying) return;
+      for (const el of lines) {
+        if (!el.isConnected) continue;
+        anims.push(wipeMeasured(el));
+        introAnims.push(anims[anims.length - 1]);
+      }
+    }, INTRO_COPY_MS);
     const hint = nav.querySelector<HTMLElement>('.arrow-hint');
     if (hint && !hint.hidden && hint.getBoundingClientRect().height > 0) {
       anims.push(
@@ -223,6 +216,7 @@ export function createIntro({ nav, reduce, moveMs, syncGlance, onSettledHash }: 
       scaleEl.style.transform = transform;
     }
     settleFace();
+    nav.querySelectorAll<HTMLElement>('[data-nav-copy] :is(.arrow-title, .arrow-body)').forEach((el) => clearClip(el));
     nav.classList.remove('is-intro');
     parts.forEach((el) => el.getBoundingClientRect());
     parts.forEach((el) => {

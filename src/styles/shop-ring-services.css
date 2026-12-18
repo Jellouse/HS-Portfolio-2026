@@ -258,7 +258,7 @@
   html.js .site-header .site-menu[data-main-menu] :is(a, button):not(.is-motion-ready),
   html.js .shop-head .shop-menu :is(a, button):not(.is-motion-ready),
   html.js main .services-menu :is(a, button):not(.is-motion-ready),
-  html.is-letter-intro .project-hero .project-summary p:not(.is-motion-ready) {
+  html.js .project-hero .project-summary p:not(.is-motion-ready) {
     clip-path: inset(-0.2em 100% -0.25em 0);
   }
 

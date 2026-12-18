@@ -1,5 +1,5 @@
 import { setIntroCopy } from './intro-copy';
-import { clipMs, whenClipEnds } from './text-clip';
+import { clipMs, whenClipEnds, writeClipBounds } from './text-clip';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -122,10 +122,10 @@ function doubleRaf() {
   return new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
-function armIntro(el: HTMLElement, fold: boolean, delayMs: number) {
+function armIntro(el: HTMLElement, delayMs: number) {
   el.setAttribute('data-letter-intro', '');
-  if (fold) el.setAttribute('data-clip-fold', '');
-  else el.style.setProperty('--clip-delay', `${Math.round(delayMs)}ms`);
+  writeClipBounds(el);
+  el.style.setProperty('--clip-delay', `${Math.round(delayMs)}ms`);
 }
 
 function playIntro(el: HTMLElement) {
@@ -155,9 +155,7 @@ export async function playLetterIntro() {
     return;
   }
 
-  const headMs = clipMs('--dur-clip-head', 550);
   const headStagger = clipMs('--clip-stagger', 45);
-  const foldMs = clipMs('--dur-clip-fold', 900);
   const foldDelay = clipMs('--clip-fold-delay', 120);
   let fold: HTMLElement[] = [];
   try {
@@ -167,9 +165,9 @@ export async function playLetterIntro() {
   }
 
   targets.forEach(({ textRoot }, index) => {
-    armIntro(textRoot, false, index * headStagger);
+    armIntro(textRoot, index * headStagger);
   });
-  fold.forEach((el) => armIntro(el, true, foldDelay));
+  fold.forEach((el) => armIntro(el, foldDelay));
   signalLetterIntroPrepared();
   await doubleRaf();
 
@@ -177,11 +175,11 @@ export async function playLetterIntro() {
   targets.forEach(({ shell, textRoot }, index) => {
     shell.classList.add('is-motion-ready');
     playIntro(textRoot);
-    pending.push(whenClipEnds(textRoot, headMs + index * headStagger));
+    pending.push(whenClipEnds(textRoot, Number(textRoot.dataset.clipMs) + index * headStagger));
   });
   fold.forEach((el) => {
     playIntro(el);
-    pending.push(whenClipEnds(el, foldMs + foldDelay));
+    pending.push(whenClipEnds(el, Number(el.dataset.clipMs) + foldDelay));
   });
 
   try {

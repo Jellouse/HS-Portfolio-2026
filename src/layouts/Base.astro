@@ -63,7 +63,7 @@ const site = await getSite();
       ))
     }
     <link rel="expect" href="#content" blocking="render" />
-    <style is:inline>.reveal-gate:not(.canvas-mode) :is(main :is(p,h1,h2,h3,h4,li,blockquote,figcaption,summary,.caption,.project-summary),.site-footer :is(p,li)):not(.is-revealed,.is-revealed *,.sr-only,[data-no-reveal],[data-no-reveal] *,.contact-menu,.contact-menu *,[data-contact],[data-contact] *,[role="dialog"],[role="dialog"] *,.hero-dials,.hero-dials *){clip-path:inset(-0.2em 100% -0.25em 0)}</style>
+    <style is:inline>.reveal-gate:not(.canvas-mode) :is(main :is(p,h1,h2,h3,h4,li,blockquote,figcaption,summary,.caption,.project-summary),.site-footer :is(p,li)):not(.is-revealed,.is-revealed *,.sr-only,[data-no-reveal],[data-no-reveal] *,.contact-menu,.contact-menu *,[data-contact],[data-contact] *,[role="dialog"],[role="dialog"] *,.hero-dials,.hero-dials *){clip-path:inset(-0.2em 100% -0.25em 0)}@media (prefers-reduced-motion:no-preference){.project-hero :is(h1,.project-summary p):not(.is-motion-ready),.arrow-nav.is-intro [data-nav-copy] :is(.arrow-title,.arrow-body):not(.is-revealed){clip-path:inset(-0.2em 100% -0.25em 0)}}</style>
     <script is:inline>
       (function () {
         function chromeFace() {

@@ -1,6 +1,6 @@
 import { prefersReducedMotion } from '../lib/browser';
 import { paintScrollWords } from './text-blur-scroll';
-import { CLIP_HIDDEN, CLIP_SHOWN, clipEase, clipMs, clearClip, revealInstant, wipeClip } from './text-clip';
+import { CLIP_SHOWN, clipEase, clipMs, clearClip, measureClip, revealInstant, wipeClip, wipeMeasured, writeClipBounds } from './text-clip';
 
 const SELECTOR = [
   'main :is(p, h1, h2, h3, h4, li, blockquote, figcaption, summary, .caption, .project-summary)',
@@ -53,7 +53,9 @@ function maskFor(host: Host) {
 
 function armScroll(el: Host) {
   el.classList.add('is-motion-ready', 'is-revealed');
-  maskFor(el);
+  const mask = maskFor(el);
+  mask.setAttribute('data-clip-arm', '');
+  writeClipBounds(mask);
 }
 
 function playScroll(el: Host) {
@@ -63,7 +65,7 @@ function playScroll(el: Host) {
   requestAnimationFrame(() => {
     if (!mask.isConnected) return;
     mask.classList.add('is-clip-play');
-    const ms = clipMs('--dur-clip-scroll', 750);
+    const ms = Number(mask.dataset.clipMs) || clipMs('--dur-clip-fold', 750);
     const finish = () => {
       if (!mask.isConnected) return;
       clearClip(mask);
@@ -103,7 +105,7 @@ export function prepareReveal(host: Host, manual = false) {
   if (manual) host.classList.add('reveal-manual');
   host.classList.remove('reveal-in', 'reveal-out', 'reveal-now', 'is-revealed', 'is-clip-play');
   host.classList.add('reveal-pending');
-  host.style.clipPath = CLIP_HIDDEN;
+  host.style.clipPath = measureClip(host).from;
 }
 
 export function playIn(host: Host, instant = false) {
@@ -116,37 +118,31 @@ export function playIn(host: Host, instant = false) {
     return;
   }
   host.classList.add('reveal-pending');
-  host.style.clipPath = CLIP_HIDDEN;
   requestAnimationFrame(() => {
     host.classList.remove('reveal-pending');
-    wipeClip(host, {
-      duration: clipMs('--dur-clip-in', 650),
-      easing: clipEase('--ease-out-expo'),
-      from: CLIP_HIDDEN,
-      to: CLIP_SHOWN,
-      clear: true,
-    });
+    wipeMeasured(host);
   });
 }
 
 export function playOut(host: Host) {
   host.classList.remove('reveal-now', 'is-revealed', 'is-clip-play');
   host.classList.add('reveal-manual', 'reveal-out', 'reveal-pending');
+  const box = measureClip(host);
   if (prefersReducedMotion()) {
-    host.style.clipPath = CLIP_HIDDEN;
+    host.style.clipPath = box.from;
     return;
   }
   const from = getComputedStyle(host).clipPath;
   wipeClip(host, {
     duration: clipMs('--dur-clip-out', 320),
     easing: clipEase('--ease-clip-out'),
-    from: !from || from === 'none' ? CLIP_SHOWN : from,
-    to: CLIP_HIDDEN,
+    from: !from || from === 'none' ? box.to : from,
+    to: box.from,
     clear: false,
   });
 }
 
-export const revealDuration = (_host: HTMLElement) => 650;
+export const revealDuration = (host: HTMLElement) => Number(host.dataset.clipMs) || clipMs('--dur-clip-fold', 750);
 
 function armManualReveal(list: Host[]) {
   if (!observer) return;
