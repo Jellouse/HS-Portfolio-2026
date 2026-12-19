@@ -30,6 +30,7 @@ import {
 } from './arrow-nav-dom';
 import { createWarmer } from './arrow-nav-warm';
 import { createIntro } from './arrow-nav-intro';
+import { paintSpeakBubble, repaintSpeakBubble } from './speak-bubble';
 import {
   blurScatterFocus,
   clearScatterBoard,
@@ -62,6 +63,8 @@ export function initArrowNav(root: ParentNode = document) {
 
   let screenId = 'landing';
   let generation = 0;
+  let speakHold = false;
+  let speakAnims: Animation[] = [];
   const faceGlance: FaceGlance = mountFaceGlance(nav);
   let pressed: HTMLElement | null = null;
   let pressFrom: 'key' | 'pointer' | null = null;
@@ -255,8 +258,11 @@ export function initArrowNav(root: ParentNode = document) {
         button.setAttribute('aria-haspopup', 'dialog');
       }
     }
-    const meditate = nav.querySelector<HTMLElement>('.arrow-meditate');
-    if (meditate) meditate.hidden = id !== 'digital';
+    const speak = nav.querySelector<HTMLElement>('.arrow-speak');
+    if (speak) {
+      speak.hidden = id !== 'digital' && !speakHold;
+      if (!speak.hidden) repaintSpeakBubble(nav);
+    }
     syncGlance();
   };
 
@@ -1505,6 +1511,89 @@ export function initArrowNav(root: ParentNode = document) {
     return true;
   };
 
+  const stopSpeakAnim = () => {
+    speakAnims.forEach((anim) => anim.cancel());
+    speakAnims = [];
+    const link = nav.querySelector<HTMLElement>('.arrow-speak-link');
+    if (!link) return;
+    link.style.opacity = '';
+    link.style.transform = '';
+    link.style.willChange = '';
+    link.querySelectorAll<HTMLElement>('.arrow-speak-name, .arrow-speak-now').forEach((el) => {
+      el.style.opacity = '';
+    });
+    link.parentElement?.classList.remove('is-speak-anim');
+  };
+
+  const playSpeak = (leaving: boolean, gen: number) => {
+    const wrap = nav.querySelector<HTMLElement>('.arrow-speak');
+    const link = nav.querySelector<HTMLElement>('.arrow-speak-link');
+    const face = faceEl();
+    if (!wrap || !link || !face) return;
+    stopSpeakAnim();
+    wrap.hidden = false;
+    repaintSpeakBubble(nav);
+    const ease = cssEase('--ease-nav');
+    const linkRect = link.getBoundingClientRect();
+    const faceRect = face.getBoundingClientRect();
+    const gap = Math.max(0, Math.round(linkRect.top - faceRect.bottom));
+    const tuck = Math.round(linkRect.height) + gap;
+    const galleryLeave = leaving && nav.dataset.kind === 'gallery';
+    // Departing pills fade over 0.7 of the travel with ease-nav. The bubble
+    // uses that same fade, so it stays with Web and 3D. A gallery leave
+    // matches the face fade instead.
+    const leaveMs = galleryLeave ? Math.round(moveMs() * 0.45) : Math.round(moveMs() * 0.7);
+    const leaveEase = galleryLeave ? cssEase('--ease-out') : ease;
+    link.style.willChange = leaving ? 'opacity' : 'transform, opacity';
+    link.style.opacity = leaving ? '1' : '0';
+    const fade = link.animate(
+      [{ opacity: leaving ? 1 : 0 }, { opacity: leaving ? 0 : 1 }],
+      {
+        duration: leaving ? leaveMs : moveMs(),
+        easing: leaving ? leaveEase : ease,
+        fill: 'both',
+      },
+    );
+    if (leaving) {
+      link.style.transform = '';
+      speakAnims = [fade];
+      // The shape stays with the pills. The words leave first, before Contact
+      // is readable in the same spot.
+      if (!galleryLeave) {
+        const words = [...link.querySelectorAll<HTMLElement>('.arrow-speak-name, .arrow-speak-now')];
+        const wordFade = words.map((el) =>
+          el.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: cssMs('--dur-menu'),
+            easing: cssEase('--ease-out'),
+            fill: 'both',
+          }),
+        );
+        speakAnims = [fade, ...wordFade];
+      }
+    } else {
+      wrap.classList.add('is-speak-anim');
+      link.style.transform = `translateY(${-tuck}px)`;
+      const slide = link.animate(
+        [{ transform: `translateY(${-tuck}px)` }, { transform: 'translateY(0px)' }],
+        { duration: moveMs(), easing: ease, fill: 'both' },
+      );
+      speakAnims = [slide, fade];
+    }
+    Promise.all(speakAnims.map((anim) => anim.finished))
+      .then(() => {
+        if (gen !== generation) return;
+        if (!leaving) {
+          stopSpeakAnim();
+          return;
+        }
+        speakHold = false;
+        nav.classList.remove('is-speak-hold');
+        wrap.hidden = nav.dataset.screen !== 'digital';
+        stopSpeakAnim();
+      })
+      .catch(() => {});
+  };
+
   const travel = (id: string, push: boolean, opts?: { back?: boolean }) => {
     if (id === screenId || (id !== 'landing' && !nodes.has(id))) return;
     if (intro.isPlaying()) intro.end();
@@ -1522,6 +1611,9 @@ export function initArrowNav(root: ParentNode = document) {
     const closingFull = full && !reduce && wasGallery;
     if (full) dropFull(closingFull);
     const gen = ++generation;
+    stopSpeakAnim();
+    speakHold = false;
+    nav.classList.remove('is-speak-hold');
     clearScrollFlip(false);
     stopHold(false);
     endScrub(false);
@@ -1578,6 +1670,10 @@ export function initArrowNav(root: ParentNode = document) {
     const fromId = screenId;
     const wasLanding = screenId === 'landing';
     screenId = id;
+    if (!reduce && fromId === 'digital' && id !== 'digital') {
+      speakHold = true;
+      nav.classList.add('is-speak-hold');
+    }
     paintChrome(id);
     warmRoutes(id);
     if (wasLanding !== (id === 'landing')) intro.fadeHint(id === 'landing');
@@ -1798,6 +1894,8 @@ export function initArrowNav(root: ParentNode = document) {
       return outward ? arrive : further(hideMove(dir, prev.rect), arrive);
     };
     const flightDone: Promise<unknown>[] = [];
+    if (!reduce && id === 'digital' && fromId !== 'digital') playSpeak(false, gen);
+    if (!reduce && speakHold) playSpeak(true, gen);
     if (!reduce) {
       oldState.forEach((prev, dir) => {
         const stay = placed.find((item) => item.el.dataset.dir === dir && (item.same || item.moved));
@@ -1938,7 +2036,7 @@ export function initArrowNav(root: ParentNode = document) {
       }
     }
     if (dir === 'down' && screenId === 'digital') {
-      if (from === 'key') nav.querySelector<HTMLAnchorElement>('.arrow-meditate')?.click();
+      if (from === 'key') nav.querySelector<HTMLAnchorElement>('.arrow-speak-link')?.click();
       return;
     }
     if (dir === 'up' && full) {
@@ -1955,7 +2053,7 @@ export function initArrowNav(root: ParentNode = document) {
     // Key releases clear `pressFrom` before activate runs, so the source has to
     // be passed in. Pointer already gets a native click on the Contact pill.
     if (next.kind === 'contact') {
-      if (from === 'key') nav.querySelector<HTMLElement>(`[data-dir="${dir}"]:not(.arrow-meditate)`)?.click();
+      if (from === 'key') nav.querySelector<HTMLElement>(`[data-dir="${dir}"]`)?.click();
       return;
     }
     if (next.href && !tree.nodes.some((node) => node.parent === next.id)) {
@@ -2011,13 +2109,13 @@ export function initArrowNav(root: ParentNode = document) {
       playSnick();
       return;
     }
-    const button = (event.target as Element).closest<HTMLElement>('[data-dir]');
-    if (!button || button.hidden || intro.isOn() || !nav.contains(button)) return;
-    if (button.classList.contains('arrow-meditate')) {
-      setPressed(button, 'pointer', '');
+    const speak = (event.target as Element).closest<HTMLElement>('.arrow-speak-link');
+    if (speak && nav.contains(speak) && !intro.isOn()) {
       playSnick();
       return;
     }
+    const button = (event.target as Element).closest<HTMLElement>('[data-dir]');
+    if (!button || button.hidden || intro.isOn() || !nav.contains(button)) return;
     setPressed(button, 'pointer', '');
     try {
       button.setPointerCapture(event.pointerId);
@@ -2235,10 +2333,10 @@ export function initArrowNav(root: ParentNode = document) {
     if (intro.isPlaying()) intro.end();
     if (event.repeat || intro.isOn() || pressFrom) return;
     const projectLink = nav.querySelector<HTMLElement>('[data-nav-project]');
-    const meditate = nav.querySelector<HTMLElement>('.arrow-meditate');
+    const speak = nav.querySelector<HTMLElement>('.arrow-speak-link');
     const button =
-      dir === 'down' && screenId === 'digital' && meditate && !meditate.hidden
-        ? meditate
+      dir === 'down' && screenId === 'digital' && speak
+        ? speak
         : dir === 'down' && screen()?.kind === 'gallery' && projectLink && !projectLink.hidden
           ? projectLink
           : nav.querySelector<HTMLElement>(`[data-dir="${dir}"]`);
@@ -2297,6 +2395,7 @@ export function initArrowNav(root: ParentNode = document) {
   screenId = returning ?? opened;
   if (screenId !== 'landing') applyCopy(screenId);
   paintChrome(screenId);
+  paintSpeakBubble(nav);
   if (screen()?.full) {
     full = true;
     nav.classList.add('is-full', 'is-cover');
