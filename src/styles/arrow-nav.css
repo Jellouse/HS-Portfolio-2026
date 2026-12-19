@@ -1134,8 +1134,12 @@ html[data-vt-press-clear] :is(
   filter: none;
 }
 
-.js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-copy, .arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
+.js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
   opacity: 0;
+}
+
+.js .arrow-nav.is-intro [data-nav-copy] :is(.arrow-title, .arrow-body):not(.is-revealed) {
+  clip-path: inset(-0.2em 100% -0.25em 0);
 }
 
 .js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-pill, .arrow-back, .arrow-project) {
@@ -1382,8 +1386,12 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-nav.is-speak-hold .arrow-
     transform: none;
   }
 
-  .js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-copy, .arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
+  .js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
     opacity: 1;
+  }
+
+  .js .arrow-nav.is-intro [data-nav-copy] :is(.arrow-title, .arrow-body) {
+    clip-path: none;
   }
 }
 

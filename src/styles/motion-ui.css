@@ -1,3 +1,15 @@
+:root {
+  --ease-clip-head: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-clip-out: cubic-bezier(0.4, 0, 1, 1);
+  --dur-clip-head: 500ms;
+  --dur-clip-fold: 750ms;
+  --dur-clip-scroll: 750ms;
+  --dur-clip-in: 650ms;
+  --dur-clip-out: 320ms;
+  --clip-stagger: 45ms;
+  --clip-fold-delay: 120ms;
+}
+
 @keyframes text-in {
   from {
     opacity: 0;
@@ -6,63 +18,72 @@
   }
 }
 
-.is-split .reveal-word {
-  display: inline-block;
-}
-
-.is-split .reveal-word:not(a) {
-  text-decoration: inherit;
-}
-
-:is(main, .site-footer)
-  a:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *)):has(.motion-letter) {
-  text-decoration-line: none;
-}
-
-:is(main, .site-footer)
-  a:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *))
-  .motion-letter {
-  text-decoration-line: underline;
-  text-decoration-style: solid;
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-:is(main, .site-footer)
-  .is-split
-  a.reveal-word:not(:where(.site-header *, .project-mark *, .project-menu *, .shop-menu *)):not(
-    :has(.motion-letter)
-  ) {
-  text-decoration-line: none;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-size: calc(var(--reveal, 1) * 100%) 1px;
-  background-position: 0 calc(100% - 3px);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .reveal-manual.reveal-pending .reveal-word {
-    opacity: 0;
-    filter: blur(4px);
-    transform: translateY(4px);
+  html.js [data-letter-intro] {
+    --clip-left: 0px;
+    --clip-right-hide: 100%;
+    --clip-right-show: 0px;
+    clip-path: inset(-0.2em var(--clip-right-hide) -0.25em var(--clip-left));
+    transition: clip-path var(--dur-clip-head) var(--ease-clip-head);
+    transition-delay: var(--clip-delay, 0ms);
   }
 
-  .reveal-manual.reveal-in .reveal-word {
-    transition:
-      opacity 400ms var(--ease-out-expo) calc(var(--line, 0) * 30ms),
-      filter 400ms var(--ease-out-expo) calc(var(--line, 0) * 30ms),
-      transform 400ms var(--ease-out-expo) calc(var(--line, 0) * 30ms);
+  html.js [data-letter-intro][data-clip-long] {
+    transition-duration: var(--dur-clip-fold);
   }
 
-  .reveal-manual.reveal-in.reveal-out .reveal-word {
-    transition-delay: calc((var(--lines, 1) - 1 - var(--line, 0)) * 30ms);
+  html.js [data-letter-intro].is-clip-play {
+    clip-path: inset(-0.2em var(--clip-right-show) -0.25em var(--clip-left));
   }
 
-  .reveal-manual.reveal-now .reveal-word {
+  html.js [data-letter-intro].is-revealed:not(.is-clip-play) {
+    clip-path: none;
     transition: none;
+  }
+
+  .clip-mask {
+    display: block;
+    max-width: 100%;
+    text-align: inherit;
+  }
+
+  html.js .clip-mask[data-clip-arm] {
+    --clip-left: 0px;
+    --clip-right-hide: 100%;
+    --clip-right-show: 0px;
+    clip-path: inset(-0.2em var(--clip-right-hide) -0.25em var(--clip-left));
+    transition: clip-path var(--dur-clip-head) var(--ease-clip-head);
+  }
+
+  html.js .clip-mask[data-clip-arm][data-clip-long] {
+    transition-duration: var(--dur-clip-fold);
+  }
+
+  html.js .clip-mask[data-clip-arm].is-clip-play {
+    clip-path: inset(-0.2em var(--clip-right-show) -0.25em var(--clip-left));
+  }
+
+  .reveal-manual.reveal-pending:not(.reveal-now) {
+    clip-path: inset(-0.2em 100% -0.25em 0);
+  }
+
+  .reveal-manual.reveal-now {
+    clip-path: none;
+  }
+
+  html.js :is(
+    .contact-menu,
+    .contact-menu *,
+    [data-contact],
+    [data-contact] *,
+    [role='dialog'],
+    [role='dialog'] *,
+    .hero-dials,
+    .hero-dials *,
+    .site-header .site-socials,
+    .site-header .site-socials *
+  ) {
+    clip-path: none !important;
   }
 
   .contact-menu,

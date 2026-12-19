@@ -63,7 +63,7 @@ const site = await getSite();
       ))
     }
     <link rel="expect" href="#content" blocking="render" />
-    <style is:inline>.reveal-gate:not(.canvas-mode) :is(main :is(p,h1,h2,h3,h4,li,blockquote,figcaption,summary,.caption,.project-summary),.site-footer :is(p,li)):not(.is-split,.is-split *,.sr-only,[data-no-reveal],[data-no-reveal] *){opacity:0}.is-split{transition:opacity 350ms cubic-bezier(.16,1,.3,1)}</style>
+    <style is:inline>.reveal-gate:not(.canvas-mode) :is(main :is(p,h1,h2,h3,h4,li,blockquote,figcaption,summary,.caption,.project-summary),.site-footer :is(p,li)):not(.is-revealed,.is-revealed *,.sr-only,[data-no-reveal],[data-no-reveal] *,.contact-menu,.contact-menu *,[data-contact],[data-contact] *,[role="dialog"],[role="dialog"] *,.hero-dials,.hero-dials *){clip-path:inset(-0.2em 100% -0.25em 0)}@media (prefers-reduced-motion:no-preference){.project-hero :is(h1,.project-summary p):not(.is-motion-ready),.arrow-nav.is-intro [data-nav-copy] :is(.arrow-title,.arrow-body):not(.is-revealed){clip-path:inset(-0.2em 100% -0.25em 0)}}</style>
     <script is:inline>
       (function () {
         function chromeFace() {
@@ -425,7 +425,7 @@ const site = await getSite();
           var st = document.createElement('style');
           st.textContent =
             out.join('\n') +
-            '.canvas-mode .fade-in,.canvas-mode .reveal-word,.canvas-mode .reveal-pending .reveal-word{opacity:1!important;filter:none!important;transform:none!important;animation:none!important;transition:none!important}astro-dev-toolbar{display:none!important}';
+            '.canvas-mode .fade-in,.canvas-mode [data-letter-intro],.canvas-mode [data-clip-arm],.canvas-mode .reveal-manual{clip-path:none!important;opacity:1!important;filter:none!important;transform:none!important;animation:none!important;transition:none!important}astro-dev-toolbar{display:none!important}';
           document.head.appendChild(st);
           var last = 0;
           function post() {

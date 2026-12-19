@@ -110,7 +110,7 @@ async function seek(page, ms) {
 }
 
 async function headerShot(page, path) {
-  const box = await page.locator('.site-header').boundingBox();
+  const box = await page.locator('.project-hero, .site-header').first().boundingBox();
   if (!box) throw new Error('no header');
   const y = Math.max(0, Math.floor(box.y - 16));
   const height = Math.min(900 - y, Math.ceil(box.height + 32));
@@ -120,25 +120,62 @@ async function headerShot(page, path) {
 
 async function letterProbe(page) {
   return page.evaluate(() => {
-    const ink = (el) => (el ? getComputedStyle(el).color : 'missing');
-    const brand = document.querySelector('.brand-name .motion-letter');
-    const nav = document.querySelector('.site-menu[data-main-menu] .motion-letter');
-    const navLast = document.querySelector('.site-menu[data-main-menu] button:last-of-type .motion-letter:last-child');
-    const n = document.querySelectorAll('.brand-name .motion-letter, .site-menu[data-main-menu] .motion-letter').length;
+    const clip = (el) => (el ? getComputedStyle(el).clipPath : 'missing');
+    const summary = document.querySelector('.project-hero .project-summary p');
+    const title = document.querySelector('.project-hero h1');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return { brand: ink(brand), nav: ink(nav), navLast: ink(navLast), n, reduced, anims: (window.__captureAnims || []).length };
+    return {
+      brand: clip(summary),
+      nav: clip(title),
+      navLast: clip(summary),
+      n: document.querySelectorAll('.motion-letter').length,
+      reduced,
+      anims: (window.__captureAnims || []).length,
+    };
   });
 }
 
 const introTimes = [0, 150, 300, 450, 600, 900];
 const introCtx = await context();
-await introCtx.addInitScript({ content: holdSource(true) });
+await introCtx.addInitScript({
+  content: `(() => {
+    const orig = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const anim = orig.call(this, keyframes, options);
+      const frames = Array.isArray(keyframes) ? keyframes : [];
+      const clips = frames.some((frame) => frame && (frame.clipPath || frame['clip-path']));
+      if (clips) {
+        anim.pause();
+        (window.__captureAnims ||= []).push(anim);
+      }
+      if (this.classList && this.classList.contains('frame')) {
+        anim.pause();
+        (window.__frameAnims ||= []).push(anim);
+      }
+      return anim;
+    };
+    const holdClip = () => {
+      for (const anim of document.getAnimations()) {
+        if (anim.transitionProperty !== 'clip-path' || anim.__held) continue;
+        const timing = anim.effect && anim.effect.getTiming();
+        const delay = timing ? Number(timing.delay) || 0 : 0;
+        const duration = timing ? Number(timing.duration) || 0 : 0;
+        anim.pause();
+        if (duration) anim.currentTime = delay + duration * 0.42;
+        anim.__held = true;
+        (window.__captureAnims ||= []).push(anim);
+      }
+    };
+    addEventListener('animationstart', holdClip, true);
+    addEventListener('transitionrun', holdClip, true);
+    requestAnimationFrame(function tick() { holdClip(); requestAnimationFrame(tick); });
+  })();`,
+});
 const introPage = await introCtx.newPage();
-await introPage.goto(`${ORIGIN}/`, { waitUntil: 'load' });
-await introPage.waitForFunction(() => (window.__captureAnims || []).length >= 20, null, { timeout: 15000 });
+await introPage.goto(`${ORIGIN}/work/industrial-bloom/`, { waitUntil: 'load' });
+await introPage.waitForFunction(() => (window.__captureAnims || []).length >= 1, null, { timeout: 15000 });
 const probe0 = await letterProbe(introPage);
 if (probe0.reduced) throw new Error('intro skipped: prefers-reduced-motion is reduce');
-if (probe0.anims < 20) throw new Error(`intro did not start (${probe0.anims} animations)`);
 
 const introCells = [];
 for (const t of introTimes) {

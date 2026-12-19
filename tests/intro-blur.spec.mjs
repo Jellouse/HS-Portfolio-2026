@@ -39,158 +39,108 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(4348, '127.0.0.1', r));
 const BASE = 'http://127.0.0.1:4348';
 
-const blurPx = (filter) => {
-  const match = /blur\(([-\d.]+)px\)/.exec(filter);
-  return match ? Number(match[1]) : 0;
-};
-
 const browser = await chromium.launch();
 const failures = [];
 
-async function check(page, label, viewport) {
+async function check(page, label) {
   await page.goto(BASE + '/work/industrial-bloom/', { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => document.documentElement.classList.contains('is-letter-intro-done'), null, {
-    timeout: 45000,
+    timeout: 20000,
   });
-  const ready = await page.waitForFunction(() => {
-    const blocks = [...document.querySelectorAll('[data-letter-blur]')];
-    if (!blocks.length) return false;
-    return blocks.every((el) => el.querySelector('.reveal-word') && !el.querySelector('.motion-letter'));
-  }, null, { timeout: 20000 }).then(() => true).catch(() => false);
-  if (!ready) {
-    const state = await page.evaluate(() => ({
-      blocks: document.querySelectorAll('[data-letter-blur]').length,
-      letters: document.querySelectorAll('[data-letter-blur] .motion-letter').length,
-      words: document.querySelectorAll('[data-letter-blur] .reveal-word').length,
-    }));
-    failures.push(`${label}: intro text was not handed back to the blur (${JSON.stringify(state)})`);
-    return;
-  }
 
-  const placed = await page.evaluate(() => {
-    const word = document.querySelector('[data-letter-blur] .reveal-word');
-    if (!word) return null;
-    return { docTop: word.getBoundingClientRect().top + scrollY, text: (word.textContent || '').slice(0, 24) };
-  });
-  if (!placed) {
-    failures.push(`${label}: no intro word to measure`);
-    return;
-  }
-
-  const width = viewport.width;
-  const fit = async (docTop) => {
-    await page.setViewportSize({ width, height: Math.max(160, Math.round(docTop + 8)) });
-    await page.waitForTimeout(300);
-    return page.evaluate(() => {
-      const word = document.querySelector('[data-letter-blur] .reveal-word');
-      if (!word) return null;
-      word.dataset.blurProbe = '1';
-      const style = getComputedStyle(word);
-      return {
-        docTop: word.getBoundingClientRect().top + scrollY,
-        text: (word.textContent || '').slice(0, 24),
-        filter: style.filter,
-        opacity: Number(style.opacity),
-        name: style.animationName,
-        top: word.getBoundingClientRect().top,
-        vh: innerHeight,
-      };
-    });
-  };
-  let blurred = await fit(placed.docTop);
-  if (blurred && (blurred.top < blurred.vh - blurred.vh * 0.15 || blurred.top > blurred.vh - 2)) {
-    blurred = await fit(blurred.docTop);
-  }
-  if (!blurred) {
-    failures.push(`${label}: probe word missing after resize`);
-    return;
-  }
-
-  const read = () => page.evaluate(() => {
-    const word = document.querySelector('[data-blur-probe]');
-    if (!word) return null;
-    const style = getComputedStyle(word);
-    return { filter: style.filter, opacity: Number(style.opacity), name: style.animationName, top: word.getBoundingClientRect().top };
-  });
-  const band = blurred.vh * 0.15;
-  await page.evaluate((band) => {
-    const word = document.querySelector('[data-blur-probe]');
-    const top = word.getBoundingClientRect().top;
-    scrollTo(0, scrollY + top - (innerHeight - band - 48));
-  }, band);
-  await page.waitForTimeout(50);
-  const sharp = await read();
-
-  const blur = blurPx(blurred.filter);
-  const clear = blurPx(sharp?.filter || '');
-  if (!(blur > 0.5 && blurred.opacity < 0.85)) {
-    failures.push(`${label}: "${placed.text}" not blurred in the entry band (${blurred.filter}, opacity ${blurred.opacity}, top ${Math.round(blurred.top)} / ${Math.round(blurred.vh)})`);
-  }
-  if (!(sharp && clear < 0.5 && sharp.opacity > 0.99)) {
-    failures.push(`${label}: "${placed.text}" did not clear after scrolling (${sharp?.filter}, opacity ${sharp?.opacity})`);
-  } else if (!(blur > clear + 0.5)) {
-    failures.push(`${label}: "${placed.text}" blur did not change (${blurred.filter} -> ${sharp.filter})`);
-  } else {
-    console.log(`${label}: "${placed.text}" blur ${blur.toFixed(2)}px -> ${clear.toFixed(2)}px`);
-  }
-
-  await page.evaluate((band) => {
-    const word = document.querySelector('[data-blur-probe]');
-    const top = word.getBoundingClientRect().top;
-    scrollTo(0, scrollY + top - band * 0.4);
-  }, band);
-  await page.waitForTimeout(50);
-  const leaving = await page.evaluate(() => {
-    const word = document.querySelector('[data-blur-probe]');
-    if (!word) return null;
-    const style = getComputedStyle(word);
+  const settled = await page.evaluate(() => {
+    const summary = document.querySelector('.project-hero .project-summary p');
+    if (!summary) return { ok: false, reason: 'no summary' };
+    const style = getComputedStyle(summary);
+    const lines = Math.round(summary.getBoundingClientRect().height / parseFloat(style.lineHeight));
     return {
+      ok:
+        (!style.clipPath || style.clipPath === 'none') &&
+        !/blur\((?!0px)/.test(style.filter) &&
+        Number(style.opacity) > 0.99 &&
+        (style.transform === 'none' || style.transform === 'matrix(1, 0, 0, 1, 0, 0)') &&
+        !summary.querySelector('.motion-letter, .reveal-word') &&
+        lines >= 2,
+      clip: style.clipPath,
+      filter: style.filter,
+      opacity: style.opacity,
+      transform: style.transform,
+      lines,
+    };
+  });
+  if (!settled.ok) {
+    failures.push(`${label}: summary did not settle as a block wipe (${JSON.stringify(settled)})`);
+    return;
+  }
+  console.log(`${label}: summary open, ${settled.lines} lines, no blur`);
+
+  const armed = await page.evaluate(() => {
+    const blocks = [...document.querySelectorAll('[data-clip-arm]')].filter((el) => {
+      const top = el.getBoundingClientRect().top;
+      return top > innerHeight * 0.5;
+    });
+    const el = blocks[0];
+    if (!el) return null;
+    const style = getComputedStyle(el);
+    const clip = style.clipPath || '';
+    const match = /inset\(([^)]+)\)/.exec(clip);
+    const parts = match ? match[1].trim().split(/\s+/) : [];
+    const right = parts.length > 1 ? parts[1] : '';
+    return {
+      text: (el.textContent || '').trim().slice(0, 32),
+      clip,
+      right,
       filter: style.filter,
       opacity: Number(style.opacity),
-      transform: style.transform,
-      top: word.getBoundingClientRect().top,
-      vh: innerHeight,
     };
   });
-  const leaveBlur = blurPx(leaving?.filter || '');
-  const inExitBand = leaving && leaving.top > 2 && leaving.top < leaving.vh * 0.15;
-  if (!(inExitBand && leaveBlur > 1 && leaving.opacity < 0.75 && leaving.opacity > 0.15 && /matrix\(1, 0, 0, 1, 0, -/.test(leaving.transform))) {
-    failures.push(
-      `${label}: "${placed.text}" did not blur out at the top (${leaving?.filter}, opacity ${leaving?.opacity}, ${leaving?.transform}, top ${Math.round(leaving?.top || 0)})`,
-    );
+  if (!armed) {
+    failures.push(`${label}: no below-fold block waiting to wipe`);
+    return;
+  }
+  const hidden = armed.right.endsWith('%') ? parseFloat(armed.right) > 90 : /100%|inset/.test(armed.clip);
+  if (!hidden || /blur\((?!0px)/.test(armed.filter) || armed.opacity < 0.99) {
+    failures.push(`${label}: "${armed.text}" not held as a sharp mask (${armed.clip}, ${armed.filter})`);
   } else {
-    console.log(`${label}: "${placed.text}" exit blur ${leaveBlur.toFixed(2)}px`);
+    console.log(`${label}: "${armed.text}" masked until entry`);
   }
 
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-clip-arm]');
+    el.scrollIntoView({ block: 'center' });
+  });
+  const opened = await page
+    .waitForFunction(() => {
+      const el = document.querySelector('main p, main li, main h2');
+      const host = document.querySelector('[data-reveal-open]') || [...document.querySelectorAll('main :is(p, li, h2, .caption)')].find((node) => {
+        const top = node.getBoundingClientRect().top;
+        return top > 40 && top < innerHeight * 0.7 && !node.closest('[data-no-reveal], .sr-only');
+      });
+      if (!host) return false;
+      host.dataset.revealOpen = '1';
+      const style = getComputedStyle(host);
+      return (!style.clipPath || style.clipPath === 'none') && !/blur\((?!0px)/.test(style.filter);
+    }, null, { timeout: 4000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!opened) failures.push(`${label}: entered block did not finish the wipe`);
+  else console.log(`${label}: entered block finished open`);
+
   await page.evaluate(() => scrollTo(0, 0));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(200);
   const atRest = await page.evaluate(() => {
-    const parseBlur = (filter) => {
-      const match = /blur\(([-\d.]+)px\)/.exec(filter);
-      return match ? Number(match[1]) : 0;
-    };
-    const band = innerHeight * 0.15;
-    const end = innerHeight * 0.85;
-    for (const word of document.querySelectorAll('.is-split .reveal-word')) {
-      if (word.closest('.reveal-manual, [data-no-reveal], .sr-only')) continue;
-      const top = word.getBoundingClientRect().top;
-      if (top < band || top > end) continue;
-      const style = getComputedStyle(word);
-      const b = parseBlur(style.filter);
-      if (b > 0.5 || Number(style.opacity) < 0.99) {
-        return { text: (word.textContent || '').slice(0, 24), b, opacity: style.opacity, top };
+    for (const el of document.querySelectorAll('.project-hero .project-summary p, .project-hero h1')) {
+      const style = getComputedStyle(el);
+      if (style.clipPath && style.clipPath !== 'none') return { text: el.textContent.slice(0, 24), clip: style.clipPath };
+      if (/blur\((?!0px)/.test(style.filter) || Number(style.opacity) < 0.99) {
+        return { text: el.textContent.slice(0, 24), filter: style.filter, opacity: style.opacity };
       }
     }
     return null;
   });
-  if (atRest) {
-    failures.push(
-      `${label}: in-view copy still blurred at scroll 0 ("${atRest.text}", blur ${atRest.b}, opacity ${atRest.opacity}, top ${Math.round(atRest.top)})`,
-    );
-  } else {
-    console.log(`${label}: in-view copy sharp at scroll 0 after reload`);
-  }
+  if (atRest) failures.push(`${label}: hero copy closed again at scroll 0 (${JSON.stringify(atRest)})`);
+  else console.log(`${label}: hero stays open`);
 }
 
 for (const [label, viewport] of [
@@ -198,7 +148,7 @@ for (const [label, viewport] of [
   ['mobile', { width: 390, height: 844 }],
 ]) {
   const page = await browser.newPage({ viewport, reducedMotion: 'no-preference' });
-  await check(page, label, viewport);
+  await check(page, label);
   await page.close();
 }
 
@@ -208,4 +158,4 @@ if (failures.length) {
   console.error(failures.join('\n'));
   process.exit(1);
 }
-console.log('intro blur OK');
+console.log('intro clip OK');
