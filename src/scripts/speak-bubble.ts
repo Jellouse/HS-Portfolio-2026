@@ -30,21 +30,23 @@ export function speakBubblePath(width: number, height: number, caret: number) {
   ].join(' ');
 }
 
-export function paintSpeakBubble(nav: ParentNode) {
+export function repaintSpeakBubble(nav: ParentNode) {
   const bubble = nav.querySelector<HTMLElement>('.arrow-speak-bubble');
   const svg = bubble?.querySelector<SVGSVGElement>('.arrow-speak-shape');
   const path = svg?.querySelector('path');
   if (!bubble || !svg || !path) return;
+  const width = bubble.offsetWidth;
+  const height = bubble.offsetHeight;
+  if (width < 1 || height < 1) return;
+  const caret = Math.round(parseFloat(getComputedStyle(bubble).getPropertyValue('--speak-caret')) || 8);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height + caret}`);
+  path.setAttribute('d', speakBubblePath(width, height, caret));
+}
 
-  const paint = () => {
-    const width = bubble.offsetWidth;
-    const height = bubble.offsetHeight;
-    if (width < 1 || height < 1) return;
-    const caret = Math.round(parseFloat(getComputedStyle(bubble).getPropertyValue('--speak-caret')) || 8);
-    svg.setAttribute('viewBox', `0 0 ${width} ${height + caret}`);
-    path.setAttribute('d', speakBubblePath(width, height, caret));
-  };
-
+export function paintSpeakBubble(nav: ParentNode) {
+  const bubble = nav.querySelector<HTMLElement>('.arrow-speak-bubble');
+  if (!bubble) return;
+  const paint = () => repaintSpeakBubble(nav);
   paint();
   const observer = new ResizeObserver(paint);
   observer.observe(bubble);

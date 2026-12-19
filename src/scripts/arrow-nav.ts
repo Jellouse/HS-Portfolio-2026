@@ -30,7 +30,7 @@ import {
 } from './arrow-nav-dom';
 import { createWarmer } from './arrow-nav-warm';
 import { createIntro } from './arrow-nav-intro';
-import { paintSpeakBubble } from './speak-bubble';
+import { paintSpeakBubble, repaintSpeakBubble } from './speak-bubble';
 import {
   blurScatterFocus,
   clearScatterBoard,
@@ -115,6 +115,10 @@ export function initArrowNav(root: ParentNode = document) {
     }
     return out;
   };
+  // Speak has no data-dir. Contact owns down, and querySelector must keep finding it.
+  const flightKey = (el: HTMLElement) =>
+    el.classList.contains('arrow-speak-link') ? 'speak' : el.dataset.dir || '';
+  const motionDir = (dir: string) => (dir === 'speak' ? 'down' : dir);
   const restoreFlightHome = (el: HTMLElement) => {
     el.getAnimations().forEach((anim) => anim.cancel());
     clearPin(el);
@@ -255,6 +259,11 @@ export function initArrowNav(root: ParentNode = document) {
         button.setAttribute('data-contact-open', '');
         button.setAttribute('aria-haspopup', 'dialog');
       }
+    }
+    const speak = nav.querySelector<HTMLElement>('.arrow-speak');
+    if (speak) {
+      speak.hidden = id !== 'digital';
+      if (!speak.hidden) repaintSpeakBubble(nav);
     }
     syncGlance();
   };
@@ -1548,7 +1557,7 @@ export function initArrowNav(root: ParentNode = document) {
         clone.classList.remove('is-pressed');
         clone.removeAttribute('data-nav-flight');
         clone.removeAttribute('data-dir');
-        clone.dataset.ghostDir = el.dataset.dir || '';
+        clone.dataset.ghostDir = flightKey(el);
         clone.removeAttribute('aria-pressed');
         clone.setAttribute('aria-hidden', 'true');
         // Press shrink must not ride the ghost for the whole travel.
@@ -1558,7 +1567,7 @@ export function initArrowNav(root: ParentNode = document) {
         clone.style.boxSizing = 'border-box';
         clone.style.padding = shape.padding;
         clone.style.borderRadius = shape.borderRadius;
-        oldState.set(el.dataset.dir || '', {
+        oldState.set(flightKey(el), {
           rect: el.getBoundingClientRect(),
           label: (el.querySelector('[data-nav-label]')?.textContent ?? el.textContent ?? '').replace(/\s+/g, ' ').trim(),
           mode: el.dataset.mode || '',
@@ -1703,19 +1712,42 @@ export function initArrowNav(root: ParentNode = document) {
     const arriving = flights().filter((el) => !el.hidden && !el.closest('[hidden]'));
     const placed = arriving.map((el) => {
       const rect = el.getBoundingClientRect();
-      const prev = oldState.get(el.dataset.dir || '');
+      const prev = oldState.get(flightKey(el));
       const label = (el.querySelector('[data-nav-label]')?.textContent ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
       const identity = !!prev && prev.mode === (el.dataset.mode || '') && prev.label === label;
       const moved = !!prev && identity && shifted(prev.rect, rect);
       const same = identity && !moved;
       return { el, rect, prev, same, moved };
     });
-    const verticalDir = (dir: string) => dir === 'up' || dir === 'down';
+    const verticalDir = (dir: string) => {
+      const motion = motionDir(dir);
+      return motion === 'up' || motion === 'down';
+    };
     const far = Math.max(window.innerWidth, window.innerHeight) * 2;
     const planes = new Map<string, HTMLElement>();
     const shopFlight = id === 'shop' || fromId === 'shop';
     const planeFor = (dir: string) => {
-      let plane = planes.get(dir);
+      if (dir === 'speak') {
+        let plane = planes.get('speak');
+        if (plane) return plane;
+        plane = document.createElement('div');
+        plane.className = 'arrow-clip-plane';
+        plane.setAttribute('aria-hidden', 'true');
+        plane.style.position = 'absolute';
+        plane.style.overflow = 'visible';
+        plane.style.pointerEvents = 'none';
+        plane.style.zIndex = '3';
+        plane.style.margin = '0';
+        plane.style.left = '0';
+        plane.style.top = '0';
+        plane.style.width = `${Math.round(slotNow.width)}px`;
+        plane.style.height = `${Math.round(slotNow.height)}px`;
+        slot.append(plane);
+        planes.set('speak', plane);
+        return plane;
+      }
+      const motion = motionDir(dir);
+      let plane = planes.get(motion);
       if (plane) return plane;
       plane = document.createElement('div');
       plane.className = 'arrow-clip-plane';
@@ -1725,17 +1757,17 @@ export function initArrowNav(root: ParentNode = document) {
       plane.style.pointerEvents = 'none';
       plane.style.zIndex = '6';
       plane.style.margin = '0';
-      if (dir === 'right') {
+      if (motion === 'right') {
         plane.style.left = `${Math.round(hub.x - slotNow.left)}px`;
         plane.style.top = `${Math.round(hub.y - far - slotNow.top)}px`;
         plane.style.width = `${Math.round(far)}px`;
         plane.style.height = `${Math.round(far * 2)}px`;
-      } else if (dir === 'left') {
+      } else if (motion === 'left') {
         plane.style.left = `${Math.round(hub.x - far - slotNow.left)}px`;
         plane.style.top = `${Math.round(hub.y - far - slotNow.top)}px`;
         plane.style.width = `${Math.round(far)}px`;
         plane.style.height = `${Math.round(far * 2)}px`;
-      } else if (dir === 'down') {
+      } else if (motion === 'down') {
         plane.style.left = `${Math.round(hub.x - far - slotNow.left)}px`;
         plane.style.top = `${Math.round(hub.y - slotNow.top)}px`;
         plane.style.width = `${Math.round(far * 2)}px`;
@@ -1747,7 +1779,7 @@ export function initArrowNav(root: ParentNode = document) {
         plane.style.height = `${Math.round(far)}px`;
       }
       slot.append(plane);
-      planes.set(dir, plane);
+      planes.set(motion, plane);
       return plane;
     };
     const pinInPlane = (el: HTMLElement, rect: DOMRect, plane: HTMLElement) => {
@@ -1766,20 +1798,29 @@ export function initArrowNav(root: ParentNode = document) {
       el.style.transform = 'none';
       plane.append(el);
     };
-    const horizontal = (dir: string) => dir === 'left' || dir === 'right';
+    const horizontal = (dir: string) => {
+      const motion = motionDir(dir);
+      return motion === 'left' || motion === 'right';
+    };
     const pairMove = (dir: string, lead: DOMRect, dest: DOMRect) => {
-      const motion = (outward ? 1 : -1) * (dir === 'left' || dir === 'up' ? -1 : 1);
-      const startLeft = horizontal(dir) ? (motion > 0 ? lead.left - gap - dest.width : lead.right + gap) : dest.left;
-      const startTop = horizontal(dir) ? dest.top : motion > 0 ? lead.top - gap - dest.height : lead.bottom + gap;
+      const motion = motionDir(dir);
+      const travel = (outward ? 1 : -1) * (motion === 'left' || motion === 'up' ? -1 : 1);
+      const startLeft = horizontal(dir) ? (travel > 0 ? lead.left - gap - dest.width : lead.right + gap) : dest.left;
+      const startTop = horizontal(dir) ? dest.top : travel > 0 ? lead.top - gap - dest.height : lead.bottom + gap;
       return {
         x: horizontal(dir) ? Math.round(dest.left - startLeft) : 0,
         y: horizontal(dir) ? 0 : Math.round(dest.top - startTop),
       };
     };
     const hideMove = (dir: string, rect: DOMRect) => {
-      if (dir === 'right') return { x: Math.round(hub.x - rect.right), y: 0 };
-      if (dir === 'left') return { x: Math.round(hub.x - rect.left), y: 0 };
-      if (dir === 'down') return { x: 0, y: Math.round(hub.y - rect.bottom) };
+      if (dir === 'speak') {
+        const faceBottom = faceEl().getBoundingClientRect().bottom;
+        return { x: 0, y: Math.round(faceBottom - rect.top) };
+      }
+      const motion = motionDir(dir);
+      if (motion === 'right') return { x: Math.round(hub.x - rect.right), y: 0 };
+      if (motion === 'left') return { x: Math.round(hub.x - rect.left), y: 0 };
+      if (motion === 'down') return { x: 0, y: Math.round(hub.y - rect.bottom) };
       return { x: 0, y: Math.round(hub.y - rect.top) };
     };
     const further = (hide: { x: number; y: number }, arrive: { x: number; y: number }) => ({
@@ -1789,7 +1830,8 @@ export function initArrowNav(root: ParentNode = document) {
     const departMove = (dir: string, prev: { rect: DOMRect }, arrival: { rect: DOMRect } | undefined) => {
       if (!arrival) {
         if (!outward) return hideMove(dir, prev.rect);
-        const sign = dir === 'left' || dir === 'up' ? -1 : 1;
+        const motion = motionDir(dir);
+        const sign = motion === 'left' || motion === 'up' ? -1 : 1;
         const dist = Math.round((horizontal(dir) ? prev.rect.width : prev.rect.height) + gap);
         return horizontal(dir) ? { x: sign * dist, y: 0 } : { x: 0, y: sign * dist };
       }
@@ -1799,9 +1841,9 @@ export function initArrowNav(root: ParentNode = document) {
     const flightDone: Promise<unknown>[] = [];
     if (!reduce) {
       oldState.forEach((prev, dir) => {
-        const stay = placed.find((item) => item.el.dataset.dir === dir && (item.same || item.moved));
+        const stay = placed.find((item) => flightKey(item.el) === dir && (item.same || item.moved));
         if (stay) return;
-        const arrival = placed.find((item) => item.el.dataset.dir === dir && !item.same && !item.moved);
+        const arrival = placed.find((item) => flightKey(item.el) === dir && !item.same && !item.moved);
         const clone = prev.clone;
         clone.style.opacity = String(prev.opacity);
         clone.style.zIndex = '';
@@ -1814,7 +1856,7 @@ export function initArrowNav(root: ParentNode = document) {
           { duration: moveMs(), easing: ease, fill: 'both' },
         );
         clone.animate([{ opacity: prev.opacity }, { opacity: 0 }], {
-          duration: Math.round(moveMs() * 0.7),
+          duration: dir === 'speak' ? cssMs('--dur-fast', 150) : Math.round(moveMs() * 0.7),
           easing: ease,
           fill: 'forwards',
         });
@@ -1826,7 +1868,7 @@ export function initArrowNav(root: ParentNode = document) {
       });
     }
     const anims = placed.filter((item) => !item.same).map(({ el, rect, prev, moved }) => {
-      const dir = el.dataset.dir || '';
+      const dir = flightKey(el);
       const vertical = verticalDir(dir);
       let dx = 0;
       let dy = 0;
@@ -1839,6 +1881,10 @@ export function initArrowNav(root: ParentNode = document) {
         const arrive = pairMove(dir, prev.rect, rect);
         dx = -arrive.x;
         dy = -arrive.y;
+      } else if (dir === 'speak') {
+        const faceBottom = faceEl().getBoundingClientRect().bottom;
+        dx = 0;
+        dy = Math.round(faceBottom - rect.top);
       } else {
         const destCx = rect.left + rect.width / 2;
         const destCy = rect.top + rect.height / 2;

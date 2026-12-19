@@ -1264,9 +1264,7 @@ html[data-vt-press-clear] :is(
   scale: var(--press);
   opacity: 1;
   transform-origin: top center;
-  transition:
-    scale var(--dur-hover) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
+  transition: scale var(--dur-hover) var(--ease-out);
 }
 
 .arrow-speak-bubble {
@@ -1317,30 +1315,6 @@ html[data-vt-press-clear] :is(
   pointer-events: none;
 }
 
-.arrow-nav:not([data-screen='digital']) .arrow-speak-link,
-.js .arrow-nav.is-intro .arrow-speak-link,
-.arrow-nav:has([data-nav-face][hidden]) .arrow-speak-link {
-  opacity: 0;
-  animation: none;
-}
-
-.js .arrow-nav[data-screen='digital']:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
-  opacity: 0;
-  animation: arrow-speak-in var(--dur-fast) var(--ease-out-expo) var(--dur-ui) both;
-}
-
-@keyframes arrow-speak-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.92);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 @media (hover: hover) and (pointer: fine) {
   .arrow-speak-link:hover {
     --speak-fill: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
@@ -1385,12 +1359,6 @@ html[data-vt-press-clear] :is(
 
   .js .arrow-nav.is-intro:not(.is-controls) :is(.arrow-copy, .arrow-caption, .arrow-pill, .arrow-back, .arrow-hint) {
     opacity: 1;
-  }
-
-  .js .arrow-nav[data-screen='digital']:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
-    animation: none;
-    opacity: 1;
-    transform: none;
   }
 }
 
