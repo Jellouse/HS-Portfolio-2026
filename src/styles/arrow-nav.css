@@ -9,9 +9,6 @@ body:has(.arrow-nav:not(.contact-hub)) {
   --arrow-gap: var(--space-lg);
   --arrow-pill-h: var(--arrow-control);
   --arrow-fill: rgb(0 0 0 / 6%);
-  /* Figma inner glow, first layer on top. Blur is the CSS radius. No outer shadow. */
-  --arrow-meditate-glow: inset 0 0 54px 0 rgba(244, 184, 185, 0.5), inset 0 0 29px 0 rgba(203, 110, 65, 0.5), inset 0 0 10px 0 rgba(188, 24, 23, 0.5);
-  --arrow-meditate-glow-night: inset 0 0 22px 0 rgba(244, 184, 185, 0.55), inset 0 0 12px 0 rgba(203, 110, 65, 0.7), inset 0 0 5px 0 rgba(188, 24, 23, 0.9);
   position: relative;
   height: var(--app-vh);
   overflow: hidden;
@@ -292,32 +289,6 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-gallery {
   transform: translateX(-50%) scale(var(--press));
 }
 
-/* Digital only. Day is the white fill with fixed ink. Night takes the sibling
-   fill and ink, and the ember rim. */
-.arrow-pill.arrow-meditate {
-  background: var(--bg);
-  color: var(--ink-fixed);
-  box-shadow: var(--arrow-meditate-glow);
-  text-decoration: none;
-  transition:
-    background-color var(--dur-media) var(--ease-nav),
-    color var(--dur-media) var(--ease-nav),
-    box-shadow var(--dur-media) var(--ease-nav),
-    transform 0ms linear,
-    scale 0ms linear;
-}
-
-html[data-sky-ink='white'] body:has([data-sky]) .arrow-pill.arrow-meditate {
-  background: var(--arrow-fill);
-  color: var(--ink);
-  box-shadow: var(--arrow-meditate-glow-night);
-}
-
-html[data-sky-ink='white'] body:has([data-sky]) .arrow-pill.arrow-meditate.is-pressed {
-  background: var(--red);
-  color: var(--bg);
-}
-
 .arrow-back {
   position: absolute;
   left: 50%;
@@ -347,16 +318,6 @@ html[data-sky-ink='white'] body:has([data-sky]) .arrow-pill.arrow-meditate.is-pr
   .arrow-project:hover,
   .service-inquire:hover:not(.is-pressed) {
     background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
-  }
-
-  .arrow-nav .arrow-pill.arrow-meditate:hover:not(.is-pressed) {
-    background: color-mix(in srgb, var(--bg) 86%, var(--ink-fixed));
-    color: var(--ink-fixed);
-  }
-
-  html[data-sky-ink='white'] body:has([data-sky]) .arrow-nav .arrow-pill.arrow-meditate:hover:not(.is-pressed) {
-    background: color-mix(in srgb, var(--arrow-fill) 86%, var(--ink));
-    color: var(--ink);
   }
 }
 
@@ -1186,8 +1147,6 @@ html[data-vt-press-clear] :is(
   .project,
   .shop-detail {
     --arrow-control: 48px;
-    /* 0.7 of the desktop rim (22 / 12 / 5), whole pixels. */
-    --arrow-meditate-glow-night: inset 0 0 15px 0 rgba(244, 184, 185, 0.55), inset 0 0 8px 0 rgba(203, 110, 65, 0.7), inset 0 0 4px 0 rgba(188, 24, 23, 0.9);
   }
 
   :root {
@@ -1284,8 +1243,9 @@ html[data-vt-press-clear] :is(
   }
 }
 
-/* The face speaks. Anchored under the mark, clear of the pill row, so the cluster stays centred. */
+/* Digital only. The bubble sits under the face and leaves the pill row centred. */
 .arrow-speak {
+  --speak-caret: 8px;
   position: absolute;
   left: 50%;
   top: calc(50% + var(--arrow-face) / 2 + 8px);
@@ -1298,6 +1258,7 @@ html[data-vt-press-clear] :is(
   --speak-fill: var(--arrow-fill);
   position: relative;
   display: block;
+  padding-top: var(--speak-caret);
   color: var(--ink);
   text-decoration: none;
   scale: var(--press);
@@ -1309,57 +1270,61 @@ html[data-vt-press-clear] :is(
 }
 
 .arrow-speak-bubble {
+  --speak-caret: 8px;
   position: relative;
   display: flex;
   align-items: baseline;
   gap: 4px;
   padding: 4px 12px;
-  border-radius: var(--arrow-pill-radius);
-  background: var(--speak-fill);
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
   white-space: nowrap;
-  transition: background-color var(--dur-hover) var(--ease-out);
 }
 
-.arrow-speak-notch {
+.arrow-speak-shape {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% - 1px);
+  left: 0;
+  bottom: 0;
   display: block;
-  width: 24px;
-  height: 8px;
+  width: 100%;
+  height: calc(100% + var(--speak-caret));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.arrow-speak-shape path {
   fill: var(--speak-fill);
-  transform: translateX(-50%);
   transition: fill var(--dur-hover) var(--ease-out);
+}
+
+.arrow-speak-name,
+.arrow-speak-now {
+  position: relative;
 }
 
 .arrow-speak-name {
   color: var(--ink);
-  text-decoration-line: underline;
-  text-decoration-style: solid;
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
 }
 
 .arrow-speak-now {
   color: var(--muted);
 }
 
+.arrow-nav:not([data-screen='digital']) .arrow-speak,
 .js .arrow-nav.is-intro .arrow-speak,
 .arrow-nav:has([data-nav-face][hidden]) .arrow-speak {
   visibility: hidden;
   pointer-events: none;
 }
 
+.arrow-nav:not([data-screen='digital']) .arrow-speak-link,
 .js .arrow-nav.is-intro .arrow-speak-link,
 .arrow-nav:has([data-nav-face][hidden]) .arrow-speak-link {
   opacity: 0;
   animation: none;
 }
 
-.js .arrow-nav:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
+.js .arrow-nav[data-screen='digital']:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
   opacity: 0;
   animation: arrow-speak-in var(--dur-fast) var(--ease-out-expo) var(--dur-ui) both;
 }
@@ -1389,18 +1354,13 @@ html[data-vt-press-clear] :is(
 }
 
 @media (max-width: 759px) {
+  .arrow-speak,
+  .arrow-speak-bubble {
+    --speak-caret: 6px;
+  }
+
   .arrow-speak {
     top: calc(50% + var(--arrow-face) / 2 + 6px);
-  }
-
-  .arrow-speak-notch {
-    width: 18px;
-    height: 6px;
-  }
-
-  /* Phone gap under the face is one step. The down pill moves down so the bubble clears it. */
-  .arrow-nav:not(.contact-hub):has(.arrow-speak):not(:has([data-nav-face][hidden])) .arrow-pill[data-dir='down'] {
-    top: calc(50% + var(--arrow-face) / 2 + var(--space-sm) + 12px);
   }
 }
 
@@ -1413,8 +1373,7 @@ html[data-vt-press-clear] :is(
   .arrow-face-blob,
   .arrow-caption,
   .arrow-speak-link,
-  .arrow-speak-bubble,
-  .arrow-speak-notch {
+  .arrow-speak-shape path {
     transition: none;
   }
 
@@ -1428,7 +1387,7 @@ html[data-vt-press-clear] :is(
     opacity: 1;
   }
 
-  .js .arrow-nav:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
+  .js .arrow-nav[data-screen='digital']:not(.is-intro):not(:has([data-nav-face][hidden])) .arrow-speak-link {
     animation: none;
     opacity: 1;
     transform: none;

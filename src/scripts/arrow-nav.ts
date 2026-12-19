@@ -30,6 +30,7 @@ import {
 } from './arrow-nav-dom';
 import { createWarmer } from './arrow-nav-warm';
 import { createIntro } from './arrow-nav-intro';
+import { paintSpeakBubble } from './speak-bubble';
 import {
   blurScatterFocus,
   clearScatterBoard,
@@ -255,8 +256,6 @@ export function initArrowNav(root: ParentNode = document) {
         button.setAttribute('aria-haspopup', 'dialog');
       }
     }
-    const meditate = nav.querySelector<HTMLElement>('.arrow-meditate');
-    if (meditate) meditate.hidden = id !== 'digital';
     syncGlance();
   };
 
@@ -1938,7 +1937,7 @@ export function initArrowNav(root: ParentNode = document) {
       }
     }
     if (dir === 'down' && screenId === 'digital') {
-      if (from === 'key') nav.querySelector<HTMLAnchorElement>('.arrow-meditate')?.click();
+      if (from === 'key') nav.querySelector<HTMLAnchorElement>('.arrow-speak-link')?.click();
       return;
     }
     if (dir === 'up' && full) {
@@ -1955,7 +1954,7 @@ export function initArrowNav(root: ParentNode = document) {
     // Key releases clear `pressFrom` before activate runs, so the source has to
     // be passed in. Pointer already gets a native click on the Contact pill.
     if (next.kind === 'contact') {
-      if (from === 'key') nav.querySelector<HTMLElement>(`[data-dir="${dir}"]:not(.arrow-meditate)`)?.click();
+      if (from === 'key') nav.querySelector<HTMLElement>(`[data-dir="${dir}"]`)?.click();
       return;
     }
     if (next.href && !tree.nodes.some((node) => node.parent === next.id)) {
@@ -2011,13 +2010,13 @@ export function initArrowNav(root: ParentNode = document) {
       playSnick();
       return;
     }
-    const button = (event.target as Element).closest<HTMLElement>('[data-dir]');
-    if (!button || button.hidden || intro.isOn() || !nav.contains(button)) return;
-    if (button.classList.contains('arrow-meditate')) {
-      setPressed(button, 'pointer', '');
+    const speak = (event.target as Element).closest<HTMLElement>('.arrow-speak-link');
+    if (speak && nav.contains(speak) && !intro.isOn()) {
       playSnick();
       return;
     }
+    const button = (event.target as Element).closest<HTMLElement>('[data-dir]');
+    if (!button || button.hidden || intro.isOn() || !nav.contains(button)) return;
     setPressed(button, 'pointer', '');
     try {
       button.setPointerCapture(event.pointerId);
@@ -2235,10 +2234,10 @@ export function initArrowNav(root: ParentNode = document) {
     if (intro.isPlaying()) intro.end();
     if (event.repeat || intro.isOn() || pressFrom) return;
     const projectLink = nav.querySelector<HTMLElement>('[data-nav-project]');
-    const meditate = nav.querySelector<HTMLElement>('.arrow-meditate');
+    const speak = nav.querySelector<HTMLElement>('.arrow-speak-link');
     const button =
-      dir === 'down' && screenId === 'digital' && meditate && !meditate.hidden
-        ? meditate
+      dir === 'down' && screenId === 'digital' && speak
+        ? speak
         : dir === 'down' && screen()?.kind === 'gallery' && projectLink && !projectLink.hidden
           ? projectLink
           : nav.querySelector<HTMLElement>(`[data-dir="${dir}"]`);
@@ -2297,6 +2296,7 @@ export function initArrowNav(root: ParentNode = document) {
   screenId = returning ?? opened;
   if (screenId !== 'landing') applyCopy(screenId);
   paintChrome(screenId);
+  paintSpeakBubble(nav);
   if (screen()?.full) {
     full = true;
     nav.classList.add('is-full', 'is-cover');
