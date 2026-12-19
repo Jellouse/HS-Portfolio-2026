@@ -1248,8 +1248,9 @@ html[data-vt-press-clear] :is(
   --speak-caret: 8px;
   position: absolute;
   left: 50%;
-  top: calc(50% + var(--arrow-face) / 2 + 8px);
+  top: calc(50% + var(--arrow-face) / 2);
   z-index: 3;
+  padding-top: var(--speak-caret);
   transform: translateX(-50%);
 }
 
@@ -1308,11 +1309,35 @@ html[data-vt-press-clear] :is(
   color: var(--muted);
 }
 
-.arrow-nav:not([data-screen='digital']) .arrow-speak,
+.arrow-nav:not([data-screen='digital']):not(.is-speak-hold) .arrow-speak,
 .js .arrow-nav.is-intro .arrow-speak,
-.arrow-nav:has([data-nav-face][hidden]) .arrow-speak {
+.arrow-nav:has([data-nav-face][hidden]):not(.is-speak-hold) .arrow-speak {
   visibility: hidden;
   pointer-events: none;
+}
+
+.arrow-nav.is-speak-hold .arrow-speak {
+  z-index: 7;
+  pointer-events: none;
+}
+
+/* Contact crosses this spot on the way back. An opaque fill keeps its label
+   from showing through the bubble while both are fading. */
+.arrow-nav.is-speak-hold .arrow-speak-link {
+  --speak-fill: color-mix(in srgb, var(--sky-day) 94%, var(--ink-fixed));
+}
+
+html[data-sky-ink='white'] body:has([data-sky]) .arrow-nav.is-speak-hold .arrow-speak-link {
+  --speak-fill: color-mix(in srgb, var(--sky-night) 90%, var(--bg));
+}
+
+.arrow-nav.is-speak-hold .arrow-speak-shape path {
+  transition: none;
+}
+
+.arrow-speak.is-speak-anim {
+  z-index: 1;
+  overflow: hidden;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1334,7 +1359,7 @@ html[data-vt-press-clear] :is(
   }
 
   .arrow-speak {
-    top: calc(50% + var(--arrow-face) / 2 + 6px);
+    top: calc(50% + var(--arrow-face) / 2);
   }
 }
 
