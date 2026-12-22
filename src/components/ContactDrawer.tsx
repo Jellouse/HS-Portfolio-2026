@@ -735,6 +735,10 @@ export default function ContactDrawer(_props: { email: string }) {
             </div>
           )}
         </div>
+        <p className="contact-legal">
+          <a href="/privacy/">Privacy policy</a>
+          <a href="/impressum/">Impressum</a>
+        </p>
       </form>
     </div>,
     document.body,

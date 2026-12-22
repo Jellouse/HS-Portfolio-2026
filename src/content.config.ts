@@ -134,8 +134,6 @@ const site = defineCollection({
     studio: z.string(),
     email: z.string().email(),
     intro: z.string(),
-    footerText: z.string(),
-    footerName: z.string().default(''),
     about: z.array(z.string()),
     socials: z
       .array(

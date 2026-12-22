@@ -23,7 +23,14 @@ const routeOf = (file: string) =>
 
 export async function canvasPages() {
   const [projects, products, services] = await Promise.all([getProjects(), getProducts(), getCollection('services')]);
-  const labels = new Map<string, string>([['/', 'Home'], ['/shop/', 'Shop'], ['/services/', 'Services'], ['/404', '404']]);
+  const labels = new Map<string, string>([
+    ['/', 'Home'],
+    ['/shop/', 'Shop'],
+    ['/services/', 'Services'],
+    ['/privacy/', 'Privacy'],
+    ['/impressum/', 'Impressum'],
+    ['/404', '404'],
+  ]);
   for (const p of projects) labels.set(`/work/${p.id}/`, projectLabel(p.data));
   for (const p of products) labels.set(`/shop/${p.id}/`, p.data.overview.title || p.data.name);
   for (const s of services) labels.set(`/services/${s.id}/`, s.data.title);

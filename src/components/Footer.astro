@@ -1,27 +1,8 @@
 ---
 import Peeps from './Peeps.astro';
-import { renderInline, type SiteData } from '../lib/content';
-
-interface Props {
-  site: SiteData;
-  footerText?: string;
-}
-
-const { site, footerText } = Astro.props;
 ---
 
 <footer class="site-footer">
-  <div class="footer-copy">
-    <div class="page-grid">
-      <div class="footer-text">
-        {footerText ? <p>{footerText}</p> : <p set:html={renderInline(site.footerText)} />}
-        <p>
-          <a href={`mailto:${site.email}`}>{site.email}</a>
-          {site.footerName && <><br />{site.footerName}</>}
-        </p>
-      </div>
-    </div>
-  </div>
   <div class="footer-faces" aria-hidden="true">
     <Peeps maxH={2} />
   </div>
