@@ -35,20 +35,21 @@ These were already shared. Pages and other components keep using them.
 | --- | --- | --- | --- |
 | Blocks | `src/components/Blocks.astro` | `blocks`, `slug?`, `processFromFolder?`, `processFolderSrcs?`, `info?` | `/work/:slug`, `/preview/:slug` |
 | BlurImage | `src/components/BlurImage.astro` | `src`, `alt`, `sizes`, `priority?`, `plain?`, `flush?`, `outline?`, `fade?` defaults to true | `/`, `/shop/:slug`, `/work/:slug` |
-| BackArrow | `src/components/BackArrow.astro` | `navBack?: boolean` | `/`, `/shop`, `/shop/:slug`, `/work/:slug`, `/services` |
+| BackArrow | `src/components/BackArrow.astro` | `navBack?: boolean` | `/`, `/shop`, `/shop/:slug`, `/work/:slug`, `/services`, `/privacy`, `/impressum` |
 | VideoFrame | `src/components/VideoFrame.astro` | `src`, `poster?`, `label?`, `plain?`, `flush?`, `outline?`, `priority?`, `fade?` defaults to true | `/`, `/work/:slug` |
 | VideoBlock | `src/components/VideoBlock.astro` | `src`, `poster?`, `label?`, `frame?`, `flush?`, `outline?` | `/work/:slug` |
 | ImageBlock | `src/components/ImageBlock.astro` | `src`, `alt`, `frame?`, `priority?`, `flush?`, `outline?` | `/work/:slug` |
 | ImagePair | `src/components/ImagePair.astro` | `left`, `leftAlt`, `right`, `rightAlt`, `leftPriority?`, `rightPriority?`, `frame?`, `outline?` | `/work/:slug` |
 | ProcessBlock | `src/components/ProcessBlock.astro` | `images` (`src` and/or `video`, `poster?`, `alt`, `flush?`, `outline?`) | `/work/:slug` |
 | TextBlock | `src/components/TextBlock.astro` | `text?`, `heading?`, `year?` | `/work/:slug` |
-| ProjectHero | `src/components/ProjectHero.astro` | `title`, `years?`, `summary?` | `/work/:slug` |
+| LegalPage | `src/components/LegalPage.astro` | `title`, `sections` | `/privacy`, `/impressum` |
+| ProjectHero | `src/components/ProjectHero.astro` | `title`, `years?`, `summary?` | `/work/:slug`, `/privacy`, `/impressum` |
 | ProjectArticle | `src/components/ProjectArticle.astro` | `project`, `processFolderSrcs?` | `/work/:slug`, `/preview/:slug` |
 | ProjectCard | `src/components/ProjectCard.astro` | `project`, `priority?` | `/` |
 | ProjectFeed | `src/components/ProjectFeed.astro` | `projects` | `/` |
 | Info | `src/components/Info.astro` | `items` | `/work/:slug`, `/shop/:slug` |
 | Header | `src/components/Header.astro` | `site` | `/` |
-| Footer | `src/components/Footer.astro` | `site` | every page but project and product, through Base (`hideFooter`) |
+| Footer | `src/components/Footer.astro` | none | every page but project and product, through Base (`hideFooter`) |
 | Seo | `src/components/Seo.astro` | `title`, `description`, `image?`, `imageUrl?`, `type?`, `jsonLd?`, `noindex?` | every page, through Base. `imageUrl` is a site-root path to a prebuilt 1200×630 OG JPEG (project pages use `/og/projects/<slug>.jpg`) |
 | AgentIndex | `src/components/AgentIndex.astro` | `shopFirst?` | `/`, `/shop`. Screen-reader index of services, projects, shop and about, from `getAgentIndex()` |
 | ContactSheet | `src/components/ContactSheet.astro` | `email` | every page, through Base |

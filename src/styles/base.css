@@ -239,7 +239,6 @@ a:hover:has(video),
 .text-block a,
 .summary a,
 .info-list a,
-.site-footer a,
 .not-found a {
   color: inherit;
   text-decoration-line: underline;
@@ -254,7 +253,6 @@ a:hover:has(video),
 .text-block a:hover,
 .summary a:hover,
 .info-list a:hover,
-.site-footer a:hover,
 .not-found a:hover {
   color: inherit;
   opacity: 1;
@@ -748,7 +746,8 @@ html:has([data-sky]) body {
 }
 
 .project,
-.shop-detail {
+.shop-detail,
+.legal {
   --arrow-control: 70px;
   --arrow-pill-h: var(--arrow-control);
   --arrow-fill: rgb(0 0 0 / 6%);
@@ -760,7 +759,26 @@ html:has([data-sky]) body {
   padding-top: calc(var(--space-lg) + var(--arrow-control) + var(--space-lg));
 }
 
-html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arrow-nav) {
+.legal {
+  padding: var(--pad);
+  padding-top: calc(var(--space-lg) + var(--arrow-control) + var(--space-lg));
+  padding-bottom: var(--space-lg);
+}
+
+.legal .text-block {
+  margin-bottom: 0;
+  padding-top: 0;
+}
+
+.legal .text-block h2 {
+  margin-top: var(--space-md);
+}
+
+.legal .text-block h2:first-child {
+  margin-top: 0;
+}
+
+html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arrow-nav, .legal) {
   --arrow-fill: rgb(255 255 255 / 10%);
 }
 
@@ -973,48 +991,26 @@ html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arr
   width: 100%;
   margin: 0;
   padding: 0;
-  height: 100vh;
-  height: 100svh;
-  max-height: 100vh;
-  max-height: 100svh;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 100svh;
+  height: calc(min(52vw, 60svh) / 2 + var(--space-lg));
+  overflow: hidden;
 }
 
-.footer-copy {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  box-sizing: border-box;
-  height: 100%;
-  padding-bottom: calc(min(52vw, 60svh) * 0.38);
+body:has(.site-footer) {
   display: flex;
   flex-direction: column;
-  justify-content: safe center;
+  --footer-face-gap: var(--space-lg);
 }
 
-.footer-copy .page-grid {
-
-  box-sizing: border-box;
-  padding-inline: var(--pad);
+body:has(.site-footer) main#content {
+  flex: 1 0 auto;
 }
 
-.footer-text {
-  width: min(100%, var(--card));
-  margin: 0 auto;
-  box-sizing: border-box;
-  text-align: left;
-  font-size: var(--text);
-  line-height: var(--lh);
-}
-
-.footer-text p {
-  margin: 0 0 var(--lh);
-}
-
-.footer-text p:last-child {
-  margin-bottom: 0;
+body:has(.not-found) main#content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: visible;
 }
 
 .footer-faces {
@@ -1026,7 +1022,6 @@ html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arr
   width: 100%;
   margin: 0;
   padding: 0;
-
   height: min(52vw, 60svh);
   pointer-events: none;
 }
@@ -1068,7 +1063,8 @@ html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arr
 }
 
 .not-found {
-  min-height: 100svh;
+  flex: 1 0 auto;
+  min-height: 0;
   display: grid;
   place-items: center;
   padding: 120px 20px;
@@ -1309,10 +1305,6 @@ html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arr
     align-items: start;
   }
 
-  .footer-copy .page-grid {
-    padding-inline: var(--margin);
-  }
-
   .site-header .who {
     grid-column: 1 / 6;
     justify-self: start;
@@ -1356,8 +1348,7 @@ html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arr
   }
 
   .about,
-  .card > .caption,
-  .footer-text {
+  .card > .caption {
     grid-column: calc((var(--cols) - var(--content-span)) / 2 + 1) / span var(--content-span);
     width: auto;
     margin-left: 0;
@@ -1366,7 +1357,8 @@ html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arr
 
   .project.page-grid > .project-menu,
   .project.page-grid > .project-mark,
-  .project.page-grid > .project-hero {
+  .project.page-grid > .project-hero,
+  .legal.page-grid > .project-hero {
     grid-column: 1 / -1;
     width: auto;
     max-width: none;
@@ -1394,7 +1386,8 @@ html[data-sky-ink='white'] body:has([data-sky]) :is(.project, .shop-detail, .arr
   }
 
   .project.page-grid > .text-block,
-  .project.page-grid > .info {
+  .project.page-grid > .info,
+  .legal.page-grid > .text-block {
     grid-column: calc((var(--cols) - var(--content-span)) / 2 + 1) / span var(--content-span);
     width: auto;
     max-width: none;
@@ -1454,7 +1447,6 @@ html.show-grid .grid-overlay .page-grid {
 .text-block a,
 .summary a,
 .info-list a,
-.site-footer a,
 .not-found a {
   transition:
     opacity var(--dur-hover) var(--ease-out),
@@ -1472,7 +1464,6 @@ html.show-grid .grid-overlay .page-grid {
   .text-block a:active,
   .summary a:active,
   .info-list a:active,
-  .site-footer a:active,
   .not-found a:active {
     transform: scale(0.97);
   }
@@ -1487,7 +1478,6 @@ html.show-grid .grid-overlay .page-grid {
   .text-block a,
   .summary a,
   .info-list a,
-  .site-footer a,
   .not-found a,
   .contact-menu a,
   .who .time {

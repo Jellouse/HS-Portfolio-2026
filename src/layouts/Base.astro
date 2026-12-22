@@ -20,7 +20,6 @@ interface Props {
   noindex?: boolean;
 
   header?: boolean;
-  footerText?: string;
   hideFooter?: boolean;
   landing?: boolean;
   /** High-priority image paints. Strings stay href-only; objects can carry imagesrcset. */
@@ -36,7 +35,6 @@ const {
   jsonLd,
   noindex = false,
   header = false,
-  footerText,
   hideFooter = false,
   landing = false,
   preloads = [],
@@ -548,7 +546,7 @@ const site = await getSite();
     <main id="content">
       <slot />
     </main>
-    {!hideFooter && <Footer site={site} footerText={footerText} />}
+    {!hideFooter && <Footer />}
     <ContactSheet email={site.email} />
     <div class="grid-overlay" aria-hidden="true">
       <div class="page-grid">

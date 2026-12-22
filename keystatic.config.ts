@@ -580,15 +580,6 @@ export default config({
             'Page description for search and sharing. Use the link mark for a name that has a project page, such as /work/atomic. Required by the build; markdoc fields cannot set isRequired.',
           options: inlineLink,
         }),
-        footerText: fields.markdoc.inline({
-          label: 'Footer text',
-          description: 'The paragraph at the top of the footer. Use the link mark for a name that has a project page.',
-          options: inlineLink,
-        }),
-        footerName: fields.text({
-          label: 'Footer name',
-          description: 'The line under the email in the footer, e.g. Humansize. Empty hides it.',
-        }),
         about: fields.array(
           fields.markdoc.inline({
             label: 'Paragraph',

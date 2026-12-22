@@ -1,0 +1,72 @@
+---
+export const prerender = true;
+
+import LegalPage from '../components/LegalPage.astro';
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/content';
+
+const site = await getSite();
+---
+
+<Base
+  title="Privacy policy · Humansize"
+  description="How Humansize handles personal data on humansize.de and in Meditation room."
+>
+  <LegalPage
+    title="Privacy policy"
+    sections={[
+      {
+        paragraphs: [
+          'This page says what Humansize does with personal data on humansize.de and in [Meditation room](https://meditate.humansize.de). Humansize is the studio of Johann Schnettker. The postal address is on the [Impressum](/impressum/) page.',
+        ],
+      },
+      {
+        heading: 'Contact form',
+        paragraphs: [
+          'When you write through the contact form, the site stores the service you picked, the project text, and your email. The message is saved in the site database and sent to me by email. You also get a short confirmation at the address you entered. I use this to reply.',
+        ],
+      },
+      {
+        heading: 'Shop',
+        paragraphs: [
+          'When you buy a vase, checkout runs on Stripe. Stripe collects the payment, your email, your name, and the shipping address. The site stores the order, the email, the name, and the shipping address so the vase can be sent. Card details stay with Stripe.',
+        ],
+      },
+      {
+        heading: 'Hosting',
+        paragraphs: [
+          'The site is hosted on Vercel. Vercel keeps technical logs, including IP address, to deliver the pages and keep the site working. The site also uses Vercel Analytics and Vercel Speed Insights to see visits and how fast pages load. The site sets no advertising cookies.',
+        ],
+      },
+      {
+        heading: 'Video',
+        paragraphs: [
+          'Some project videos load from a Humansize media host. That host sees the request, including IP address, when a video plays.',
+        ],
+      },
+      {
+        heading: 'What stays on your device',
+        paragraphs: [
+          'The site remembers a few things in the browser so the pages can work, such as whether the intro has already played. These are used to run the site.',
+        ],
+      },
+      {
+        heading: 'Meditation room',
+        paragraphs: [
+          'Meditation room is run by Humansize. Questions about that app go to [hello@humansize.de](mailto:hello@humansize.de).',
+          'The app stores your account email so you can sign in. It stores your profile, the name and “I love…” line you enter, and your avatar gradient. It stores rooms you save, share, or pin, and how often shared rooms are opened. It stores gifts you make. It stores whether you ticked “Receive occasional emails”, when you did, and the wording you agreed to.',
+          'When you make a gift, the app stores the card front and back, the envelope, your drawings and stickers, your message, and the room attached to it. Those stay so the gift can be delivered to the person you send it to. The site operator may view gift cards only to give support, fix problems, and prevent abuse.',
+          'The “Receive occasional emails” box starts unticked, and you can create an account without it. You can withdraw that consent at any time by emailing. After that those emails stop.',
+          'You can ask to see the data Meditation room holds about you, have it corrected, or have your account and its data deleted. Write to [hello@humansize.de](mailto:hello@humansize.de) from the address you signed up with.',
+          'The app and its data are stored with a hosting provider that processes them on behalf of Humansize and under its instructions.',
+        ],
+      },
+      {
+        heading: 'Your rights',
+        paragraphs: [
+          `You can ask what data I hold about you, and ask me to correct or delete it. Write to [${site.email}](mailto:${site.email}). You can also complain to a data protection authority. In Germany that is the authority for the state where you live, or for North Rhine-Westphalia, where the studio is based.`,
+        ],
+      },
+    ]}
+  />
+</Base>
