@@ -1,4 +1,5 @@
 ---
+import '../styles/case-typewriter.css';
 import BackArrow from './BackArrow.astro';
 import Blocks from './Blocks.astro';
 import ProjectHero from './ProjectHero.astro';
@@ -26,6 +27,7 @@ const info = (() => {
 <article
   class:list={['project', 'page-grid', { 'is-plain': project.data.rounded === false }]}
   data-slug={project.id}
+  data-no-reveal
 >
   <a class="arrow-back project-back" href="/" data-project-back aria-label="Back">
     <BackArrow />
@@ -41,7 +43,9 @@ const info = (() => {
 </article>
 
 <script>
+  import { initCaseTypewriter } from '../scripts/case-typewriter';
   import { initProjectBack } from '../scripts/project-back';
 
   initProjectBack(true);
+  initCaseTypewriter();
 </script>
