@@ -74,7 +74,15 @@ async function midReveal(page, label) {
 }
 
 async function settled(page, label) {
-  await page.waitForFunction(() => !document.querySelector('.project .case-glyph'), null, { timeout: 20000 }).catch(() => {});
+  await page.evaluate(async () => {
+    const step = Math.max(240, Math.round(innerHeight * 0.7));
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    }
+    scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await page.waitForFunction(() => !document.querySelector('.project .case-glyph'), null, { timeout: 30000 }).catch(() => {});
   const done = await page.evaluate(() => {
     const summary = document.querySelector('.project-summary p');
     const title = document.querySelector('.project-hero h1');

@@ -69,6 +69,14 @@ for (const [name, type] of [['chromium', chromium], ['webkit', webkit]]) {
     console.log(`${name}: typewriter underline on revealed glyphs (${mid.text}, 1px / 3px)`);
   }
 
+  await pg.evaluate(async () => {
+    const step = Math.max(240, Math.round(innerHeight * 0.7));
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    }
+    scrollTo(0, document.documentElement.scrollHeight);
+  });
   await pg.waitForFunction(() => !document.querySelector('.project .case-glyph'), null, { timeout: 45000 }).catch(() => {});
   await pg.waitForTimeout(300);
 
