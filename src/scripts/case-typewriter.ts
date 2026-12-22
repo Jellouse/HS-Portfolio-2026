@@ -26,7 +26,6 @@ const LABEL_SELECTOR = [
 
 type Host = HTMLElement & {
   __caseHtml?: string;
-  __caseAria?: boolean;
   __glyphs?: HTMLElement[];
   __ms?: number;
   __maxK?: number;
@@ -56,10 +55,6 @@ function splitGlyphs(host: Host) {
   else host.innerHTML = host.__caseHtml;
 
   const label = host.textContent?.replace(/\s+/g, ' ').trim() || '';
-  if (label && !host.hasAttribute('aria-label')) {
-    host.setAttribute('aria-label', label);
-    host.__caseAria = true;
-  }
 
   const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
@@ -80,6 +75,21 @@ function splitGlyphs(host: Host) {
     }
     node.replaceWith(frag);
   }
+
+  if (label) {
+    const spoken = document.createElement('span');
+    spoken.className = 'sr-only';
+    spoken.textContent = label;
+    host.prepend(spoken);
+  }
+  host.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
+    if (link.hasAttribute('aria-label')) return;
+    const name = link.textContent?.replace(/\s+/g, ' ').trim();
+    if (!name) return;
+    link.setAttribute('aria-label', name);
+    link.dataset.caseAria = '1';
+  });
+
   host.__glyphs = glyphs;
   return glyphs;
 }
@@ -127,10 +137,6 @@ function unwrap(host: Host) {
   host.__raf = 0;
   host.__done = true;
   if (host.__caseHtml !== undefined) host.innerHTML = host.__caseHtml;
-  if (host.__caseAria) {
-    host.removeAttribute('aria-label');
-    host.__caseAria = false;
-  }
   host.__glyphs = undefined;
 }
 
