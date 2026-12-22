@@ -87,8 +87,6 @@ The common pair is `var(--dur-hover)` with `var(--ease-out)`. Opacity on menus o
 | `--ease-shop` | `var(--ease-nav)` (alias for shop overview ↔ detail) |
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` (hover, UI, fades, menus) |
 | `--ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` (text and mark reveals) |
-| `--ease-clip-head` | `cubic-bezier(0.22, 0.61, 0.36, 1)` (text clip wipes) |
-| `--ease-clip-out` | `cubic-bezier(0.4, 0, 1, 1)` (manual text wipe out) |
 | `--ease-glance` | `cubic-bezier(0.82, 0, 0.12, 1)` (landing face glance) |
 | `--dur-fast` | 150ms |
 | `--dur-hover` | 160ms |
@@ -98,13 +96,6 @@ The common pair is `var(--dur-hover)` with `var(--ease-out)`. Opacity on menus o
 | `--dur-media` | 300ms |
 | `--dur-sheet` | 400ms |
 | `--dur-nav` | 500ms |
-| `--dur-clip-head` | 500ms |
-| `--dur-clip-fold` | 750ms |
-| `--dur-clip-scroll` | 750ms |
-| `--dur-clip-in` | 650ms |
-| `--dur-clip-out` | 320ms |
-| `--clip-stagger` | 45ms |
-| `--clip-fold-delay` | 120ms |
 
 `linear` is the timing on the delayed visibility handoff (`0s linear`). `30ms` is the reveal stagger already used on text lines. `transition: none` is the reduced-motion stop.
 
@@ -167,8 +158,8 @@ The pages keep these. Changing them would move the picture. They are listed so a
 - Raw hex outside the `:root` tokens. The mark and peep SVGs repeat `#b70606` and `#f8f8f8`. Tool pages (canvas, admin, the upload screen, Keystatic fields) use their own greys (`#111`, `#8a8a8a`, `#1a1a1a`, and several near-whites). `#ffffff` on the OG image is the same white as `--bg`.
 - Spacing and radius pixels off the scale above. Shop and project sections use one-off distances such as 24, 32, 56, 60, 72, 86, 90, 116, 120, 128, and 136. Tool chrome uses 2px, 10px radius, and 14px padding in places. The full list is the `space` and `radius` rows in `known-drift.json`.
 - `max-width: 720px` in `src/scripts/site-scroll-motion.ts`. The layout break everywhere else is 759 / 760.
-- Durations outside the table: 550ms on the blur-in, 120ms on the upload progress bar, 500ms and 600ms on the mark view transitions, 60ms and 90ms on the menu delay, and the spin timings in `src/scripts/spin-mark.ts`.
-- Easings outside the table: `cubic-bezier(0.22, 0.61, 0.36, 1)` on the spinning mark.
+- Durations outside the table: 350ms on the first-paint reveal, 550ms on the blur-in, 120ms on the upload progress bar, 500ms and 600ms on the mark view transitions, 60ms and 90ms on the menu delay, and the spin and wordmark timings in `src/scripts/spin-mark.ts` and `src/scripts/wordmark-intro.ts`.
+- Easings outside the table: `cubic-bezier(0.22, 0.61, 0.36, 1)` on the spinning mark and `cubic-bezier(0.22, 1, 0.36, 1)` on the wordmark.
 - Inline styles on the upload screen, the video URL field, the image fields, and the save-budget badge.
 
 The centred labels, the two photo grids, and the text-section shells in the component map are the same kind of drift. They stay separate until Johann designs one.

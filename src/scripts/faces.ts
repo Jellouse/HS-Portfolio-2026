@@ -91,11 +91,6 @@ export function mountFaces(host: HTMLElement) {
   startInput();
 
   let rowW = row.clientWidth;
-  new ResizeObserver(() => {
-    rowW = row.clientWidth;
-    els.forEach((el) => (el.style.width = `${rowW / COUNT}px`));
-  }).observe(row);
-  els.forEach((el) => (el.style.width = `${rowW / COUNT}px`));
   const last: string[] = [];
 
   const paint = (u: number, v: number, t: number) => {
@@ -111,7 +106,30 @@ export function mountFaces(host: HTMLElement) {
     });
   };
 
+  const syncFooterGap = () => {
+    const footer = host.closest('.site-footer');
+    if (!(footer instanceof HTMLElement)) return;
+    paint(0.5, 0.5, 0);
+    const faceTop = Math.min(...els.map((el) => el.getBoundingClientRect().top));
+    const gap = Math.max(0, Math.round(faceTop - footer.getBoundingClientRect().top));
+    document.body.style.setProperty('--footer-face-gap', `${gap}px`);
+    const block = document.querySelector('.not-found');
+    const main = footer.previousElementSibling;
+    if (block instanceof HTMLElement && main instanceof HTMLElement) {
+      const free = Math.round(footer.getBoundingClientRect().top - main.getBoundingClientRect().top);
+      block.style.minHeight = `${free + gap}px`;
+    }
+  };
+  new ResizeObserver(() => {
+    rowW = row.clientWidth;
+    els.forEach((el) => (el.style.width = `${rowW / COUNT}px`));
+    syncFooterGap();
+  }).observe(row);
+  els.forEach((el) => (el.style.width = `${rowW / COUNT}px`));
+
   paint(0.5, 0.5, 0);
+  syncFooterGap();
+  addEventListener('resize', syncFooterGap);
   let visible = false;
   let raf = 0;
   const frame = (now: number) => {

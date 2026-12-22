@@ -1,0 +1,40 @@
+---
+import BackArrow from './BackArrow.astro';
+import ProjectHero from './ProjectHero.astro';
+import Prose from './sections/Prose.astro';
+
+interface Section {
+  heading?: string;
+  paragraphs: string[];
+}
+
+interface Props {
+  title: string;
+  sections: Section[];
+}
+
+const { title, sections } = Astro.props;
+---
+
+<article class="legal page-grid">
+  <a class="arrow-back project-back" href="/" data-project-back aria-label="Back">
+    <BackArrow />
+  </a>
+  <ProjectHero title={title} />
+  <section class="text-block fade-in">
+    {
+      sections.map((section) => (
+        <>
+          {section.heading && <h2>{section.heading}</h2>}
+          <Prose paragraphs={section.paragraphs} />
+        </>
+      ))
+    }
+  </section>
+</article>
+
+<script>
+  import { initProjectBack } from '../scripts/project-back';
+
+  initProjectBack();
+</script>

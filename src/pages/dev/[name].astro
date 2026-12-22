@@ -168,7 +168,7 @@ const halfSizes = '(min-width: 760px) 272px, calc((100vw - 48px) / 2)';
               {item.name === 'BlurImage' && sampleImage && (
                 <BlurImage src={resolveImageSource(sampleImage.src)} alt={sampleImage.alt} sizes={imageSizes} priority />
               )}
-              {item.name === 'Footer' && <Footer site={site} />}
+              {item.name === 'Footer' && <Footer />}
               {item.name === 'Header' && <Header site={site} />}
               {item.name === 'ImageBlock' && sampleImage && <ImageBlock src={sampleImage.src} alt={sampleImage.alt} priority />}
               {item.name === 'ImagePair' && productCards[0]?.src && productCards[1]?.src && (
