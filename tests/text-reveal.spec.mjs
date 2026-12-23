@@ -50,7 +50,7 @@ for (const url of urls) {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!/\S/.test(n.textContent)) continue;
       const el = n.parentElement;
-      if (!el || el.closest(ALLOW) || el.closest('script, style, noscript, svg, template')) continue;
+      if (!el || el.closest(ALLOW) || el.closest('article.project, script, style, noscript, svg, template')) continue;
       const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || cs.visibility === 'hidden' || cs.display === 'none') continue;

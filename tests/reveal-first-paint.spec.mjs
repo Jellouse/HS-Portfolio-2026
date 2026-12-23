@@ -74,25 +74,25 @@ for (const [label, opts] of [['desktop', { viewport: { width: 1440, height: 900 
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     const bad = [];
-    let sawLetters = false;
+    let sawGlyphs = false;
     const check = () => {
       for (const el of document.querySelectorAll('.project-hero .project-summary p')) {
-        if (el.querySelector('.motion-letter')) sawLetters = true;
+        if (el.querySelector('.case-glyph')) sawGlyphs = true;
         let opacity = 1;
         for (let n = el; n && n.nodeType === 1; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity) || 0;
-        if (!sawLetters && getComputedStyle(el).visibility === 'visible' && opacity > 0.05 && el.textContent.trim())
+        if (!sawGlyphs && getComputedStyle(el).visibility === 'visible' && opacity > 0.05 && el.textContent.trim())
           bad.push(el.textContent.trim().slice(0, 40));
       }
-      if (!sawLetters) requestAnimationFrame(check);
+      if (!sawGlyphs) requestAnimationFrame(check);
       else window.__heroStart = [...new Set(bad)];
     };
     requestAnimationFrame(check);
   });
   await page.goto(BASE + '/work/film-pod/', { waitUntil: 'load' });
   const shown = await page.waitForFunction(() => window.__heroStart, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
-  if (!shown) failures.push(`${label} /work/film-pod/: summary never joined the intro`);
-  else if (shown.length) failures.push(`${label} /work/film-pod/: summary visible before intro: ${shown[0]}`);
-  else console.log(`ok   ${label} /work/film-pod/ summary hidden until intro`);
+  if (!shown) failures.push(`${label} /work/film-pod/: summary never joined the typewriter`);
+  else if (shown.length) failures.push(`${label} /work/film-pod/: summary visible before typewriter: ${shown[0]}`);
+  else console.log(`ok   ${label} /work/film-pod/ summary hidden until typewriter`);
   await ctx.close();
 }
 

@@ -1,0 +1,48 @@
+/* Case pages only. Glyphs pop in whole. Hosts keep their final layout. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not(.canvas-mode):not(.case-type-armed) .project :is(
+    .project-hero h1,
+    .project-summary p,
+    .text-block h2,
+    .text-block p,
+    .process-label,
+    .info-label,
+    .info-list li
+  ) {
+    visibility: hidden;
+  }
+}
+
+.project .case-glyph {
+  visibility: hidden;
+}
+
+.project .case-glyph.is-on {
+  visibility: visible;
+}
+
+.project a:has(.case-glyph) {
+  text-decoration-line: none;
+}
+
+.project a .case-glyph.is-on {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+html.canvas-mode .project :is(
+  .project-hero h1,
+  .project-summary p,
+  .text-block h2,
+  .text-block p,
+  .process-label,
+  .info-label,
+  .info-list li
+),
+html.canvas-mode .project .case-glyph {
+  visibility: visible !important;
+}
