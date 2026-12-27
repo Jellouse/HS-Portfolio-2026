@@ -6,7 +6,6 @@ export const SHOP_NUM_DESKTOP_VH = 900;
 export const SHOP_NUM_DESKTOP_INK_TOP = 27;
 export const SHOP_NUM_MOBILE_WIDTH = 0.86;
 export const SHOP_NUM_MOBILE_INK_TOP = 0.04;
-export const SHOP_NUM_NIGHT = 0.2;
 
 export type ShopNumberSlide = {
   shopNumber?: string;
@@ -14,37 +13,83 @@ export type ShopNumberSlide = {
   shopTracking?: number;
 };
 
-const probe = () => {
-  const canvas = document.createElement('canvas');
-  return canvas.getContext('2d');
-};
+type InkBox = { left: number; right: number; ascent: number; descent: number; width: number };
+
+let probeEl: HTMLSpanElement | null = null;
+
+function fontSpec(size: number) {
+  return `700 ${size}px "${SHOP_NUM_FONT}"`;
+}
 
 export function shopNumberReady() {
-  return !!document.fonts?.check(`700 16px "${SHOP_NUM_FONT}"`);
+  return !!document.fonts?.check(fontSpec(16));
 }
 
 export function loadShopNumberFont() {
   if (!document.fonts?.load) return Promise.resolve();
-  return document.fonts.load(`700 16px "${SHOP_NUM_FONT}"`).then(() => undefined);
+  return document.fonts.load(fontSpec(16)).then(() => undefined);
 }
 
-function measure(text: string, size: number, tracking: number) {
-  const ctx = probe();
-  if (!ctx) return { width: text.length * size * 0.7, ascent: size * 0.72, descent: size * 0.016, left: 0, right: text.length * size * 0.7 };
-  ctx.font = `700 ${size}px "${SHOP_NUM_FONT}"`;
-  ctx.letterSpacing = `${tracking}em`;
-  const metrics = ctx.measureText(text);
+function probe() {
+  if (probeEl?.isConnected) return probeEl;
+  const el = document.createElement('span');
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText =
+    'position:absolute;transform:translate(-100%,-100%);visibility:hidden;white-space:nowrap;font-family:"ABC Maxi Round",sans-serif;font-weight:700;line-height:1;letter-spacing:0;';
+  document.body.appendChild(el);
+  probeEl = el;
+  return el;
+}
+
+function domWidth(text: string, size: number, tracking: number) {
+  const el = probe();
+  el.style.fontSize = `${size}px`;
+  el.style.letterSpacing = `${tracking}em`;
+  el.textContent = text;
+  return el.scrollWidth;
+}
+
+function canvasInk(text: string, size: number, tracking: number): InkBox {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const width = Math.max(8, Math.ceil(domWidth(text, size, tracking) + size));
+  const height = Math.max(8, Math.ceil(size * 2));
+  canvas.width = width;
+  canvas.height = height;
+  if (!ctx) return { left: 0, right: width, ascent: size * 0.72, descent: 0, width };
+  ctx.font = fontSpec(size);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgb(0 0 0)';
+  const baseline = Math.round(size * 1.4);
+  let x = Math.round(size * 0.2);
+  const start = x;
+  const gap = tracking * size;
+  for (const ch of text) {
+    ctx.fillText(ch, x, baseline);
+    x += ctx.measureText(ch).width + gap;
+  }
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  let minx = width;
+  let miny = height;
+  let maxx = 0;
+  let maxy = 0;
+  for (let y = 0; y < height; y++) {
+    for (let px = 0; px < width; px++) {
+      if (pixels[(y * width + px) * 4 + 3] < 24) continue;
+      if (px < minx) minx = px;
+      if (y < miny) miny = y;
+      if (px > maxx) maxx = px;
+      if (y > maxy) maxy = y;
+    }
+  }
+  if (maxx < minx) return { left: 0, right: x - start, ascent: size * 0.72, descent: 0, width: x - start };
   return {
-    width: metrics.width,
-    ascent: metrics.actualBoundingBoxAscent,
-    descent: metrics.actualBoundingBoxDescent,
-    left: -metrics.actualBoundingBoxLeft,
-    right: metrics.actualBoundingBoxRight,
+    left: minx - start,
+    right: maxx - start,
+    ascent: baseline - miny,
+    descent: maxy - baseline,
+    width: Math.max(1, x - start),
   };
-}
-
-export function shopNumberWidth(text: string, size: number, tracking: number) {
-  return measure(text, size, tracking).width;
 }
 
 export function widestShopNumber(slides: ShopNumberSlide[], size: number) {
@@ -52,7 +97,7 @@ export function widestShopNumber(slides: ShopNumberSlide[], size: number) {
   for (const slide of slides) {
     const text = slide.shopNumber?.trim();
     if (!text) continue;
-    widest = Math.max(widest, shopNumberWidth(text, size, slide.shopTracking ?? 0));
+    widest = Math.max(widest, domWidth(text, size, slide.shopTracking ?? 0));
   }
   return widest;
 }
@@ -63,13 +108,18 @@ export function shopNumberSize(view: { width: number; height: number }, phone: b
   if (phone) {
     const target = width * SHOP_NUM_MOBILE_WIDTH;
     let size = Math.max(1, Math.round(target / 1.91));
-    for (let i = 0; i < 4; i++) {
+    if (!shopNumberReady()) return size;
+    for (let i = 0; i < 5; i++) {
       const widest = widestShopNumber(slides, size) || size * 1.91;
       size = Math.max(1, Math.round((size * target) / widest));
     }
     return size;
   }
   let size = Math.max(1, Math.round((height * SHOP_NUM_DESKTOP_SIZE) / SHOP_NUM_DESKTOP_VH));
+  if (!shopNumberReady()) {
+    const cap = Math.max(1, Math.floor(width / 1.91));
+    return Math.min(size, cap);
+  }
   const widest = widestShopNumber(slides, size);
   if (widest > width) size = Math.max(1, Math.floor((size * width) / widest));
   return size;
@@ -83,6 +133,16 @@ export function shopNumberInkTop(view: { width: number; height: number }, phone:
   return Math.round((view.height * SHOP_NUM_DESKTOP_INK_TOP) / SHOP_NUM_DESKTOP_VH);
 }
 
+function baselineOffset(el: HTMLElement) {
+  const mark = document.createElement('span');
+  mark.style.cssText = 'display:inline-block;width:0;height:0;overflow:hidden;';
+  el.appendChild(mark);
+  const top = el.getBoundingClientRect().top;
+  const baseline = mark.getBoundingClientRect().top;
+  mark.remove();
+  return baseline - top;
+}
+
 export function layoutShopNumber(
   el: HTMLElement,
   slide: ShopNumberSlide | null | undefined,
@@ -94,6 +154,7 @@ export function layoutShopNumber(
   const color = slide?.shopColor?.trim() || '';
   if (!text || !color) {
     el.hidden = true;
+    el.removeAttribute('data-placed');
     el.textContent = '';
     return;
   }
@@ -104,25 +165,29 @@ export function layoutShopNumber(
   el.style.fontSize = `${size}px`;
   el.style.letterSpacing = `${tracking}em`;
   el.style.setProperty('--shop-num-ink', color);
-  const ink = measure(text, size, tracking);
+  el.style.transform = 'translateX(-50%)';
+  el.style.top = '0px';
+  if (!shopNumberReady()) {
+    el.removeAttribute('data-placed');
+    return;
+  }
+  const ink = canvasInk(text, size, tracking);
   const inkCenter = (ink.left + ink.right) / 2;
-  const boxCenter = ink.width / 2;
-  // Canvas ink sits a little left of the painted glyphs. Nudge so the number
-  // stays optically centred on the vase.
-  const shift = Math.round(boxCenter - inkCenter + size * 0.012);
+  const shift = Math.round(ink.width / 2 - inkCenter);
   el.style.transform = `translateX(calc(-50% + ${shift}px))`;
-  // line-height 1: the em box starts at the element top. Ink sits below that
-  // by the gap from the em top to the glyph. Measured in Chromium at 0.1387em.
-  const inkGap = Math.round(size * 0.1387);
-  el.style.top = `${shopNumberInkTop(view, phone) - inkGap}px`;
+  const gap = baselineOffset(el) - ink.ascent;
+  el.style.top = `${Math.round(shopNumberInkTop(view, phone) - gap)}px`;
+  el.setAttribute('data-placed', '');
 }
 
 export function markShopNumberFont() {
   const root = document.documentElement;
-  const ready = () => root.classList.add('maxi-ready');
+  const ready = () => {
+    if (shopNumberReady()) root.classList.add('maxi-ready');
+  };
   if (shopNumberReady()) {
     ready();
     return;
   }
-  loadShopNumberFont().then(ready).catch(ready);
+  loadShopNumberFont().then(ready).catch(() => undefined);
 }

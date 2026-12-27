@@ -940,8 +940,14 @@ export function initArrowNav(root: ParentNode = document) {
     const pill = caption?.querySelector<HTMLElement>('[data-nav-project]:not([hidden]), [data-nav-buy]:not([hidden])');
     const row = pill ?? (caption && !caption.hidden ? caption : null);
     const rowMid = row ? row.getBoundingClientRect() : null;
+    const shopCaption = nav.dataset.screen === 'shop' || nav.dataset.closing === 'shop';
     const pillShown =
-      !!pill && !!caption && !caption.hidden && getComputedStyle(caption).opacity !== '0' && !!rowMid && rowMid.width > 0;
+      !!pill &&
+      !!caption &&
+      !caption.hidden &&
+      (shopCaption || getComputedStyle(caption).opacity !== '0') &&
+      !!rowMid &&
+      rowMid.width > 0;
     const y = edges
       ? Math.round(
           (phone() && !scatter && rowMid && rowMid.height > 0
@@ -2494,16 +2500,17 @@ export function initArrowNav(root: ParentNode = document) {
     if (!nw || !nh || !box.width || !box.height) return;
     const kind = phone() ? 'mobile' : 'desktop';
     const place = shopViewerPlace(kind, { width: nw, height: nh }, item.viewer);
-    const cover = kind === 'mobile';
-    // Phone covers the screen. Desktop fills the height, so a tall window
-    // still runs the vase to the bottom. A wide window keeps the side margins.
-    const frameScale = cover
-      ? Math.max(box.width / place.frame.width, box.height / place.frame.height)
-      : box.height / place.frame.height;
+    const widthScale = box.width / place.frame.width;
+    const heightScale = box.height / place.frame.height;
+    // A tall phone keeps the width-fitted frame at the top, so the flowers
+    // still meet the number the way they do on the 9:16 mock. A short phone
+    // still covers the screen. Desktop fills the height.
+    const tallPhone = kind === 'mobile' && heightScale > widthScale;
+    const frameScale = kind === 'mobile' ? (tallPhone ? widthScale : Math.max(widthScale, heightScale)) : heightScale;
     const frameW = Math.round(place.frame.width * frameScale);
     const frameH = Math.round(place.frame.height * frameScale);
     const frameLeft = Math.round((box.width - frameW) / 2);
-    const frameTop = cover ? Math.round((box.height - frameH) / 2) : 0;
+    const frameTop = kind === 'mobile' && !tallPhone ? Math.round((box.height - frameH) / 2) : 0;
     frame.style.position = 'absolute';
     frame.style.display = 'block';
     frame.style.overflow = 'hidden';
@@ -2518,6 +2525,7 @@ export function initArrowNav(root: ParentNode = document) {
     photo.style.height = `${Math.round(place.height * frameScale)}px`;
     photo.style.left = `${Math.round(place.left * frameScale)}px`;
     photo.style.top = `${Math.round(place.top * frameScale)}px`;
+    if (nav.dataset.screen === 'shop') placeGalleryArrows(null, false, { glide: false });
   };
   const shopStart = () => {
     if (opened !== 'shop') return 0;
@@ -2586,6 +2594,9 @@ export function initArrowNav(root: ParentNode = document) {
   });
   document.fonts?.ready.then(() => {
     fitProjectLink();
-    if (nav.dataset.screen === 'shop') paintShopNumber(currentItem());
+    if (nav.dataset.screen === 'shop') {
+      paintShopNumber(currentItem());
+      placeGalleryArrows(null, false, { glide: false });
+    }
   });
 }

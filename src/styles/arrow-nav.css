@@ -665,7 +665,7 @@ html[data-vt-press-clear] :is(
   visibility: hidden;
 }
 
-html.maxi-ready .arrow-shop-num {
+html.maxi-ready .arrow-shop-num[data-placed] {
   visibility: visible;
 }
 
@@ -676,11 +676,14 @@ html.maxi-ready .arrow-shop-num {
 .arrow-gallery-media {
   position: absolute;
   inset: 0;
-  z-index: 1;
   overflow: hidden;
   border-radius: inherit;
   corner-shape: inherit;
   background: var(--arrow-fill);
+}
+
+.arrow-nav:is([data-screen='shop'], [data-closing='shop'], [data-start='shop']) .arrow-gallery-media {
+  z-index: 1;
 }
 
 .arrow-gallery-media::before {

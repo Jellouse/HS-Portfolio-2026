@@ -283,23 +283,20 @@ const { tree, startScreen, backHref } = Astro.props;
           var cap = Math.max(1, Math.floor(hostW / 1.91));
           if (cap < size) size = cap;
         }
-        var inkTop = phoneNum
-          ? Math.round(Math.min(hostH, (hostW * 16) / 9) * 0.04)
-          : Math.round((hostH * 27) / 900);
         num.hidden = false;
         num.textContent = slide.shopNumber;
         num.style.fontSize = size + 'px';
         num.style.letterSpacing = track + 'em';
         num.style.setProperty('--shop-num-ink', slide.shopColor);
-        num.style.top = inkTop - Math.round(size * 0.1387) + 'px';
         num.style.transform = 'translateX(-50%)';
       }
       var markMaxi = function () {
+        if (document.fonts && document.fonts.check && !document.fonts.check('700 16px "ABC Maxi Round"')) return;
         document.documentElement.classList.add('maxi-ready');
       };
       if (document.fonts && document.fonts.check && document.fonts.check('700 16px "ABC Maxi Round"')) markMaxi();
-      else if (document.fonts && document.fonts.load) document.fonts.load('700 16px "ABC Maxi Round"').then(markMaxi).catch(markMaxi);
-      else markMaxi();
+      else if (document.fonts && document.fonts.load) document.fonts.load('700 16px "ABC Maxi Round"').then(markMaxi);
+    }
     }
   })();
 </script>
