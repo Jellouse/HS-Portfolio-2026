@@ -17,7 +17,7 @@ import { bindAppViewport, syncAppViewport } from '../lib/viewport-layout';
 import { isTraverse, leaveForRoute, routeAfterSnick, takeRoute } from './arrow-route';
 import type { ArrowDir, ArrowTree } from '../lib/arrow-nav';
 import { galleryPageCount, isScatterGallery } from '../lib/gallery-scatter.mjs';
-import { shopMobileScreen, shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
+import { shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
 import { layoutShopNumber, markShopNumberFont, type ShopNumberSlide } from '../lib/shop-number';
 import {
   clearGalleryMask,
@@ -2501,25 +2501,15 @@ export function initArrowNav(root: ParentNode = document) {
     const kind = phone() ? 'mobile' : 'desktop';
     const place = shopViewerPlace(kind, { width: nw, height: nh }, item.viewer);
     const cover = kind === 'mobile';
-    // Phone starts at the cover scale. Desktop fills the height, so a tall
-    // window still runs the vase to the bottom. A wide window keeps the side margins.
-    let frameScale = cover
+    // Phone covers the screen. Desktop fills the height, so a tall window
+    // still runs the vase to the bottom. A wide window keeps the side margins.
+    const frameScale = cover
       ? Math.max(box.width / place.frame.width, box.height / place.frame.height)
       : box.height / place.frame.height;
-    let frameW = Math.round(place.frame.width * frameScale);
-    let frameH = Math.round(place.frame.height * frameScale);
-    let frameLeft = Math.round((box.width - frameW) / 2);
-    let frameTop = cover ? Math.round((box.height - frameH) / 2) : 0;
-    if (cover) {
-      // Resting top of the phone back button. The live rect can still be mid-glide.
-      const limit = visibleRect().top + 20;
-      const screen = shopMobileScreen(box, shopSlides(), limit);
-      frameScale = screen.scale;
-      frameW = screen.width;
-      frameH = screen.height;
-      frameLeft = screen.left;
-      frameTop = screen.top;
-    }
+    const frameW = Math.round(place.frame.width * frameScale);
+    const frameH = Math.round(place.frame.height * frameScale);
+    const frameLeft = Math.round((box.width - frameW) / 2);
+    const frameTop = cover ? Math.round((box.height - frameH) / 2) : 0;
     frame.style.position = 'absolute';
     frame.style.display = 'block';
     frame.style.overflow = 'hidden';

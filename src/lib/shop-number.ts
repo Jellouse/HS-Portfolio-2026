@@ -127,8 +127,14 @@ export function shopNumberSize(view: { width: number; height: number }, phone: b
 
 export function shopNumberInkTop(view: { width: number; height: number }, phone: boolean) {
   if (phone) {
-    const frame = Math.min(view.height, (view.width * 16) / 9);
-    return Math.round(frame * SHOP_NUM_MOBILE_INK_TOP);
+    const nine = (view.width * 16) / 9;
+    const frame = Math.min(view.height, nine);
+    const top = Math.round(frame * SHOP_NUM_MOBILE_INK_TOP);
+    const extra = view.height - nine;
+    if (extra <= 0) return top;
+    // A taller phone keeps the vase where main puts it. The number drops
+    // by a quarter of the extra height, and never by more than 40px.
+    return top + Math.min(40, Math.round(extra * 0.25));
   }
   return Math.round((view.height * SHOP_NUM_DESKTOP_INK_TOP) / SHOP_NUM_DESKTOP_VH);
 }

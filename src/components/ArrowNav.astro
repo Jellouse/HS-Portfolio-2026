@@ -289,6 +289,11 @@ const { tree, startScreen, backHref } = Astro.props;
         num.style.letterSpacing = track + 'em';
         num.style.setProperty('--shop-num-ink', slide.shopColor);
         num.style.transform = 'translateX(-50%)';
+        var nine = (hostW * 16) / 9;
+        var inkTop = Math.round(Math.min(hostH, nine) * 0.04);
+        var extra = hostH - nine;
+        if (phoneNum && extra > 0) inkTop += Math.min(40, Math.round(extra * 0.25));
+        num.style.top = inkTop + 'px';
       }
       var markMaxi = function () {
         if (document.fonts && document.fonts.check && !document.fonts.check('700 16px "ABC Maxi Round"')) return;
