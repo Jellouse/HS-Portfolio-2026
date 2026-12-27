@@ -356,6 +356,7 @@ const site = await getSite();
     <meta name="theme-color" content="#ffffff" />
     <meta name="google-site-verification" content="M6eRTJDg2gB4PMiLKpzNVeRX6jugbsgeBjGd_0ci2V4" />
     <link rel="preload" href="/fonts/ABCAreal-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ABCMaxiRound-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <Seo title={title} description={description} image={image} imageUrl={imageUrl} type={type} jsonLd={jsonLd} noindex={noindex} />
@@ -524,6 +525,7 @@ const site = await getSite();
         if (byte.length < 2) byte = '0' + byte;
         var theme = '#' + byte + byte + byte;
         root.style.setProperty('--page-bg', color);
+        root.style.setProperty('--sky-blend', String(blend));
         root.style.backgroundColor = color;
         document.body.style.backgroundColor = color;
         sky.style.backgroundColor = color;

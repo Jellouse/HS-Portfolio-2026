@@ -640,9 +640,43 @@ html[data-vt-press-clear] :is(
 
 /* The fill and stroke live on the media. That element is the work-frame
    snapshot, so the plate travels with the picture into the project and back. */
+.arrow-shop-num {
+  position: absolute;
+  left: 50%;
+  z-index: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: 'ABC Maxi Round', sans-serif;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-align: center;
+  color: color-mix(
+    in srgb,
+    var(--shop-num-ink, transparent),
+    var(--page-bg) calc((1 - var(--sky-blend, 1)) * 80%)
+  );
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  visibility: hidden;
+}
+
+html.maxi-ready .arrow-shop-num {
+  visibility: visible;
+}
+
+.arrow-nav:not([data-screen='shop']):not([data-closing='shop']) .arrow-shop-num {
+  display: none;
+}
+
 .arrow-gallery-media {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
   border-radius: inherit;
   corner-shape: inherit;

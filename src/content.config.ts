@@ -179,6 +179,9 @@ const products = defineCollection({
       .object({
         show: z.boolean().default(true),
         title: z.string().optional(),
+        number: z.preprocess((value) => (value == null ? undefined : String(value)), z.string().optional()),
+        color: z.preprocess((value) => (value == null ? undefined : String(value)), z.string().optional()),
+        tracking: z.preprocess((value) => (value == null || value === '' ? undefined : value), z.number().optional()),
       })
       .default({ show: true }),
 

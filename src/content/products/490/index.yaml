@@ -11,6 +11,9 @@ seo:
 overview:
   show: true
   title: Type-490
+  number: '490'
+  color: '#EEEAAE'
+  tracking: -0.045
 viewer:
   face:
     x: 496

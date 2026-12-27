@@ -38,6 +38,7 @@ const { tree, startScreen, backHref } = Astro.props;
         </div>
       </div>
       <div class="arrow-gallery" data-nav-gallery hidden>
+        <div class="arrow-shop-num" data-shop-num hidden aria-hidden="true"></div>
         <div class="arrow-gallery-media">
           <picture class="arrow-gallery-picture">
             <source data-nav-source media="(max-width: 759px)" />
@@ -266,6 +267,39 @@ const { tree, startScreen, backHref } = Astro.props;
       var pa = link.querySelector('[data-nav-project-action]');
       if (pt && slide.title) pt.textContent = slide.title;
       if (pa && slide.action) pa.textContent = slide.action;
+    }
+    if (hash === 'shop') {
+      var num = gallery.querySelector('[data-shop-num]');
+      if (num && slide.shopNumber && slide.shopColor) {
+        var hostW = nav.clientWidth || window.innerWidth;
+        var hostH = nav.clientHeight || window.innerHeight;
+        var phoneNum = matchMedia('(max-width: 759px)').matches;
+        var track = typeof slide.shopTracking === 'number' ? slide.shopTracking : 0;
+        var size;
+        if (phoneNum) {
+          size = Math.max(1, Math.round((hostW * 0.86) / 1.91));
+        } else {
+          size = Math.max(1, Math.round((hostH * 750) / 900));
+          var cap = Math.max(1, Math.floor(hostW / 1.91));
+          if (cap < size) size = cap;
+        }
+        var inkTop = phoneNum
+          ? Math.round(Math.min(hostH, (hostW * 16) / 9) * 0.04)
+          : Math.round((hostH * 27) / 900);
+        num.hidden = false;
+        num.textContent = slide.shopNumber;
+        num.style.fontSize = size + 'px';
+        num.style.letterSpacing = track + 'em';
+        num.style.setProperty('--shop-num-ink', slide.shopColor);
+        num.style.top = inkTop - Math.round(size * 0.1387) + 'px';
+        num.style.transform = 'translateX(-50%)';
+      }
+      var markMaxi = function () {
+        document.documentElement.classList.add('maxi-ready');
+      };
+      if (document.fonts && document.fonts.check && document.fonts.check('700 16px "ABC Maxi Round"')) markMaxi();
+      else if (document.fonts && document.fonts.load) document.fonts.load('700 16px "ABC Maxi Round"').then(markMaxi).catch(markMaxi);
+      else markMaxi();
     }
   })();
 </script>

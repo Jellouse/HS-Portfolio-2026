@@ -18,6 +18,7 @@ import { isTraverse, leaveForRoute, routeAfterSnick, takeRoute } from './arrow-r
 import type { ArrowDir, ArrowTree } from '../lib/arrow-nav';
 import { galleryPageCount, isScatterGallery } from '../lib/gallery-scatter.mjs';
 import { shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
+import { layoutShopNumber, markShopNumberFont, type ShopNumberSlide } from '../lib/shop-number';
 import {
   clearGalleryMask,
   clearPin,
@@ -83,6 +84,27 @@ export function initArrowNav(root: ParentNode = document) {
   const { warmUrl, warmSlide, warmDestination, warmRoutes, warmGallery, warmShopCards, cancelWarmIdle } = createWarmer(tree, phone);
 
   initHeroBlob(nav);
+  markShopNumberFont();
+
+  const shopNumEl = () => nav.querySelector<HTMLElement>('[data-shop-num]');
+  const shopSlides = () => {
+    const node = nodes.get('shop');
+    return node && node.kind === 'gallery' ? node.slides : [];
+  };
+  const shopView = () => {
+    const view = visibleRect();
+    return { width: view.width, height: view.height };
+  };
+  const paintShopNumber = (item: ShopNumberSlide | null | undefined) => {
+    const el = shopNumEl();
+    if (!el) return;
+    const onShop = nav.dataset.screen === 'shop' || nav.dataset.closing === 'shop';
+    if (!onShop) {
+      el.hidden = true;
+      return;
+    }
+    layoutShopNumber(el, item, shopView(), phone(), shopSlides());
+  };
 
   const screen = () => (screenId === 'landing' ? null : nodes.get(screenId) ?? null);
   const scatterOn = () => isScatterGallery(screen());
@@ -518,6 +540,7 @@ export function initArrowNav(root: ParentNode = document) {
     const photoSrc = shopShot && phone() && item.mobile ? item.mobile : item.src;
     if (shopShot) restoreShopFrame(photo);
     if (shopShot && item.href) warmShopCards(item.href);
+    if (!shopShot) paintShopNumber(null);
     if (source) {
       if (!shopShot && item.kind === 'image' && item.mobile) source.srcset = item.mobile;
       else source.removeAttribute('srcset');
@@ -578,9 +601,14 @@ export function initArrowNav(root: ParentNode = document) {
         if (!stillCurrent()) return;
         photo.style.opacity = '';
         layoutShopPhoto();
+        if (shopShot) paintShopNumber(item);
       };
       if (!samePhoto) {
         photo.style.opacity = '0';
+        if (shopShot) {
+          const num = shopNumEl();
+          if (num) num.hidden = true;
+        }
         photo.removeAttribute('src');
         photo.addEventListener('load', revealPhoto, { once: true });
         photo.addEventListener('error', revealPhoto, { once: true });
@@ -906,6 +934,7 @@ export function initArrowNav(root: ParentNode = document) {
           : nav.querySelector<HTMLElement>('[data-nav-gallery]')!.getBoundingClientRect());
     const size = controlSize();
     const pad = phone() ? 20 : 48;
+    const shopDesk = !phone() && (nav.dataset.screen === 'shop' || nav.dataset.closing === 'shop');
     // On a phone the shop arrows sit in the caption row with the product pill.
     const caption = nav.querySelector<HTMLElement>('[data-nav-caption]');
     const pill = caption?.querySelector<HTMLElement>('[data-nav-project]:not([hidden]), [data-nav-buy]:not([hidden])');
@@ -930,6 +959,10 @@ export function initArrowNav(root: ParentNode = document) {
     let rightX = edges
       ? Math.round(view.right - pad - size)
       : Math.round(box.right + (view.right - box.right) / 2 - size / 2);
+    if (shopDesk && edges) {
+      leftX = Math.round(view.left + view.width * 0.13 - size / 2);
+      rightX = Math.round(view.right - view.width * 0.13 - size / 2);
+    }
     if (phone() && edges && !scatter && pillShown && rowMid) {
       leftX = inGap(view.left, rowMid.left, leftX);
       rightX = inGap(rowMid.right, view.right, rightX);
@@ -981,6 +1014,7 @@ export function initArrowNav(root: ParentNode = document) {
     gallery.style.borderRadius = '';
     gallery.style.clipPath = '';
     gallery.style.transition = '';
+    paintShopNumber(null);
   };
 
   const dropFull = (keepChrome = false) => {
@@ -997,6 +1031,7 @@ export function initArrowNav(root: ParentNode = document) {
       return;
     }
     resetCover();
+    paintShopNumber(null);
   };
 
   const setFull = (open: boolean) => {
@@ -2520,6 +2555,8 @@ export function initArrowNav(root: ParentNode = document) {
       if (current && !full) fitGallery(current, false);
     }
     layoutShopPhoto();
+    if (nav.dataset.screen === 'shop') paintShopNumber(currentItem());
+    else paintShopNumber(null);
     placeCopy();
     placeCaption();
     placeGalleryArrows();
@@ -2547,5 +2584,8 @@ export function initArrowNav(root: ParentNode = document) {
     const state = history.state && history.state.arrow;
     flyHome(typeof state === 'string' && nodes.has(state) && !nodes.get(state)?.href ? state : node.parent);
   });
-  document.fonts?.ready.then(() => fitProjectLink());
+  document.fonts?.ready.then(() => {
+    fitProjectLink();
+    if (nav.dataset.screen === 'shop') paintShopNumber(currentItem());
+  });
 }
