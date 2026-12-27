@@ -18,6 +18,61 @@ const LINES = {
 export const SHOP_MOBILE_FACE = LINES.mobile.face;
 const SMALLER = 0.02;
 
+/**
+ * Place the shared phone frame on the screen.
+ * Cover scale is the starting size. A phone taller than 9:16 lifts that
+ * frame so the shorter flowers still meet the digits. If that lift would
+ * push the tallest flower above `limit` (the back button), the frame
+ * scales down, never below the width fit, and the tallest flower sits on
+ * that limit. Every product uses the same scale and the same offset.
+ *
+ * @param {{ width: number, height: number }} box
+ * @param {{ width: number, height: number, viewer: { x: number, y: number, smaller?: boolean } }[]} slides
+ * @param {number} limit screen y the tallest flower top may not cross
+ */
+export function shopMobileScreen(box, slides, limit) {
+  const frame = SHOP_FRAMES.mobile;
+  const widthScale = box.width / frame.width;
+  const coverScale = Math.max(widthScale, box.height / frame.height);
+  const tops = [];
+  for (const slide of slides) {
+    if (!slide?.viewer || !slide.width || !slide.height) continue;
+    tops.push(shopViewerPlace('mobile', { width: slide.width, height: slide.height }, slide.viewer).top);
+  }
+  const tallest = tops.length ? Math.min(...tops) : 0;
+  const lowest = tops.length ? Math.max(...tops) : 0;
+
+  const placeAt = (scale, top) => {
+    const width = Math.round(frame.width * scale);
+    const height = Math.round(frame.height * scale);
+    return {
+      scale,
+      left: Math.round((box.width - width) / 2),
+      top,
+      width,
+      height,
+    };
+  };
+
+  const coverHeight = Math.round(frame.height * coverScale);
+  let coverTop = Math.round((box.height - coverHeight) / 2);
+  const extra = box.height - (box.width * 16) / 9;
+  if (extra > 0) coverTop -= Math.round(extra * SHOP_MOBILE_FACE);
+
+  const tallestScreen = coverTop + Math.round(tallest * coverScale);
+  const floor = Math.max(0, Math.round(limit));
+  if (!tops.length || tallestScreen >= floor) return placeAt(coverScale, coverTop);
+
+  const lowestScreen = coverTop + Math.round(lowest * coverScale);
+  const spanNow = lowestScreen - tallestScreen;
+  const spanWant = lowestScreen - floor;
+  let scale = coverScale;
+  if (spanNow > 0 && spanWant > 0) scale = coverScale * (spanWant / spanNow);
+  scale = Math.min(coverScale, Math.max(widthScale, scale));
+  const top = floor - Math.round(tallest * scale);
+  return placeAt(scale, top);
+}
+
 export function shopMasterPath(id) {
   return `/src/content/products/${id}/viewer/master.webp`;
 }
