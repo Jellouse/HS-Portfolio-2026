@@ -13,6 +13,9 @@ const LINES = {
   desktop: { top: 15.38 / 425, face: 289.66 / 425 },
   mobile: { bottom: 787 / 993, face: 458.41 / 993 },
 };
+
+/** Mobile top-face line, as a fraction of the shop frame height. */
+export const SHOP_MOBILE_FACE = LINES.mobile.face;
 const SMALLER = 0.02;
 
 export function shopMasterPath(id) {

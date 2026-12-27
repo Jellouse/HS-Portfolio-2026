@@ -17,7 +17,7 @@ import { bindAppViewport, syncAppViewport } from '../lib/viewport-layout';
 import { isTraverse, leaveForRoute, routeAfterSnick, takeRoute } from './arrow-route';
 import type { ArrowDir, ArrowTree } from '../lib/arrow-nav';
 import { galleryPageCount, isScatterGallery } from '../lib/gallery-scatter.mjs';
-import { shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
+import { SHOP_MOBILE_FACE, shopViewerPlace } from '../lib/shop-viewer-layout.mjs';
 import { layoutShopNumber, markShopNumberFont, type ShopNumberSlide } from '../lib/shop-number';
 import {
   clearGalleryMask,
@@ -2500,17 +2500,23 @@ export function initArrowNav(root: ParentNode = document) {
     if (!nw || !nh || !box.width || !box.height) return;
     const kind = phone() ? 'mobile' : 'desktop';
     const place = shopViewerPlace(kind, { width: nw, height: nh }, item.viewer);
-    const widthScale = box.width / place.frame.width;
-    const heightScale = box.height / place.frame.height;
-    // A tall phone keeps the width-fitted frame at the top, so the flowers
-    // still meet the number the way they do on the 9:16 mock. A short phone
-    // still covers the screen. Desktop fills the height.
-    const tallPhone = kind === 'mobile' && heightScale > widthScale;
-    const frameScale = kind === 'mobile' ? (tallPhone ? widthScale : Math.max(widthScale, heightScale)) : heightScale;
+    const cover = kind === 'mobile';
+    // Phone covers the screen. Desktop fills the height, so a tall window
+    // still runs the vase to the bottom. A wide window keeps the side margins.
+    const frameScale = cover
+      ? Math.max(box.width / place.frame.width, box.height / place.frame.height)
+      : box.height / place.frame.height;
     const frameW = Math.round(place.frame.width * frameScale);
     const frameH = Math.round(place.frame.height * frameScale);
     const frameLeft = Math.round((box.width - frameW) / 2);
-    const frameTop = kind === 'mobile' && !tallPhone ? Math.round((box.height - frameH) / 2) : 0;
+    let frameTop = cover ? Math.round((box.height - frameH) / 2) : 0;
+    if (cover) {
+      // A phone taller than the 9:16 mock keeps the cover scale, then lifts
+      // by the face line's share of the extra height so the flowers still
+      // meet the digits. Close to 9:16 the lift stays 0.
+      const extra = box.height - (box.width * 16) / 9;
+      if (extra > 0) frameTop -= Math.round(extra * SHOP_MOBILE_FACE);
+    }
     frame.style.position = 'absolute';
     frame.style.display = 'block';
     frame.style.overflow = 'hidden';
