@@ -183,6 +183,13 @@ export async function capture(outDir, port = 4377) {
             video.load();
           });
           scrollTo(0, 0);
+          const track = document.querySelector('[data-shop-track]');
+          const hero = track && track.querySelector('.shop-card.is-hero:not([data-clone])');
+          if (track && hero) {
+            track.style.scrollSnapType = 'none';
+            track.scrollLeft = Math.round(hero.offsetLeft - (track.clientWidth - hero.offsetWidth) / 2);
+            track.style.scrollSnapType = '';
+          }
           const nativeFrame = window.requestAnimationFrame.bind(window);
           window.__visualFrame = nativeFrame;
           const markRest = () => [...document.querySelectorAll('[data-spin-mark]')].every((el) => {
