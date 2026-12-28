@@ -11,7 +11,7 @@ import { absoluteUrl } from '../../lib/content';
 const services = (await getCollection('services')).sort((a, b) => a.data.order - b.data.order);
 const [left, right] = services;
 const pageUrl = absoluteUrl(Astro.site, '/services/');
-const description = 'Physical Build and Digital Build. Retail store design, Framer websites and 3D renders from Humansize.';
+const description = 'Physical Build and Digital Build. Retail store design, websites, web apps and 3D renders from Humansize.';
 ---
 
 <Base
