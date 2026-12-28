@@ -628,3 +628,37 @@
   }
 }
 
+/* Type 660 detail renders are pre-framed to the crop-layout card ratios.
+   Fill the card with the whole picture on desktop. On a phone the cards are
+   taller, so cover keeps the subject large and centred instead of a short band. */
+.shop-detail[data-slug='660'][data-layout='crops'] .shop-card-media {
+  position: absolute;
+  inset: 0;
+  padding-top: 0;
+}
+.shop-detail[data-slug='660'][data-layout='crops'] .shop-card-media .frame,
+.shop-detail[data-slug='660'][data-layout='crops'] .shop-card-media img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+}
+.shop-detail[data-slug='660'][data-layout='crops'] .shop-card-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+}
+@media (max-width: 759px) {
+  .shop-detail[data-slug='660'][data-layout='crops'] .shop-card-media .frame,
+  .shop-detail[data-slug='660'][data-layout='crops'] .shop-card-media img {
+    object-fit: cover;
+    object-position: center;
+  }
+  .shop-detail[data-slug='660'][data-layout='crops'] .shop-card[data-index='3'] .shop-card-media img {
+    object-position: 14% center;
+  }
+}
+

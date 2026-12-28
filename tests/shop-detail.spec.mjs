@@ -256,7 +256,7 @@ for (const phone of [
   await page.close();
 }
 
-for (const slug of ['660', '28', '490']) {
+for (const slug of ['28', '490']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(`${BASE}/shop/${slug}/?t=12:00`, { waitUntil: 'load' });
   await page.waitForTimeout(300);
@@ -266,6 +266,24 @@ for (const slug of ['660', '28', '490']) {
   check(view.cards.every((card) => !card.crop), `${slug} cards are not vase crops`);
   const widths = view.cards.map((card) => card.box.w);
   check(widths.length > 0 && widths.every((w) => Math.abs(w - widths[0]) <= 1), `${slug} cards stay the same width (${widths.join(',')})`);
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${BASE}/shop/660/?t=12:00`, { waitUntil: 'load' });
+  await page.waitForTimeout(400);
+  const view = await readStrip(page);
+  check(view.layout === 'crops', '660 desktop uses the crop layout');
+  check(view.cards.length === 4, `660 desktop has four cards (${view.cards.length})`);
+  check(view.cards[0]?.label === 'Cork base', '660 left card is the cork base');
+  check(view.cards[1]?.hero && view.cards[1]?.label === 'Type 660', '660 middle card is the hero');
+  check(view.cards[2]?.label === 'Each vase is numbered', '660 next card is the edition stamp');
+  check(view.cards[3]?.label === 'Solid aluminium', '660 far card is the aluminium profile');
+  check(view.cards.every((card) => /detail\/images|webp|avif|png/.test(card.src)), '660 cards use the straight-on renders');
+  check(view.hero && Math.abs(view.hero.w - 324) <= 2 && Math.abs(view.hero.h - 500) <= 2, `660 hero is 324x500 (${view.hero?.w}x${view.hero?.h})`);
+  check(view.cards[0] && Math.abs(view.cards[0].box.w - 568) <= 2, `660 side card is 568 wide (${view.cards[0]?.box.w})`);
+  check(view.arrows.length === 2 && view.arrows.every((arrow) => !arrow.hidden), '660 desktop shows both arrows');
   await page.close();
 }
 

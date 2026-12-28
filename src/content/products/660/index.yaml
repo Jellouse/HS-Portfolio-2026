@@ -24,26 +24,33 @@ viewer:
     src: /src/content/products/660/viewer/mobile/src.webp
     alt: Type-660 aluminium vase with red flowers
 detail:
+  layout: crops
   cards:
-    - src: /src/content/products/660/detail/sections/0/image/src.jpg
-      alt: Cork base fitted to the bottom of the vase
+    - src: /src/content/products/660/detail/images/cork-base/src.webp
+      alt: Cork base fitted to the bottom of the Type-660 vase
       label: Cork base
       kind: caption
       fit: cover
       hero: false
-    - hero: true
+    - src: /src/content/products/660/detail/images/full/src.webp
+      alt: Type-660 straight-on aluminium vase
       label: Type 660
       kind: caption
-      fit: contain
-    - src: /src/content/products/660/detail/sections/1/image/src.jpg
-      alt: Edition number lettered in a groove of the vase
+      fit: cover
+      hero: true
+    - src: /src/content/products/660/detail/images/edition/src.webp
+      alt: Edition number IB-660-001 stamped in the T-slot of the Type-660 vase
       label: Each vase is numbered
-      kind: caption
+      kind: callout
+      pointX: 340
+      pointY: 320
       fit: cover
       hero: false
-    - src: /src/content/products/660/detail/wild/0/src.jpg
-      alt: Type 660 vase with a yellow orchid
-      label: ''
-      kind: caption
+    - src: /src/content/products/660/detail/images/profile/src.webp
+      alt: Solid aluminium extrusion profile of the Type-660 vase
+      label: Solid aluminium
+      kind: callout
+      pointX: 600
+      pointY: 500
       fit: cover
       hero: false
