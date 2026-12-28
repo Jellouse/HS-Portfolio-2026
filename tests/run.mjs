@@ -23,6 +23,7 @@ const SPECS = [
   ['link-underline', 'tests/link-underline.spec.mjs'],
   ['vt', 'tests/view-transition.spec.mjs'],
   ['about-services', 'tests/contact-ask.spec.mjs'],
+  ['contact-tips', 'tests/contact-tips.spec.mjs'],
   ['landing-face', 'tests/landing-face-settle.spec.mjs'],
   ['face-glance', 'tests/face-glance.spec.mjs'],
   ['hscroll', 'tests/no-hscroll.spec.mjs'],

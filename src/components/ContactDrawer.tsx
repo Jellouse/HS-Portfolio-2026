@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal, flushSync } from 'react-dom';
 import { isTypingTarget } from '../lib/browser';
 import { canChromeVt, reduceMotion, runChromeVt } from '../lib/chrome-vt';
-import { contactChoiceRows, contactService, isContactPreset } from '../lib/contact-services';
+import { contactChoiceDetail, contactChoiceRows, contactService, isContactPreset } from '../lib/contact-services';
+import { CONTACT_TIP_ID, clearContactTip, placeContactTip } from '../lib/contact-tip';
 import { typePx } from '../lib/type-scale';
 import {
   clearBackSkip,
@@ -113,6 +114,12 @@ export default function ContactDrawer(_props: { email: string }) {
   const projectRef = useRef(project);
   const emailValue = useRef(email);
   const moving = useRef(false);
+  const tipEl = useRef<HTMLDivElement>(null);
+  const tipHover = useRef('');
+  const tipFocus = useRef('');
+  const tipPress = useRef('');
+  const [tip, setTip] = useState('');
+  const [tipFrom, setTipFrom] = useState<'hover' | 'focus'>('hover');
   stepRef.current = step;
   serviceRef.current = service;
   projectRef.current = project;
@@ -152,7 +159,34 @@ export default function ContactDrawer(_props: { email: string }) {
     });
   };
 
+  const hideTip = () => {
+    tipHover.current = '';
+    tipFocus.current = '';
+    tipPress.current = '';
+    setTip('');
+    clearContactTip(panel.current);
+  };
+
+  const syncTip = () => {
+    if (!open || stepRef.current !== 1) {
+      hideTip();
+      return;
+    }
+    const hoverOk =
+      typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const next = tipPress.current || (hoverOk && tipHover.current) || tipFocus.current;
+    const from = tipPress.current || (hoverOk && tipHover.current) ? 'hover' : 'focus';
+    setTipFrom(from);
+    setTip(next);
+    if (!next) clearContactTip(panel.current);
+  };
+
   const close = useCallback(() => {
+    tipHover.current = '';
+    tipFocus.current = '';
+    tipPress.current = '';
+    setTip('');
+    clearContactTip(panel.current);
     const el = panel.current;
     const finish = () => {
       flushSync(() => setOpen(false));
@@ -287,18 +321,29 @@ export default function ContactDrawer(_props: { email: string }) {
       // Back sound fires in go(-1) so the leave action always owns it (click,
       // keyup, Escape). Press only snicks non-back controls.
       if (!el.classList.contains('arrow-back')) playSnick();
+      // Pressing a service pill shows its tooltip while held, on touch and mouse alike.
+      if (el.classList.contains('contact-option') && stepRef.current === 1) {
+        tipPress.current = el.dataset.service ?? '';
+        syncTip();
+      }
     };
     const release = () => {
       pressed.current?.classList.remove('is-pressed');
       pressed.current = null;
+      if (tipPress.current) {
+        tipPress.current = '';
+        syncTip();
+      }
     };
     root.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
     return () => {
       root.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', release);
       window.removeEventListener('pointercancel', release);
+      window.removeEventListener('blur', release);
     };
   }, [open, step]);
 
@@ -358,6 +403,40 @@ export default function ContactDrawer(_props: { email: string }) {
   useEffect(() => {
     if (open && !moving.current) requestAnimationFrame(() => focusStep());
   }, [step, open]);
+
+  useEffect(() => {
+    if (!open || step !== 1) hideTip();
+  }, [open, step]);
+
+  useLayoutEffect(() => {
+    const bubble = tipEl.current;
+    const root = hub.current;
+    if (!bubble || !root || !tip || !open || step !== 1) {
+      clearContactTip(panel.current);
+      return;
+    }
+    const pill = root.querySelector<HTMLElement>(`.contact-option[data-service="${CSS.escape(tip)}"]`);
+    const heading = root.querySelector<HTMLElement>('.contact-ask-title');
+    if (!pill) return;
+    placeContactTip(pill, bubble, heading);
+    clearContactTip(panel.current);
+    pill.setAttribute('aria-describedby', CONTACT_TIP_ID);
+  }, [tip, tipFrom, open, step]);
+
+  useEffect(() => {
+    if (!open || step !== 1) return;
+    const onResize = () => {
+      const bubble = tipEl.current;
+      const root = hub.current;
+      if (!bubble || !root || !tip) return;
+      const pill = root.querySelector<HTMLElement>(`.contact-option[data-service="${CSS.escape(tip)}"]`);
+      const heading = root.querySelector<HTMLElement>('.contact-ask-title');
+      if (pill) placeContactTip(pill, bubble, heading);
+    };
+    addEventListener('resize', onResize);
+    void document.fonts?.ready.then(onResize);
+    return () => removeEventListener('resize', onResize);
+  }, [tip, open, step]);
 
   const send = () => {
     const svc = serviceRef.current;
@@ -423,6 +502,7 @@ export default function ContactDrawer(_props: { email: string }) {
 
   const pickService = (value: string) => {
     if (moving.current) return;
+    hideTip();
     serviceRef.current = value;
     if (service !== value) flushSync(() => setService(value));
     setStepChrome(2);
@@ -473,6 +553,8 @@ export default function ContactDrawer(_props: { email: string }) {
     const el = list[next];
     el.focus();
     const value = el.dataset.service ?? '';
+    tipFocus.current = value;
+    syncTip();
     serviceRef.current = value;
     if (service !== value) flushSync(() => setService(value));
     // L/R through the service chips (Retail store, Prototype, …).
@@ -493,6 +575,7 @@ export default function ContactDrawer(_props: { email: string }) {
       if (e.key === 'Escape') {
         e.preventDefault();
         if (e.repeat) return;
+        hideTip();
         clearPress();
         leaveToHome();
         return;
@@ -650,7 +733,40 @@ export default function ContactDrawer(_props: { email: string }) {
                     <h3 className="contact-ask-title" id="contact-ask-title">
                       What can i help you with?
                     </h3>
-                    <div className="contact-options" role="group" aria-labelledby="contact-ask-title">
+                    <div
+                      className="contact-options"
+                      role="group"
+                      aria-labelledby="contact-ask-title"
+                      onPointerOver={(e) => {
+                        if (e.pointerType === 'touch') return;
+                        if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+                        const btn = (e.target as Element).closest<HTMLElement>('.contact-option');
+                        if (!btn) return;
+                        tipHover.current = btn.dataset.service ?? '';
+                        syncTip();
+                      }}
+                      onPointerOut={(e) => {
+                        const next = (e.relatedTarget as Element | null)?.closest?.('.contact-option');
+                        if (next && e.currentTarget.contains(next)) return;
+                        tipHover.current = '';
+                        syncTip();
+                      }}
+                      onFocus={(e) => {
+                        const btn = (e.target as Element).closest<HTMLElement>('.contact-option');
+                        if (!btn?.matches(':focus-visible')) return;
+                        tipFocus.current = btn.dataset.service ?? '';
+                        syncTip();
+                      }}
+                      onBlur={() => {
+                        requestAnimationFrame(() => {
+                          const active = document.activeElement as HTMLElement | null;
+                          tipFocus.current = active?.matches('.contact-option:focus-visible')
+                            ? (active.dataset.service ?? '')
+                            : '';
+                          syncTip();
+                        });
+                      }}
+                    >
                       {contactChoiceRows.map((row, index) => (
                         <div className="contact-options-row" key={index}>
                           {row.map((value) => (
@@ -739,6 +855,21 @@ export default function ContactDrawer(_props: { email: string }) {
           <a href="/privacy/">Privacy policy</a>
           <a href="/impressum/">Impressum</a>
         </p>
+        {open && step === 1 && (
+          <div
+            ref={tipEl}
+            id={CONTACT_TIP_ID}
+            className="contact-speak arrow-speak-bubble"
+            role="tooltip"
+            hidden={!tip}
+            data-from={tipFrom}
+          >
+            <svg className="arrow-speak-shape" aria-hidden="true">
+              <path />
+            </svg>
+            <span className="contact-speak-copy">{tip ? contactChoiceDetail(tip) : ''}</span>
+          </div>
+        )}
       </form>
     </div>,
     document.body,
