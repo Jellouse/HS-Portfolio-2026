@@ -7,7 +7,7 @@ export const positioning = {
   services: [
     'Retail store design and build',
     'Pop-up and display design',
-    'Framer web design and development',
+    'Website and web app design and development',
     '3D renders',
     'Artworks from existing 3D scans',
   ],
@@ -15,7 +15,7 @@ export const positioning = {
     'Retail store design and build': '/services/physical-build/',
     'Pop-up and display design': '/services/physical-build/',
     'Artworks from existing 3D scans': '/services/physical-build/',
-    'Framer web design and development': '/services/digital-build/',
+    'Website and web app design and development': '/services/digital-build/',
     '3D renders': '/services/digital-build/',
   } as Record<string, string>,
 } as const;
