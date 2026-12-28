@@ -46,11 +46,11 @@ detail:
       alt: Solid aluminium rim of the Type-120 vase
       label: Solid aluminium
       kind: callout
-      pointX: 640
-      pointY: 500
+      pointX: 720
+      pointY: 800
       fit: cover
       crop: top
-      cropW: 132
-      cropX: 86
-      cropY: -108
+      cropW: 128
+      cropX: 92
+      cropY: -112
       hero: false

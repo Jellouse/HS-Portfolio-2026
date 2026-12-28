@@ -100,6 +100,38 @@ const readStrip = (page) =>
   check(view.cards[2] && view.cards[2].box.x + view.cards[2].box.w > 1440, '120 right card runs off the viewport');
   check(view.arrows.length === 2 && view.arrows.every((arrow) => !arrow.hidden), '120 desktop shows both arrows');
   check(view.arrows[0] && Math.abs(view.arrows[0].box.x + view.arrows[0].box.w / 2 - 68) <= 3, `120 left arrow sits near 68px (${view.arrows[0]?.box.x})`);
+  const callout = await page.evaluate(() => {
+    const card = document.querySelector('.shop-card[data-crop="top"]:not([data-clone])');
+    const label = card.querySelector('.shop-card-callout');
+    const rule = label.querySelector('.shop-card-rule');
+    const img = card.querySelector('img');
+    const cr = card.getBoundingClientRect();
+    const lr = label.getBoundingClientRect();
+    const rr = rule.getBoundingClientRect();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const ir = img.getBoundingClientRect();
+    const y = Math.round((((lr.top + lr.bottom) / 2 - ir.top) / ir.height) * img.naturalHeight);
+    let vaseX = ir.right;
+    for (let x = 0; x < img.naturalWidth; x++) {
+      if (ctx.getImageData(x, Math.max(0, Math.min(img.naturalHeight - 1, y)), 1, 1).data[3] > 16) {
+        vaseX = ir.left + (x / img.naturalWidth) * ir.width;
+        break;
+      }
+    }
+    const arrow = getComputedStyle(document.querySelector('.shop-strip-arrow'));
+    return {
+      pct: Math.round((((lr.top + lr.bottom) / 2 - cr.top) / cr.height) * 100),
+      ruleGap: Math.round(vaseX - rr.right),
+      arrowBg: arrow.backgroundColor,
+    };
+  });
+  check(callout.pct >= 76 && callout.pct <= 84, `120 callout sits about 80% down the card (${callout.pct})`);
+  check(callout.ruleGap >= 4 && callout.ruleGap <= 36, `120 callout rule ends just short of the vase (${callout.ruleGap})`);
+  check(callout.arrowBg === 'rgb(255, 255, 255)', `120 arrows are solid white (${callout.arrowBg})`);
   check(view.back, '120 keeps the back button');
   check(/Buy/.test(view.buy), `120 keeps the buy bar (${view.buy})`);
 
@@ -127,14 +159,25 @@ const readStrip = (page) =>
   const labels = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.shop-card:not([data-clone])')];
     return cards.map((card) => {
-      const label = card.querySelector('.shop-card-label');
+      const label = [...card.querySelectorAll('.shop-card-label')].find((el) => el.getBoundingClientRect().height > 0);
       const img = card.querySelector('img');
+      const callout = card.querySelector('.shop-card-callout');
+      const phoneCaption = card.querySelector('.shop-card-caption-phone');
       if (!label || !img) return { onVase: false };
       const a = label.getBoundingClientRect();
       const b = img.getBoundingClientRect();
+      const media = card.querySelector('.shop-card-media').getBoundingClientRect();
       const cx = a.left + a.width / 2;
       const cy = a.top + a.height / 2;
-      if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) return { onVase: false, label: label.textContent.trim() };
+      const captionBelow = cy > media.bottom;
+      if (captionBelow || cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) {
+        return {
+          onVase: false,
+          label: label.textContent.trim(),
+          calloutHidden: !callout || getComputedStyle(callout).display === 'none',
+          phoneCaption: !phoneCaption || getComputedStyle(phoneCaption).display !== 'none',
+        };
+      }
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
@@ -147,6 +190,23 @@ const readStrip = (page) =>
     });
   });
   check(labels.every((item) => !item.onVase), `120 phone labels sit off the vase (${JSON.stringify(labels)})`);
+  check(labels[2]?.calloutHidden && labels[2]?.phoneCaption, '120 phone aluminium uses the caption under the crop');
+  const corkGap = await page.evaluate(() => {
+    const card = document.querySelector('.shop-card[data-crop="bottom"]:not([data-clone])');
+    const img = card.querySelector('img').getBoundingClientRect();
+    const tick = card.querySelector('.shop-card-tick').getBoundingClientRect();
+    return Math.round(tick.top - img.bottom);
+  });
+  check(corkGap >= 8 && corkGap <= 48, `120 phone cork tick sits just under the base (${corkGap})`);
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${BASE}/shop/120/?t=23:00`, { waitUntil: 'load' });
+  await page.waitForTimeout(400);
+  const night = await page.evaluate(() => getComputedStyle(document.querySelector('.shop-strip-arrow')).backgroundColor);
+  check(night === 'rgb(255, 255, 255)', `120 night arrows stay solid white (${night})`);
   await page.close();
 }
 
