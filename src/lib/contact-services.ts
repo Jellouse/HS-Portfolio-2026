@@ -28,7 +28,7 @@ export const contactChoices: ContactChoice[] = [
   {
     value: 'Website',
     row: 2,
-    detail: 'Brand sites, campaign pages, shops and web apps, built in code or Framer.',
+    detail: 'Bespoke websites, campaign pages, shops and web apps, designed and built end to end.',
   },
   {
     value: 'Other',

@@ -86,6 +86,11 @@ html.is-contact-open body {
   line-height: var(--lh);
   font-weight: 400;
   letter-spacing: var(--track);
+  transition: opacity var(--dur-hover) var(--ease-out);
+}
+
+.contact-ask-title.is-tip-away {
+  opacity: 0;
 }
 
 .contact-options {
@@ -409,9 +414,9 @@ html.is-contact-open body {
   box-sizing: border-box;
   display: block;
   width: max-content;
-  max-width: min(280px, calc(100vw - 32px));
+  max-width: min(248px, calc(100vw - 32px));
   margin: 0;
-  padding: 8px 16px;
+  padding: 12px 16px;
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
   letter-spacing: var(--track);
@@ -429,22 +434,52 @@ html[data-sky-ink='white'] body:has([data-sky]) .contact-panel .contact-speak.ar
 
 .contact-panel .contact-speak .arrow-speak-shape {
   position: absolute;
-  left: 0;
   display: block;
-  width: 100%;
-  height: calc(100% + var(--speak-caret));
   overflow: visible;
   pointer-events: none;
 }
 
-.contact-panel .contact-speak[data-dir='down'] .arrow-speak-shape {
-  top: 0;
-  bottom: auto;
-}
-
-.contact-panel .contact-speak:not([data-dir='down']) .arrow-speak-shape {
+.contact-panel .contact-speak[data-dir='up'] .arrow-speak-shape,
+.contact-panel .contact-speak:not([data-dir]) .arrow-speak-shape {
+  left: 0;
   top: auto;
   bottom: 0;
+  width: 100%;
+  height: calc(100% + var(--speak-caret));
+}
+
+.contact-panel .contact-speak[data-dir='down'] .arrow-speak-shape {
+  left: 0;
+  top: 0;
+  bottom: auto;
+  width: 100%;
+  height: calc(100% + var(--speak-caret));
+}
+
+.contact-panel .contact-speak[data-dir='right'] .arrow-speak-shape {
+  left: 0;
+  top: 0;
+  width: calc(100% + var(--speak-caret));
+  height: 100%;
+}
+
+.contact-panel .contact-speak[data-dir='left'] .arrow-speak-shape {
+  left: calc(-1 * var(--speak-caret));
+  top: 0;
+  width: calc(100% + var(--speak-caret));
+  height: 100%;
+}
+
+.contact-panel .contact-speak[data-dir='down'] {
+  transform-origin: var(--tip-cx, 50%) 100%;
+}
+
+.contact-panel .contact-speak[data-dir='left'] {
+  transform-origin: 0 var(--tip-cy, 50%);
+}
+
+.contact-panel .contact-speak[data-dir='right'] {
+  transform-origin: 100% var(--tip-cy, 50%);
 }
 
 .contact-panel .contact-speak .arrow-speak-shape path {
@@ -468,7 +503,8 @@ html[data-sky-ink='white'] body:has([data-sky]) .contact-panel .contact-speak.ar
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .contact-panel .contact-speak.arrow-speak-bubble {
+  .contact-panel .contact-speak.arrow-speak-bubble,
+  .contact-ask-title {
     transition: none;
   }
 }

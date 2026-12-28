@@ -3,7 +3,7 @@
   "duration\tsrc/layouts/Base.astro:67\t350ms",
   "duration\tsrc/lib/VideoUrlInput.tsx:46\t120ms",
   "duration\tsrc/scripts/arrow-nav-intro.ts:56\t2200ms",
-  "duration\tsrc/styles/contact.css:388\t550ms",
+  "duration\tsrc/styles/contact.css:393\t550ms",
   "duration\tsrc/styles/view-transitions.css:13\t600ms",
   "duration\tsrc/styles/view-transitions.css:37\t600ms",
   "easing\tsrc/scripts/arrow-nav-intro.ts:21\t0.34,0,0,1",

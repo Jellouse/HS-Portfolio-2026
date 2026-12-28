@@ -45,7 +45,7 @@ const DETAILS = {
   Prototype: 'Physical mockups and test parts from sketch to working object, in 3D print, aluminium or wood.',
   '3D Printing': 'Custom parts, displays and small runs printed in house, alone or combined with other materials.',
   '3D Render': 'Product and space renders for campaigns, pitches and web.',
-  Website: 'Brand sites, campaign pages, shops and web apps, built in code or Framer.',
+  Website: 'Bespoke websites, campaign pages, shops and web apps, designed and built end to end.',
   Other: 'Anything outside those boxes, or a mix of physical and digital work.',
 };
 
@@ -88,6 +88,23 @@ const tipState = (page) =>
       top: box ? box.top : 0,
       bottom: box ? box.bottom : 0,
       headingBottom: heading ? heading.bottom : 0,
+      headingOpacity: heading ? getComputedStyle(document.querySelector('.contact-ask-title')).opacity : '1',
+      overlap: (() => {
+        if (!box) return false;
+        const caret = Math.round(parseFloat(getComputedStyle(tip).getPropertyValue('--speak-caret')) || 8);
+        const dir = tip.dataset.dir;
+        const visual = {
+          left: dir === 'left' ? box.left - caret : box.left,
+          right: dir === 'right' ? box.right + caret : box.right,
+          top: dir === 'up' ? box.top - caret : box.top,
+          bottom: dir === 'down' ? box.bottom + caret : box.bottom,
+        };
+        return [...document.querySelectorAll('.contact-option')].some((chip) => {
+          if (chip === pill) return false;
+          const other = chip.getBoundingClientRect();
+          return visual.left < other.right && visual.right > other.left && visual.top < other.bottom && visual.bottom > other.top;
+        });
+      })(),
       vw: innerWidth,
       vh: innerHeight,
     };
@@ -104,6 +121,10 @@ must(shifted.includes('Q 40 '), `a shifted caret did not land on cx 40 (${shifte
 must(shifted.includes('A 15 15'), `a multi-line bubble kept a pill radius (${shifted})`);
 const down = speakBubblePath(200, 48, 8, { dir: 'down', cx: 40, radius: 15 });
 must(down.includes('Q 40 '), `a downward caret did not land on cx 40 (${down})`);
+const left = speakBubblePath(200, 48, 8, { dir: 'left', cy: 24, radius: 15 });
+must(left.includes('Q 0.4 24') || left.includes('Q 0.40 24'), `a left caret did not land on cy 24 (${left})`);
+const right = speakBubblePath(200, 48, 8, { dir: 'right', cy: 24, radius: 15 });
+must(right.includes('Q 207.6 24') || right.includes('207.6'), `a right caret did not land on cy 24 (${right})`);
 
 const browser = await chromium.launch();
 
@@ -126,8 +147,9 @@ const browser = await chromium.launch();
   must(tip.role === 'tooltip', `tooltip role is ${tip.role}`);
   must(tip.text === DETAILS['Retail store'], `Retail store tooltip reads ${tip.text}`);
   must(tip.described === 'Retail store', `aria-describedby is on ${tip.described}`);
+  must(tip.dir === 'right', `Retail store tooltip caret points ${tip.dir}, not right`);
+  must(!tip.overlap, 'Retail store tooltip covers another service chip');
   must(tip.left >= 16 && tip.right <= tip.vw - 16, `Retail store tooltip clips (${tip.left}–${tip.right} of ${tip.vw})`);
-  must(tip.top >= tip.headingBottom, `Retail store tooltip covers the heading (${tip.top} < ${tip.headingBottom})`);
   must(tip.bottom <= tip.vh - 16, `Retail store tooltip clips the bottom (${tip.bottom} of ${tip.vh})`);
   must(tip.path.length > 20, 'Retail store tooltip has no speech-bubble path');
 
@@ -139,6 +161,21 @@ const browser = await chromium.launch();
   tip = await tipState(page);
   must(tip.text === DETAILS.Website, `Website tooltip reads ${tip.text}`);
   must(tip.described === 'Website', `Website aria-describedby is on ${tip.described}`);
+  must(tip.dir === 'left', `Website tooltip caret points ${tip.dir}, not left`);
+  must(!tip.overlap, 'Website tooltip covers another service chip');
+
+  await page.hover('[data-service="Prototype"]');
+  await page.waitForFunction(
+    (want) => document.querySelector('#contact-service-tip .contact-speak-copy')?.textContent?.trim() === want,
+    DETAILS.Prototype,
+  );
+  await page.waitForTimeout(200);
+  tip = await tipState(page);
+  must(tip.dir === 'down', `Prototype tooltip caret points ${tip.dir}, not down`);
+  must(!tip.overlap, 'Prototype tooltip covers another service chip');
+  if (tip.top < tip.headingBottom) {
+    must(Number(tip.headingOpacity) === 0, `Prototype tooltip overlaps the heading and the heading opacity is ${tip.headingOpacity}`);
+  }
 
   await page.hover('[data-service="Other"]');
   await page.waitForFunction(
@@ -147,6 +184,8 @@ const browser = await chromium.launch();
   );
   tip = await tipState(page);
   must(tip.text === DETAILS.Other, `Other tooltip reads ${tip.text}`);
+  must(tip.dir === 'up', `Other tooltip caret points ${tip.dir}, not up`);
+  must(!tip.overlap, 'Other tooltip covers another service chip');
   must(tip.left >= 16 && tip.right <= tip.vw - 16, `Other tooltip clips (${tip.left}–${tip.right})`);
 
   await page.mouse.move(20, 20);
