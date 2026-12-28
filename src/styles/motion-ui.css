@@ -10,6 +10,11 @@
   display: inline-block;
 }
 
+/* Links stay inline so a wrapped link underlines each line, not one box. */
+.is-split a.reveal-word {
+  display: inline;
+}
+
 .is-split .reveal-word:not(a) {
   text-decoration: inherit;
 }

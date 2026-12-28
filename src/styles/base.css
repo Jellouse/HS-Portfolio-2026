@@ -46,6 +46,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'ABC Maxi Round';
+  src: url('/fonts/ABCMaxiRound-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
 :root {
 
   --mark-small-w: 64px;
@@ -59,6 +67,7 @@
   --bg-40: rgba(255, 255, 255, 0.4);
   --sky-day: #fff;
   --sky-night: #000;
+  --sky-blend: 1;
   --bg-mobile: #fff;
   --red: #b70606;
   --service-face: #b0b0b0;

@@ -64,8 +64,12 @@ for (const [name, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
 
   check(first.screen === 'shop' && first.kind === 'gallery', `${name}: /shop opens the shop gallery`);
   check(first.cover === true, `${name}: gallery is fullscreen`);
+  const layout = await page.evaluate(() => {
+    const r = document.documentElement.getBoundingClientRect();
+    return [Math.round(r.width), Math.round(r.height)];
+  });
   check(
-    first.gallery[0] === 0 && first.gallery[1] === 0 && first.gallery[2] === vp.width && first.gallery[3] === vp.height,
+    first.gallery[0] === 0 && first.gallery[1] === 0 && first.gallery[2] === layout[0] && first.gallery[3] === layout[1],
     `${name}: gallery covers the viewport (${first.gallery.join('x')})`,
   );
   if (!mobile) {
@@ -79,8 +83,12 @@ for (const [name, vp, mobile] of [['desktop', { width: 1440, height: 900 }, fals
 
   const pad = mobile ? 20 : 48;
   const gapX = (start, end, size) => Math.round(start + (end - start - size) / 2);
-  const prevX = mobile ? gapX(0, first.pillBox[0], first.prev[2]) : pad;
-  const nextX = mobile ? gapX(first.pillBox[0] + first.pillBox[2], vp.width, first.next[2]) : vp.width - pad - first.next[2];
+  const prevX = mobile
+    ? gapX(0, first.pillBox[0], first.prev[2])
+    : Math.round(vp.width * 0.13 - first.prev[2] / 2);
+  const nextX = mobile
+    ? gapX(first.pillBox[0] + first.pillBox[2], vp.width, first.next[2])
+    : Math.round(vp.width - vp.width * 0.13 - first.next[2] / 2);
   check(first.prev[0] === prevX, `${name}: previous sits in its side gap (${first.prev[0]}, expected ${prevX})`);
   check(first.next[0] === nextX, `${name}: next sits in its side gap (${first.next[0]}, expected ${nextX})`);
   check(first.back[1] === pad, `${name}: back sits ${pad}px from the top (${first.back[1]})`);

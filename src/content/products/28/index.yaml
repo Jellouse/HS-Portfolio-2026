@@ -3,6 +3,9 @@ order: 2
 description: A small aluminium tube vase for a single flower.
 overview:
   show: true
+  number: '028'
+  color: '#D4C6CB'
+  tracking: 0
 viewer:
   face:
     x: 498

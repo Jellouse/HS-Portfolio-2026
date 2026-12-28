@@ -7,6 +7,7 @@ export const PERSON_ID = 'https://humansize.de/#johann-schnettker';
 export function homeJsonLd(site: SiteData, pageUrl: string) {
   const personId = PERSON_ID;
   const sameAs = site.socials.map((s) => s.href).filter(Boolean);
+  const studioSameAs = [...new Set([...sameAs, 'https://meditate.humansize.de', 'https://www.youtube.com/@humansize-d'])];
   const logo = new URL('/apple-touch-icon.png', pageUrl).href;
   const studioId = `${pageUrl}#humansize`;
   return {
@@ -32,7 +33,7 @@ export function homeJsonLd(site: SiteData, pageUrl: string) {
         email: site.email,
         image: logo,
         logo,
-        sameAs,
+        sameAs: studioSameAs,
         description: positioning.description,
         knowsAbout: [...positioning.services],
         hasOfferCatalog: {
