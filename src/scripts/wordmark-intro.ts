@@ -150,9 +150,11 @@ export function introLetterSequence(): LetterIntroTarget[] {
   document.querySelectorAll<HTMLElement>('.shop-head .shop-menu :is(a, button)').forEach((el) => {
     seq.push({ shell: el, textRoot: el });
   });
-  document.querySelectorAll<HTMLElement>('.project-hero h1').forEach((textRoot) => {
-    seq.push({ shell: textRoot, textRoot });
-  });
+  if (!document.querySelector('article.project')) {
+    document.querySelectorAll<HTMLElement>('.project-hero h1').forEach((textRoot) => {
+      seq.push({ shell: textRoot, textRoot });
+    });
+  }
   document.querySelectorAll<HTMLElement>('main .services-menu :is(a, button)').forEach((el) => {
     seq.push({ shell: el, textRoot: el });
   });
@@ -172,6 +174,7 @@ function collectFoldText(headlines: LetterIntroTarget[]) {
   const nodes = [...document.querySelectorAll<HTMLElement>(FOLD_SELECTOR)];
   const candidates = nodes.filter((el) => {
     if (el.closest(FOLD_SKIP)) return false;
+    if (el.closest('article.project')) return false;
     if (roots.some((root) => root === el || root.contains(el) || el.contains(root))) return false;
     if (!el.textContent?.trim()) return false;
     const style = getComputedStyle(el);
@@ -298,9 +301,11 @@ export async function playLetterIntro() {
   }
 
   const played = new Set(fold.map((item) => item.el));
-  document.querySelectorAll<HTMLElement>('.project-hero .project-summary p').forEach((el) => {
-    if (!played.has(el)) el.classList.add('is-motion-ready');
-  });
+  if (!document.querySelector('article.project')) {
+    document.querySelectorAll<HTMLElement>('.project-hero .project-summary p').forEach((el) => {
+      if (!played.has(el)) el.classList.add('is-motion-ready');
+    });
+  }
 
   const segments: { letters: HTMLElement[]; color: string }[] = [];
   for (const { shell, textRoot } of targets) {

@@ -48,7 +48,7 @@ const browser = await chromium.launch();
 const failures = [];
 
 async function check(page, label, viewport) {
-  await page.goto(BASE + '/work/industrial-bloom/', { waitUntil: 'load' });
+  await page.goto(BASE + '/privacy/', { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => document.documentElement.classList.contains('is-letter-intro-done'), null, {
     timeout: 45000,
