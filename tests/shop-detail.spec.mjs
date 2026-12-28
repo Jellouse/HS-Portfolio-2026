@@ -148,56 +148,72 @@ const readStrip = (page) =>
   await page.close();
 }
 
-{
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+for (const phone of [
+  { width: 390, height: 844 },
+  { width: 360, height: 740 },
+]) {
+  const page = await browser.newPage({ viewport: phone, isMobile: true, hasTouch: true });
   await page.goto(`${BASE}/shop/120/?t=12:00`, { waitUntil: 'load' });
   await page.waitForTimeout(400);
   const view = await readStrip(page);
-  check(view.layout === 'crops', '120 phone uses the crop layout');
-  check(view.hero && view.hero.w > 280 && view.hero.w < 330, `120 phone keeps a single-card strip (${view.hero?.w})`);
-  check(view.arrows.every((arrow) => arrow.hidden), '120 phone hides the arrows');
-  const labels = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('.shop-card:not([data-clone])')];
-    return cards.map((card) => {
-      const label = [...card.querySelectorAll('.shop-card-label')].find((el) => el.getBoundingClientRect().height > 0);
-      const img = card.querySelector('img');
-      const callout = card.querySelector('.shop-card-callout');
-      const phoneCaption = card.querySelector('.shop-card-caption-phone');
-      if (!label || !img) return { onVase: false };
-      const a = label.getBoundingClientRect();
-      const b = img.getBoundingClientRect();
-      const media = card.querySelector('.shop-card-media').getBoundingClientRect();
-      const cx = a.left + a.width / 2;
-      const cy = a.top + a.height / 2;
-      const captionBelow = cy > media.bottom;
-      if (captionBelow || cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) {
-        return {
-          onVase: false,
-          label: label.textContent.trim(),
-          calloutHidden: !callout || getComputedStyle(callout).display === 'none',
-          phoneCaption: !phoneCaption || getComputedStyle(phoneCaption).display !== 'none',
-        };
-      }
+  const tag = `${phone.width}x${phone.height}`;
+  check(view.layout === 'crops', `120 ${tag} uses the crop layout`);
+  check(view.hero && view.hero.w > 250 && view.hero.w < 330, `120 ${tag} keeps a single-card strip (${view.hero?.w})`);
+  check(view.arrows.every((arrow) => arrow.hidden), `120 ${tag} hides the arrows`);
+  const frame = await page.evaluate(() => {
+    const sample = (img, sx, sy) => {
+      const box = img.getBoundingClientRect();
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0);
-      const x = Math.round(((cx - b.left) / b.width) * img.naturalWidth);
-      const y = Math.round(((cy - b.top) / b.height) * img.naturalHeight);
-      const alpha = ctx.getImageData(Math.max(0, x), Math.max(0, y), 1, 1).data[3];
-      return { onVase: alpha > 16, label: label.textContent.trim(), alpha };
+      const x = Math.round(((sx - box.left) / box.width) * img.naturalWidth);
+      const y = Math.round(((sy - box.top) / box.height) * img.naturalHeight);
+      if (x < 0 || y < 0 || x >= img.naturalWidth || y >= img.naturalHeight) return [0, 0, 0, 0];
+      return [...ctx.getImageData(x, y, 1, 1).data];
+    };
+    const cards = [...document.querySelectorAll('.shop-card:not([data-clone])')];
+    const labels = cards.map((card) => {
+      const label = [...card.querySelectorAll('.shop-card-label')].find((el) => el.getBoundingClientRect().height > 0);
+      const img = card.querySelector('img');
+      if (!label || !img) return { onVase: false };
+      const a = label.getBoundingClientRect();
+      const pixel = sample(img, a.left + a.width / 2, a.top + a.height / 2);
+      return { onVase: pixel[3] > 16, label: label.textContent.trim(), alpha: pixel[3] };
     });
+    const cork = document.querySelector('.shop-card[data-crop="bottom"]:not([data-clone])');
+    const corkImg = cork.querySelector('img');
+    const corkBox = cork.getBoundingClientRect();
+    const corkImgBox = corkImg.getBoundingClientRect();
+    const tick = cork.querySelector('.shop-card-tick').getBoundingClientRect();
+    let corkRed = 0;
+    let corkRim = 0;
+    for (let x = corkBox.left + 8; x < corkBox.right - 8; x += 4) {
+      const pixel = sample(corkImg, x, corkBox.top + 6);
+      if (pixel[3] > 24 && pixel[0] > 120 && pixel[0] > pixel[1] + 30) corkRed++;
+      if (pixel[3] > 24 && pixel[0] < 80 && pixel[1] < 80 && pixel[2] < 80) corkRim++;
+    }
+    const alum = document.querySelector('.shop-card[data-crop="top"]:not([data-clone])');
+    const alumImg = alum.querySelector('img');
+    const alumBox = alum.getBoundingClientRect();
+    const callout = alum.querySelector('.shop-card-callout');
+    return {
+      labels,
+      corkGap: Math.round(tick.top - corkImgBox.bottom),
+      corkTop: +(((corkBox.top - corkImgBox.top) / corkImgBox.height).toFixed(3)),
+      corkRed,
+      corkRim,
+      alumCallout: getComputedStyle(callout).display !== 'none',
+      alumBottom: sample(alumImg, alumBox.right - 24, alumBox.bottom - 4)[3],
+      alumRight: sample(alumImg, alumBox.right - 4, alumBox.top + alumBox.height * 0.62)[3],
+    };
   });
-  check(labels.every((item) => !item.onVase), `120 phone labels sit off the vase (${JSON.stringify(labels)})`);
-  check(labels[2]?.calloutHidden && labels[2]?.phoneCaption, '120 phone aluminium uses the caption under the crop');
-  const corkGap = await page.evaluate(() => {
-    const card = document.querySelector('.shop-card[data-crop="bottom"]:not([data-clone])');
-    const img = card.querySelector('img').getBoundingClientRect();
-    const tick = card.querySelector('.shop-card-tick').getBoundingClientRect();
-    return Math.round(tick.top - img.bottom);
-  });
-  check(corkGap >= 8 && corkGap <= 48, `120 phone cork tick sits just under the base (${corkGap})`);
+  check(frame.labels.every((item) => !item.onVase), `120 ${tag} labels sit off the vase (${JSON.stringify(frame.labels)})`);
+  check(frame.alumCallout, `120 ${tag} aluminium keeps the callout on empty fill`);
+  check(frame.alumBottom > 16 && frame.alumRight > 16, `120 ${tag} aluminium bleeds off the right and bottom (${frame.alumRight}, ${frame.alumBottom})`);
+  check(frame.corkGap >= 8 && frame.corkGap <= 48, `120 ${tag} cork tick sits just under the base (${frame.corkGap})`);
+  check(frame.corkTop >= 0.48 && frame.corkRed === 0 && frame.corkRim === 0, `120 ${tag} cork crop starts below the rim (${frame.corkTop}, red ${frame.corkRed}, rim ${frame.corkRim})`);
   await page.close();
 }
 

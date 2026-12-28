@@ -107,9 +107,6 @@ const ready = await Promise.all(cards.map(async (card, index) => {
                 <p class="shop-card-callout" data-side={pointSide} style={`--x:${card.pointX / 10};--y:${card.pointY / 10}`}>{callout}</p>
               )
             )}
-            {crops && card.crop !== 'none' && card.kind === 'callout' && card.label && (
-              <p class="shop-card-caption shop-card-caption-phone">{caption}</p>
-            )}
             {card.kind === 'caption' && card.label && (
               card.hero ? (
                 <h1 class="shop-card-caption">{caption}</h1>

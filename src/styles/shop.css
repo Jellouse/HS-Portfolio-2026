@@ -540,9 +540,6 @@
   left: 0;
   z-index: 1;
 }
-.shop-detail[data-layout='crops'] .shop-card-caption-phone {
-  display: none;
-}
 .shop-detail[data-layout='crops'] .shop-strip-arrow.arrow-pill {
   position: fixed;
   top: 50%;
@@ -590,28 +587,27 @@
     gap: var(--gutter);
   }
   .shop-detail[data-layout='crops'] .shop-card[data-crop='bottom'] .shop-card-media img.shop-card-crop {
-    width: 118%;
-    top: -68%;
+    width: 128%;
+    top: auto;
+    bottom: calc(var(--space-md) + var(--lh) + var(--space-xs) + var(--pad) + var(--space-sm) + var(--space-sm));
     left: 50%;
-  }
-  .shop-detail[data-layout='crops'] .shop-card[data-crop='top'] .shop-card-media {
-    inset: 0 0 calc(var(--space-sm) + var(--pad) + var(--space-xs) + var(--lh) + var(--space-md)) 0;
   }
   .shop-detail[data-layout='crops'] .shop-card[data-crop='top'] .shop-card-media img.shop-card-crop {
-    width: 112%;
-    left: 50%;
-    top: 0%;
+    width: 176%;
+    left: 96%;
+    top: -22%;
   }
   .shop-detail[data-layout='crops'] .shop-card[data-crop] .shop-card-callout {
     display: none;
   }
-  .shop-detail[data-layout='crops'] .shop-card-caption-phone {
+  .shop-detail[data-layout='crops'] .shop-card[data-crop='top'] .shop-card-callout {
     display: flex;
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
+    top: 18%;
+    right: auto;
+    width: max-content;
+  }
+  .shop-detail[data-layout='crops'] .shop-card[data-crop='top'] .shop-card-rule {
+    display: none;
   }
   .shop-detail[data-layout='crops'] .shop-strip-arrow {
     display: none;
