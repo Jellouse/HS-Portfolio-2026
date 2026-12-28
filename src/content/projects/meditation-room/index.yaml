@@ -35,15 +35,22 @@ blocks:
   - discriminant: text
     value:
       heading: The idea
-      text: |-
+      text: >-
         I always wanted a beautiful place to build quiet soundscapes. Most
+
         ambient tools I tried look like mixers, with rows of sliders and small
+
         labels. I wanted a window. Something you open, look at for a while, and
+
         listen to.
 
+
         So Meditation room is mostly a gradient. A soft radial glow fills the
+
         screen and the sounds float on top of it. If you are curious, here is
-        [how our sounds are made](https://meditate.humansize.de/read/how-our-sounds-are-made).
+
+        [how our sounds are
+        made](https://meditate.humansize.de/read/how-our-sounds-are-made).
   - discriminant: image
     value:
       src: /src/content/projects/meditation-room/blocks/2/value/src.jpg
@@ -57,18 +64,27 @@ blocks:
   - discriminant: text
     value:
       heading: Every sound is an orb
-      text: |-
+      text: >-
         Each sound is a blurry orb. I kept the edges soft so the screen feels
+
         like a place and the sounds feel like they have a position in it.
 
+
         Two rules run the whole interface. Size is volume. Where you place it
+
         is where you hear it.
 
+
         Drag an orb bigger and it moves closer. Drag it to the left and the
+
         rain falls on your left. Put an owl far in the back, small and quiet.
+
         There are no sliders and no panels to open. You move things around
+
         until the room feels right. There is a short guide on
-        [how to build a room](https://meditate.humansize.de/read/ambient-sound-mixer-guide).
+
+        [how to build a
+        room](https://meditate.humansize.de/read/ambient-sound-mixer-guide).
   - discriminant: image
     value:
       src: /src/content/projects/meditation-room/blocks/4/value/src.jpg
@@ -124,14 +140,20 @@ blocks:
   - discriminant: text
     value:
       heading: Try it
-      text: |-
+      text: >-
         Open [meditate.humansize.de](https://meditate.humansize.de), pick a
+
         world and drag the rain somewhere new. Then send me the room you end up
+
         with.
 
-        [Reading room: 25 guides to sound for sleep and focus](https://meditate.humansize.de/read)
 
-        [Free tools: noise colour finder, speech masking calculator, focus room builder](https://meditate.humansize.de/tools)
+        [Reading room: 25 guides to sound for sleep and
+        focus](https://meditate.humansize.de/read)
+
+
+        [Free tools: noise colour finder, speech masking calculator, focus room
+        builder](https://meditate.humansize.de/tools)
   - discriminant: image
     value:
       src: /src/content/projects/meditation-room/blocks/10/value/src.jpg
@@ -140,5 +162,12 @@ blocks:
         grain, Meditation room
       gallery: web
       frame: wide
+      flush: false
+      outline: false
+  - discriminant: image
+    value:
+      src: /src/content/projects/meditation-room/blocks/11/value/src.jpg
+      gallery: web
+      frame: default
       flush: false
       outline: false
