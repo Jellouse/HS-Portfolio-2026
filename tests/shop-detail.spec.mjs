@@ -194,25 +194,55 @@ for (const phone of [
       if (pixel[3] > 24 && pixel[0] > 120 && pixel[0] > pixel[1] + 30) corkRed++;
       if (pixel[3] > 24 && pixel[0] < 80 && pixel[1] < 80 && pixel[2] < 80) corkRim++;
     }
+    const hero = document.querySelector('.shop-card.is-hero:not([data-clone])');
+    const heroImg = hero.querySelector('img');
+    const heroTick = hero.querySelector('.shop-card-tick').getBoundingClientRect();
     const alum = document.querySelector('.shop-card[data-crop="top"]:not([data-clone])');
     const alumImg = alum.querySelector('img');
     const alumBox = alum.getBoundingClientRect();
     const callout = alum.querySelector('.shop-card-callout');
+    const label = callout.querySelector('.shop-card-label');
+    const rule = callout.querySelector('.shop-card-rule');
+    const labelBox = label.getBoundingClientRect();
+    const ruleBox = rule.getBoundingClientRect();
+    const sampleY = (labelBox.top + labelBox.bottom) / 2;
+    let bodyLeft = alumBox.right;
+    for (let x = alumBox.left; x < alumBox.right; x++) {
+      if (sample(alumImg, x, sampleY)[3] > 24) { bodyLeft = x; break; }
+    }
+    let calloutHits = 0;
+    for (let y = labelBox.top; y <= labelBox.bottom; y += 2) {
+      for (let x = labelBox.left; x <= ruleBox.right; x += 2) {
+        if (sample(alumImg, x, y)[3] > 16) calloutHits++;
+      }
+    }
+    const alumImgBox = alumImg.getBoundingClientRect();
+    const rimY = alumImgBox.top + alumImgBox.height * (1719 / 4001);
     return {
       labels,
       corkGap: Math.round(tick.top - corkImgBox.bottom),
+      heroGap: Math.round(heroTick.top - heroImg.getBoundingClientRect().bottom),
       corkTop: +(((corkBox.top - corkImgBox.top) / corkImgBox.height).toFixed(3)),
       corkRed,
       corkRim,
       alumCallout: getComputedStyle(callout).display !== 'none',
       alumBottom: sample(alumImg, alumBox.right - 24, alumBox.bottom - 4)[3],
       alumRight: sample(alumImg, alumBox.right - 4, alumBox.top + alumBox.height * 0.62)[3],
+      labelPct: Math.round((((labelBox.top + labelBox.bottom) / 2 - alumBox.top) / alumBox.height) * 100),
+      ruleGap: Math.round(bodyLeft - ruleBox.right),
+      ruleWide: ruleBox.width > ruleBox.height,
+      calloutHits,
+      rimPct: rimY == null ? null : Math.round(((rimY - alumBox.top) / alumBox.height) * 100),
     };
   });
   check(frame.labels.every((item) => !item.onVase), `120 ${tag} labels sit off the vase (${JSON.stringify(frame.labels)})`);
   check(frame.alumCallout, `120 ${tag} aluminium keeps the callout on empty fill`);
   check(frame.alumBottom > 16 && frame.alumRight > 16, `120 ${tag} aluminium bleeds off the right and bottom (${frame.alumRight}, ${frame.alumBottom})`);
-  check(frame.corkGap >= 8 && frame.corkGap <= 48, `120 ${tag} cork tick sits just under the base (${frame.corkGap})`);
+  check(frame.rimPct >= 36 && frame.rimPct <= 46, `120 ${tag} aluminium rim sits near 40% (${frame.rimPct})`);
+  check(frame.labelPct >= 74 && frame.labelPct <= 82, `120 ${tag} aluminium label sits beside the body (${frame.labelPct})`);
+  check(frame.ruleWide && frame.ruleGap >= 4 && frame.ruleGap <= 28, `120 ${tag} aluminium rule ends just short of the body (${frame.ruleGap})`);
+  check(frame.calloutHits === 0, `120 ${tag} aluminium callout stays off the vase (${frame.calloutHits})`);
+  check(Math.abs(frame.corkGap - frame.heroGap) <= 2, `120 ${tag} cork tick matches the hero gap (${frame.corkGap} vs ${frame.heroGap})`);
   check(frame.corkTop >= 0.48 && frame.corkRed === 0 && frame.corkRim === 0, `120 ${tag} cork crop starts below the rim (${frame.corkTop}, red ${frame.corkRed}, rim ${frame.corkRim})`);
   await page.close();
 }
