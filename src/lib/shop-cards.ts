@@ -14,7 +14,13 @@ export type ShopCardSource = {
   hero: boolean;
   side: 'left' | 'right' | '';
   vt: string;
+  crop: 'none' | 'bottom' | 'top';
+  cropW: number | null;
+  cropX: number | null;
+  cropY: number | null;
 };
+
+export type ShopStripLayout = 'strip' | 'crops';
 
 type Raw = {
   src?: string | null;
@@ -25,9 +31,19 @@ type Raw = {
   pointY?: number;
   fit?: 'cover' | 'contain';
   hero?: boolean;
+  crop?: 'none' | 'bottom' | 'top';
+  cropW?: number | null;
+  cropX?: number | null;
+  cropY?: number | null;
 };
 
 const clamp = (n: number) => Math.min(1000, Math.max(0, Math.round(n)));
+
+const finite = (n: number | null | undefined) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
+
+export function shopStripLayout(product: ProductEntry): ShopStripLayout {
+  return product.data.detail.layout === 'crops' ? 'crops' : 'strip';
+}
 
 /**
  * The detail strip, left to right.
@@ -68,7 +84,8 @@ export function shopCards(product: ProductEntry): ShopCardSource[] {
     const hero = Boolean(card.hero) && !heroSeen;
     if (card.hero && !heroSeen) heroSeen = true;
     const side: ShopCardSource['side'] = hero ? '' : index < heroIndex ? 'left' : 'right';
-    const src = (card.src || (hero ? heroBase.src : '') || '').trim();
+    const crop: ShopCardSource['crop'] = !hero && (card.crop === 'bottom' || card.crop === 'top') ? card.crop : 'none';
+    const src = (card.src || (hero || crop !== 'none' ? heroBase.src : '') || master || '').trim();
     if (!src) return;
     const label = (card.label || '').trim() || (hero ? d.name : '');
     const usingViewer = hero && (!card.src || card.src === heroBase.src);
@@ -84,6 +101,10 @@ export function shopCards(product: ProductEntry): ShopCardSource[] {
       hero,
       side,
       vt: '',
+      crop,
+      cropW: finite(card.cropW),
+      cropX: finite(card.cropX),
+      cropY: finite(card.cropY),
     });
   });
   const heroAt = cards.findIndex((card) => card.hero);

@@ -27,6 +27,7 @@ const SPECS = [
   ['face-glance', 'tests/face-glance.spec.mjs'],
   ['hscroll', 'tests/no-hscroll.spec.mjs'],
   ['shop-grid', 'tests/shop-grid.spec.mjs'],
+  ['shop-detail', 'tests/shop-detail.spec.mjs'],
   ['canvas-pages', 'tests/canvas-pages.spec.mjs'],
   ['canvas', 'tests/canvas-auth.spec.mjs'],
   ['shop', 'tests/shop-checkout.spec.mjs'],
