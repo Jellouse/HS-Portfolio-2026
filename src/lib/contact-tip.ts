@@ -107,6 +107,7 @@ function candidate(
 
 /** Place the step 1 service tooltip and paint its speech-bubble path. */
 export function placeContactTip(pill: HTMLElement, bubble: HTMLElement, heading: HTMLElement | null) {
+  bubble.style.removeProperty('--speak-caret');
   const caret = Math.round(parseFloat(getComputedStyle(bubble).getPropertyValue('--speak-caret')) || 8);
   const radiusToken = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--radius-sm')) || 15;
   const pillBox = pill.getBoundingClientRect();
@@ -119,7 +120,11 @@ export function placeContactTip(pill: HTMLElement, bubble: HTMLElement, heading:
     .filter((el) => el !== pill)
     .map((el) => el.getBoundingClientRect());
 
-  const order: Place[] = [preferredPlace(pill.dataset.service ?? ''), 'left', 'right', 'below', 'above'];
+  // Narrow screens have no room beside a pill, so stack the bubble above or below it.
+  const order: Place[] =
+    vw < 760
+      ? ['above', 'below', 'left', 'right']
+      : [preferredPlace(pill.dataset.service ?? ''), 'left', 'right', 'below', 'above'];
   const seen = new Set<Place>();
   let chosen = candidate('above', pillBox, width, height, caret, siblings, vw, vh);
   for (const place of order) {
@@ -131,6 +136,25 @@ export function placeContactTip(pill: HTMLElement, bubble: HTMLElement, heading:
       break;
     }
   }
+
+  let caretLen = caret;
+  // Middle-row pills on a narrow screen have a row above and below them. Lift the
+  // bubble above the top row (over the heading) and stretch the tail down through
+  // the gap between the top-row pills so it still points at the pressed pill.
+  if (vw < 760 && !chosen.ok && siblings.length) {
+    const groupTop = Math.min(pillBox.top, ...siblings.map((b) => b.top));
+    if (pillBox.top > groupTop + 1) {
+      const top = whole(groupTop - GAP - caret - height);
+      const long = whole(pillBox.top - GAP - top - height);
+      let left = whole(pillBox.left + pillBox.width / 2 - width / 2);
+      left = Math.max(MARGIN, Math.min(left, vw - MARGIN - width));
+      if (top >= MARGIN && long > caret) {
+        caretLen = long;
+        chosen = { place: 'above', left, top, box: { left, top, right: left + width, bottom: top + height }, ok: true };
+      }
+    }
+  }
+  bubble.style.setProperty('--speak-caret', `${caretLen}px`);
 
   const dir = caretDir(chosen.place);
   const pillCx = pillBox.left + pillBox.width / 2;
@@ -148,7 +172,11 @@ export function placeContactTip(pill: HTMLElement, bubble: HTMLElement, heading:
   });
 
   const headBox = heading?.getBoundingClientRect();
-  heading?.classList.toggle('is-tip-away', chosen.place === 'above' && !!headBox && overlaps(chosen.box, headBox));
+  const body = { left: chosen.left, top: chosen.top, right: chosen.left + width, bottom: chosen.top + height };
+  heading?.classList.toggle(
+    'is-tip-away',
+    chosen.place === 'above' && !!headBox && (overlaps(chosen.box, headBox) || overlaps(body, headBox)),
+  );
   return dir;
 }
 

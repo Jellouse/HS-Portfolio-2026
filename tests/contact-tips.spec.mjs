@@ -333,6 +333,97 @@ const browser = await chromium.launch();
   await context.close();
 }
 
+{
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/?t=12:00`, { waitUntil: 'load' });
+  await ready(page);
+  await page.tap('[data-arrow-nav] [data-dir="down"]');
+  await page.waitForSelector('[data-contact]', { timeout: 8000 });
+  await stepIs(page, '1');
+  await page.waitForTimeout(600);
+  const cdp = await context.newCDPSession(page);
+  const touch = async (type, service) => {
+    if (type === 'touchEnd' || type === 'touchCancel') return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [] });
+    const pt = await page.evaluate((s) => {
+      const r = document.querySelector(`[data-service="${s}"]`).getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, service);
+    return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [pt] });
+  };
+  const press = async (service) => {
+    await touch('touchStart', service);
+    await page.waitForTimeout(450);
+    const tip = await tipState(page);
+    const pill = await page.evaluate((s) => {
+      const r = document.querySelector(`[data-service="${s}"]`).getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    }, service);
+    const caret = await page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.querySelector('#contact-service-tip') || document.documentElement).getPropertyValue('--speak-caret')) || 8));
+    must(!tip.hidden, `a phone press on ${service} did not show the tooltip`);
+    must(tip.text === DETAILS[service], `phone ${service} tooltip reads ${tip.text}`);
+    must(tip.described === service, `phone ${service} aria-describedby is on ${tip.described}`);
+    const visual = {
+      left: tip.dir === 'left' ? tip.left - caret : tip.left,
+      right: tip.dir === 'right' ? tip.right + caret : tip.right,
+      top: tip.dir === 'up' ? tip.top - caret : tip.top,
+      bottom: tip.dir === 'down' ? tip.bottom + caret : tip.bottom,
+    };
+    must(visual.left >= 16 && visual.right <= 390 - 16, `phone ${service} tooltip clips (${visual.left}–${visual.right} of 390)`);
+    must(visual.top >= 0 && visual.bottom <= 844, `phone ${service} tooltip clips vertically`);
+    must(tip.dir === 'up' || tip.dir === 'down', `phone ${service} tooltip caret points ${tip.dir}, not up or down`);
+    const coversPill = visual.left < pill.right && visual.right > pill.left && visual.top < pill.bottom && visual.bottom > pill.top;
+    must(!coversPill, `phone ${service} tooltip covers the pressed pill`);
+    // Only the stretched tail may cross the gap between top-row pills; the bubble body must stay clear.
+    const bodyOverlap = await page.evaluate(() => {
+      const tip = document.querySelector('#contact-service-tip');
+      const pill = document.querySelector('.contact-option[aria-describedby="contact-service-tip"]');
+      const b = tip.getBoundingClientRect();
+      return [...document.querySelectorAll('.contact-option')].some((chip) => {
+        if (chip === pill) return false;
+        const o = chip.getBoundingClientRect();
+        return b.left < o.right && b.right > o.left && b.top < o.bottom && b.bottom > o.top;
+      });
+    });
+    must(!bodyOverlap, `phone ${service} tooltip body covers another service chip`);
+    if (tip.top < tip.headingBottom && visual.bottom > tip.headingBottom - 40) {
+      must(Number(tip.headingOpacity) < 0.05, `phone ${service} tooltip sits on the heading (opacity ${tip.headingOpacity})`);
+    }
+    console.log(`phone ${service}: dir ${tip.dir} box ${Math.round(visual.left)}–${Math.round(visual.right)} x ${Math.round(visual.top)}–${Math.round(visual.bottom)} heading ${tip.headingOpacity}`);
+  };
+  for (const service of ['Retail store', 'Prototype', '3D Printing', '3D Render', 'Website', 'Other']) {
+    await press(service);
+    await touch('touchCancel');
+    await page.waitForTimeout(150);
+    const up = await tipState(page);
+    must(up.hidden, `a phone pointercancel on ${service} left the tooltip open`);
+    must((await page.evaluate(() => document.querySelector('.contact-panel')?.dataset.step)) === '1', `a cancelled press on ${service} advanced the step`);
+  }
+  await press('Website');
+  await touch('touchCancel');
+  await page.waitForTimeout(150);
+  must((await tipState(page)).hidden, 'a phone pointercancel left the tooltip open');
+  await press('Prototype');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(150);
+  must((await tipState(page)).hidden, 'a window blur left the pressed tooltip open');
+  await touch('touchCancel');
+  await page.waitForTimeout(150);
+  const sel = await page.evaluate(() => {
+    const cs = getComputedStyle(document.querySelector('.contact-option'));
+    return { us: cs.userSelect, callout: cs.webkitTouchCallout };
+  });
+  must(sel.us === 'none', `service pills allow text selection (${sel.us})`);
+  await page.tap('[data-service="Other"]');
+  await stepIs(page, '2');
+  must((await tipState(page)).hidden, 'a phone tap to step 2 left the tooltip open');
+  await context.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) {

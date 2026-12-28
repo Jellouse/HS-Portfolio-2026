@@ -137,6 +137,9 @@ html.is-contact-open body {
   letter-spacing: var(--track);
   color: var(--ink);
   white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   background: var(--arrow-fill);
   border-radius: var(--arrow-pill-radius);
   transform-origin: center;

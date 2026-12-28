@@ -117,6 +117,7 @@ export default function ContactDrawer(_props: { email: string }) {
   const tipEl = useRef<HTMLDivElement>(null);
   const tipHover = useRef('');
   const tipFocus = useRef('');
+  const tipPress = useRef('');
   const [tip, setTip] = useState('');
   const [tipFrom, setTipFrom] = useState<'hover' | 'focus'>('hover');
   stepRef.current = step;
@@ -161,6 +162,7 @@ export default function ContactDrawer(_props: { email: string }) {
   const hideTip = () => {
     tipHover.current = '';
     tipFocus.current = '';
+    tipPress.current = '';
     setTip('');
     clearContactTip(panel.current);
   };
@@ -172,8 +174,8 @@ export default function ContactDrawer(_props: { email: string }) {
     }
     const hoverOk =
       typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const next = (hoverOk && tipHover.current) || tipFocus.current;
-    const from = hoverOk && tipHover.current ? 'hover' : 'focus';
+    const next = tipPress.current || (hoverOk && tipHover.current) || tipFocus.current;
+    const from = tipPress.current || (hoverOk && tipHover.current) ? 'hover' : 'focus';
     setTipFrom(from);
     setTip(next);
     if (!next) clearContactTip(panel.current);
@@ -182,6 +184,7 @@ export default function ContactDrawer(_props: { email: string }) {
   const close = useCallback(() => {
     tipHover.current = '';
     tipFocus.current = '';
+    tipPress.current = '';
     setTip('');
     clearContactTip(panel.current);
     const el = panel.current;
@@ -318,18 +321,29 @@ export default function ContactDrawer(_props: { email: string }) {
       // Back sound fires in go(-1) so the leave action always owns it (click,
       // keyup, Escape). Press only snicks non-back controls.
       if (!el.classList.contains('arrow-back')) playSnick();
+      // Pressing a service pill shows its tooltip while held, on touch and mouse alike.
+      if (el.classList.contains('contact-option') && stepRef.current === 1) {
+        tipPress.current = el.dataset.service ?? '';
+        syncTip();
+      }
     };
     const release = () => {
       pressed.current?.classList.remove('is-pressed');
       pressed.current = null;
+      if (tipPress.current) {
+        tipPress.current = '';
+        syncTip();
+      }
     };
     root.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
     return () => {
       root.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', release);
       window.removeEventListener('pointercancel', release);
+      window.removeEventListener('blur', release);
     };
   }, [open, step]);
 
