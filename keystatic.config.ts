@@ -384,6 +384,15 @@ export default config({
         ),
         detail: fields.object(
           {
+            layout: fields.select({
+              label: 'Strip layout',
+              description: 'Cards is the current equal-width strip. Crops uses a narrow hero, wide side cards that run off the screen, and tight vase crops.',
+              options: [
+                { label: 'Equal cards', value: 'strip' },
+                { label: 'Crop layout', value: 'crops' },
+              ],
+              defaultValue: 'strip',
+            }),
             cards: fields.array(
               fields.object({
                 hero: fields.checkbox({
@@ -430,6 +439,28 @@ export default config({
                     { label: 'Sit in the card', value: 'contain' },
                   ],
                   defaultValue: 'cover',
+                }),
+                crop: fields.select({
+                  label: 'Vase crop',
+                  description: 'Used on the crop layout. Bottom hangs the vase from the top of the card. Top fills the card with the flowers and rim. Empty image uses the shop master.',
+                  options: [
+                    { label: 'None', value: 'none' },
+                    { label: 'Bottom of the vase', value: 'bottom' },
+                    { label: 'Top of the vase', value: 'top' },
+                  ],
+                  defaultValue: 'none',
+                }),
+                cropW: fields.integer({
+                  label: 'Crop width',
+                  description: 'Image width as a percent of the card. Empty uses the layout default.',
+                }),
+                cropX: fields.integer({
+                  label: 'Crop across',
+                  description: 'Horizontal centre of the image, percent of the card. 50 is the middle. Empty uses the layout default.',
+                }),
+                cropY: fields.integer({
+                  label: 'Crop down',
+                  description: 'Top of the image, percent of the card height. Negative hangs the picture above the card. Empty uses the layout default.',
                 }),
               }),
               {

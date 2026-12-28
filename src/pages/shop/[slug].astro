@@ -7,7 +7,7 @@ import ShopStrip from '../../components/sections/ShopStrip.astro';
 import Base from '../../layouts/Base.astro';
 import { getImage } from 'astro:assets';
 import { resolveImageSource } from '../../lib/images';
-import { shopCards } from '../../lib/shop-cards';
+import { shopCards, shopStripLayout } from '../../lib/shop-cards';
 import { getProducts, seedEur, type ProductEntry } from '../../lib/shop';
 import { productJsonLd } from '../../lib/shop/jsonld';
 
@@ -25,6 +25,7 @@ const d = product.data;
 const title = d.overview.title || d.name;
 const eur = seedEur(product.id);
 const cards = shopCards(product);
+const layout = shopStripLayout(product);
 
 const site = Astro.site!;
 const imageUrls = await Promise.all(
@@ -38,10 +39,10 @@ const hero = cards.find((card) => card.hero);
 const heroSrc = hero ? resolveImageSource(hero.src) : undefined;
 const neighbourPaints = (
   await Promise.all(
-    cards.filter((card) => card.vt || card.hero).map(async (card) => {
+    cards.filter((card) => card.vt || card.hero || card.crop !== 'none').map(async (card) => {
       const src = resolveImageSource(card.src);
       if (!src || typeof src === 'string') return '';
-      if (card.hero) return (await getImage({ src, width: Math.min(3200, src.width), format: 'avif', quality: 62 })).src;
+      if (card.hero || card.crop !== 'none') return (await getImage({ src, width: Math.min(3200, src.width), format: 'avif', quality: 62 })).src;
       return (await getImage({ src, width: Math.min(800, src.width), format: 'webp' })).src;
     }),
   )
@@ -65,11 +66,11 @@ const jsonLd = await productJsonLd({
   hideFooter
   preloads={neighbourPaints}
 >
-  <article class="shop-detail" data-slug={product.id} data-no-reveal>
+  <article class="shop-detail" data-slug={product.id} data-layout={layout === 'crops' ? 'crops' : undefined} data-no-reveal>
     <a class="arrow-back project-back" href="/#shop" data-project-back aria-label="Back">
       <BackArrow />
     </a>
-    <ShopStrip cards={cards} />
+    <ShopStrip cards={cards} layout={layout} />
     <ShopBuyBar slug={product.id} />
   </article>
 </Base>
@@ -81,9 +82,15 @@ const jsonLd = await productJsonLd({
   const strip = document.querySelector<HTMLElement>('[data-shop-strip]');
   const stripApi = strip ? initShopStrip(strip) : null;
   const buyBtn = document.querySelector<HTMLButtonElement>('[data-buy]');
+  const stepLeft = document.querySelector<HTMLButtonElement>('[data-shop-step="left"]');
+  const stepRight = document.querySelector<HTMLButtonElement>('[data-shop-step="right"]');
+  stepLeft?.addEventListener('click', () => stripApi?.left());
+  stepRight?.addEventListener('click', () => stripApi?.right());
   initProjectBack(false, {
     beforeBack: () => stripApi?.centerHero(),
     down: buyBtn,
+    left: stepLeft,
+    right: stepRight,
     horizontal: stripApi,
   });
   showBuyNote();

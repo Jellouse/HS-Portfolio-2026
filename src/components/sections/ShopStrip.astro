@@ -3,24 +3,37 @@ import type { ImageMetadata } from 'astro';
 import { Image, getImage } from 'astro:assets';
 import BlurImage from '../BlurImage.astro';
 import { resolveImageSource } from '../../lib/images';
-import type { ShopCardSource } from '../../lib/shop-cards';
+import type { ShopCardSource, ShopStripLayout } from '../../lib/shop-cards';
 
 interface Props {
   cards: ShopCardSource[];
+  layout?: ShopStripLayout;
 }
 
-const { cards } = Astro.props;
+const { cards, layout = 'strip' } = Astro.props;
+const crops = layout === 'crops';
 const sizes = '(max-width: 759px) calc(100vw - 80px), calc((100vw - 2 * var(--margin) - 2 * var(--gutter)) / 3)';
 const widthsFor = (src: ImageMetadata | string) => {
   if (typeof src === 'string') return undefined;
   const picked = [480, 768, 1100, 1600].filter((width) => width <= src.width);
   return picked.length ? picked : [src.width];
 };
+const cropStyle = (card: ShopCardSource) => {
+  const bits = [
+    card.cropW != null ? `--crop-w:${card.cropW}%` : '',
+    card.cropX != null ? `--crop-x:${card.cropX}%` : '',
+    card.cropY != null ? `--crop-y:${card.cropY}%` : '',
+  ].filter(Boolean);
+  return bits.length ? bits.join(';') : undefined;
+};
 const ready = await Promise.all(cards.map(async (card, index) => {
   const image = resolveImageSource(card.src);
   let paint = '';
   let heroSrc = '';
-  if (card.vt && image && typeof image !== 'string') {
+  if (card.crop !== 'none' && image && typeof image !== 'string') {
+    const built = await getImage({ src: image, width: Math.min(3200, image.width), format: 'avif', quality: 62 });
+    heroSrc = built.src;
+  } else if (card.vt && image && typeof image !== 'string') {
     const built = await getImage({ src: image, width: Math.min(800, image.width), format: 'webp' });
     paint = built.src;
   } else if (card.hero && image && typeof image !== 'string') {
@@ -38,7 +51,7 @@ const ready = await Promise.all(cards.map(async (card, index) => {
 }));
 ---
 
-<div class="shop-strip" data-shop-strip>
+<div class="shop-strip" data-shop-strip data-layout={crops ? 'crops' : undefined}>
   <div class="shop-strip-track" data-shop-track>
     {
       ready.map((card, index) => {
@@ -63,11 +76,15 @@ const ready = await Promise.all(cards.map(async (card, index) => {
             data-vt={card.vt || undefined}
             data-vt-slot={card.slot || undefined}
             data-side={card.side || undefined}
+            data-crop={card.crop !== 'none' ? card.crop : undefined}
             data-index={index}
             aria-label={card.label || card.alt}
+            style={cropStyle(card)}
           >
             <div class="shop-card-media">
-              {card.vt && card.paint ? (
+              {card.crop !== 'none' && card.heroSrc ? (
+                <img class="shop-card-crop" src={card.heroSrc} alt={card.alt} loading="eager" decoding="sync" />
+              ) : card.vt && card.paint ? (
                 <img src={card.paint} alt={card.alt} loading="eager" decoding="sync" />
               ) : card.hero && card.heroSrc && typeof card.image !== 'string' ? (
                 <>
@@ -102,6 +119,30 @@ const ready = await Promise.all(cards.map(async (card, index) => {
       })
     }
   </div>
+  {
+    crops && (
+      <>
+        <button type="button" class="arrow-pill shop-strip-arrow" data-shop-step="left" data-dir="left" data-mode="icon" aria-label="Previous card">
+          <svg class="arrow-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M3.29292 11.1163C2.9024 10.7258 2.9024 10.0926 3.29292 9.70207L8.70199 4.29301C9.09249 3.9025 9.72563 3.9025 10.1161 4.29301C10.5066 4.68348 10.5066 5.31655 10.1162 5.70707L8.12157 7.70215C7.49171 8.33215 7.9379 9.40918 8.82875 9.40918L16.3134 9.40918C16.8656 9.40918 17.3134 9.85689 17.3134 10.4092C17.3134 10.9615 16.8656 11.4092 16.3134 11.4092L8.82875 11.4092C7.9379 11.4092 7.49171 12.4862 8.12157 13.1162L10.1162 15.1113C10.5066 15.5018 10.5066 16.1349 10.1161 16.5254C9.72562 16.9159 9.09249 16.9159 8.70199 16.5254L3.29292 11.1163Z"
+              fill="currentColor"
+            ></path>
+          </svg>
+        </button>
+        <button type="button" class="arrow-pill shop-strip-arrow" data-shop-step="right" data-dir="right" data-mode="icon" aria-label="Next card">
+          <svg class="arrow-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <g transform="translate(20 0) scale(-1 1)">
+              <path
+                d="M3.29292 11.1163C2.9024 10.7258 2.9024 10.0926 3.29292 9.70207L8.70199 4.29301C9.09249 3.9025 9.72563 3.9025 10.1161 4.29301C10.5066 4.68348 10.5066 5.31655 10.1162 5.70707L8.12157 7.70215C7.49171 8.33215 7.9379 9.40918 8.82875 9.40918L16.3134 9.40918C16.8656 9.40918 17.3134 9.85689 17.3134 10.4092C17.3134 10.9615 16.8656 11.4092 16.3134 11.4092L8.82875 11.4092C7.9379 11.4092 7.49171 12.4862 8.12157 13.1162L10.1162 15.1113C10.5066 15.5018 10.5066 16.1349 10.1161 16.5254C9.72562 16.9159 9.09249 16.9159 8.70199 16.5254L3.29292 11.1163Z"
+                fill="currentColor"
+              ></path>
+            </g>
+          </svg>
+        </button>
+      </>
+    )
+  }
 </div>
 <script is:inline>
   (function () {

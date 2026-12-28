@@ -26,22 +26,31 @@ viewer:
     src: /src/content/products/120/viewer/mobile/src.webp
     alt: Type-120 aluminium vase with fritillaria
 detail:
+  layout: crops
   cards:
-    - src: /src/content/products/120/detail/images/0/src.jpg
-      alt: Type-120 aluminium vase with a textured extrusion surface
-      label: Solid aluminium
-      kind: callout
-      pointX: 620
-      pointY: 520
+    - src: /src/content/products/120/viewer/master.webp
+      alt: Laser cut cork base of the Type-120 vase
+      label: Laser cut cork base
+      kind: caption
       fit: cover
+      crop: bottom
+      cropW: 102
+      cropX: 50
+      cropY: -214
       hero: false
     - hero: true
       label: Type 120
       kind: caption
       fit: contain
-    - src: /src/content/products/120/detail/images/2/src.jpg
-      alt: Thistle in the Type-120 vase
-      label: ''
-      kind: caption
+    - src: /src/content/products/120/viewer/master.webp
+      alt: Solid aluminium rim of the Type-120 vase
+      label: Solid aluminium
+      kind: callout
+      pointX: 720
+      pointY: 800
       fit: cover
+      crop: top
+      cropW: 128
+      cropX: 92
+      cropY: -112
       hero: false

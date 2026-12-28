@@ -201,6 +201,7 @@ const products = defineCollection({
 
     detail: z
       .object({
+        layout: z.enum(['strip', 'crops']).default('strip'),
         cards: z
           .array(
             z.object({
@@ -212,6 +213,10 @@ const products = defineCollection({
               pointY: z.number().default(500),
               fit: z.enum(['cover', 'contain']).default('cover'),
               hero: z.boolean().default(false),
+              crop: z.enum(['none', 'bottom', 'top']).default('none'),
+              cropW: z.number().optional(),
+              cropX: z.number().optional(),
+              cropY: z.number().optional(),
             }),
           )
           .default([]),

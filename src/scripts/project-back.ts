@@ -5,6 +5,8 @@ export function initProjectBack(
   options?: {
     beforeBack?: () => void | Promise<void>;
     down?: HTMLElement | null;
+    left?: HTMLElement | null;
+    right?: HTMLElement | null;
     horizontal?: { left: () => boolean; right: () => boolean } | null;
   },
 ) {
@@ -16,6 +18,8 @@ export function initProjectBack(
     root,
     back,
     down: options?.down,
+    left: options?.left,
+    right: options?.right,
     horizontal: options?.horizontal,
     backMode: 'arrow-return',
     sections,
