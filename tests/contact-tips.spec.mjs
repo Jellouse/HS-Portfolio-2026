@@ -152,6 +152,15 @@ const browser = await chromium.launch();
   must(tip.left >= 16 && tip.right <= tip.vw - 16, `Retail store tooltip clips (${tip.left}–${tip.right} of ${tip.vw})`);
   must(tip.bottom <= tip.vh - 16, `Retail store tooltip clips the bottom (${tip.bottom} of ${tip.vh})`);
   must(tip.path.length > 20, 'Retail store tooltip has no speech-bubble path');
+  const dayFill = await page.evaluate(() => {
+    const tip = document.querySelector('#contact-service-tip path');
+    const chip = document.querySelector('[data-service="Prototype"]');
+    return {
+      fill: tip ? getComputedStyle(tip).fill : '',
+      chip: chip ? getComputedStyle(chip).backgroundColor : '',
+    };
+  });
+  must(dayFill.fill === dayFill.chip, `day tooltip fill ${dayFill.fill} does not match the chip ${dayFill.chip}`);
 
   await page.hover('[data-service="Website"]');
   await page.waitForFunction(
@@ -250,14 +259,17 @@ const browser = await chromium.launch();
   });
   const night = await page.evaluate(() => {
     const tip = document.querySelector('#contact-service-tip path');
+    const chip = document.querySelector('.contact-option:not(:hover)');
     return {
       ink: document.documentElement.dataset.skyInk,
       fill: tip ? getComputedStyle(tip).fill : '',
+      chip: chip ? getComputedStyle(chip).backgroundColor : '',
       color: getComputedStyle(document.querySelector('#contact-service-tip')).color,
     };
   });
   must(night.ink === 'white', `night sky ink is ${night.ink}`);
   must(night.fill && night.fill !== 'none', `night tooltip fill is ${night.fill}`);
+  must(night.fill === night.chip, `night tooltip fill ${night.fill} does not match the chip ${night.chip}`);
   await context.close();
 }
 
