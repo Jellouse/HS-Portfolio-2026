@@ -406,7 +406,7 @@ html.is-contact-open body {
 
 .contact-panel .contact-speak.arrow-speak-bubble {
   --speak-caret: 8px;
-  --speak-fill: color-mix(in srgb, var(--sky-day) 94%, var(--ink-fixed));
+  --speak-fill: var(--arrow-fill);
   position: fixed;
   left: var(--tip-x, 0px);
   top: var(--tip-y, 0px);
@@ -426,10 +426,6 @@ html.is-contact-open body {
   white-space: normal;
   pointer-events: none;
   transform-origin: var(--tip-cx, 50%) 0;
-}
-
-html[data-sky-ink='white'] body:has([data-sky]) .contact-panel .contact-speak.arrow-speak-bubble {
-  --speak-fill: color-mix(in srgb, var(--sky-night) 90%, var(--bg));
 }
 
 .contact-panel .contact-speak .arrow-speak-shape {
