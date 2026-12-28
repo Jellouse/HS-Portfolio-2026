@@ -393,6 +393,103 @@ html.is-contact-open body {
   }
 }
 
+/* Step 1 service tooltip. Same speech-bubble path as the Digital face, with a
+   capped radius so multi-line copy stays a rounded rectangle. */
+.contact-panel .contact-speak.arrow-speak-bubble[hidden] {
+  display: none;
+}
+
+.contact-panel .contact-speak.arrow-speak-bubble {
+  --speak-caret: 8px;
+  --speak-fill: color-mix(in srgb, var(--sky-day) 94%, var(--ink-fixed));
+  position: fixed;
+  left: var(--tip-x, 0px);
+  top: var(--tip-y, 0px);
+  z-index: 8;
+  box-sizing: border-box;
+  display: block;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px 16px;
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  letter-spacing: var(--track);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+  pointer-events: none;
+  transform-origin: var(--tip-cx, 50%) 0;
+}
+
+html[data-sky-ink='white'] body:has([data-sky]) .contact-panel .contact-speak.arrow-speak-bubble {
+  --speak-fill: color-mix(in srgb, var(--sky-night) 90%, var(--bg));
+}
+
+.contact-panel .contact-speak .arrow-speak-shape {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: calc(100% + var(--speak-caret));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.contact-panel .contact-speak[data-dir='down'] .arrow-speak-shape {
+  top: 0;
+  bottom: auto;
+}
+
+.contact-panel .contact-speak:not([data-dir='down']) .arrow-speak-shape {
+  top: auto;
+  bottom: 0;
+}
+
+.contact-panel .contact-speak .arrow-speak-shape path {
+  fill: var(--speak-fill);
+}
+
+.contact-panel .contact-speak-copy {
+  position: relative;
+}
+
+.contact-panel .contact-speak[data-from='hover'] {
+  transition:
+    opacity var(--dur-hover) var(--ease-out),
+    transform var(--dur-hover) var(--ease-out);
+}
+
+@media (max-width: 759px) {
+  .contact-panel .contact-speak.arrow-speak-bubble {
+    --speak-caret: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-panel .contact-speak.arrow-speak-bubble {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-panel .contact-speak[data-from='hover'] {
+    animation: contact-speak-in var(--dur-hover) var(--ease-out) both;
+  }
+
+  .contact-panel .contact-speak[data-from='hover'][data-instant] {
+    animation: none;
+  }
+}
+
+@keyframes contact-speak-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
 .project-menu > a,
 .project-menu > button {
   color: var(--muted);
