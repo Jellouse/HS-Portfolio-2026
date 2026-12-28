@@ -9,6 +9,9 @@ seo:
 overview:
   show: true
   title: Type-660
+  number: '660'
+  color: '#EBD0A3'
+  tracking: 0
 viewer:
   face:
     x: 500

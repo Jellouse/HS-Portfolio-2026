@@ -79,7 +79,7 @@ for (const [name, html] of [
 const homeText = textOf(home);
 const shopText = textOf(shop);
 assert(homeText.includes('Humansize'), 'home keeps the landing title');
-assert(homeText.includes('I partner with companies and artists'), 'home keeps the landing body');
+assert(homeText.includes('Turning pixels into places.'), 'home keeps the landing body');
 assert(shopText.includes('Humansize'), 'shop keeps the landing title');
 
 const homeIndex = home.match(/data-agent-index[\s\S]*?<\/div>/)[0];

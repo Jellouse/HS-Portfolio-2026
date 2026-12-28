@@ -11,6 +11,9 @@ seo:
 overview:
   show: true
   title: Type-120
+  number: '120'
+  color: '#E3D9D0'
+  tracking: 0.033
 viewer:
   face:
     x: 501

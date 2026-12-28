@@ -1,4 +1,4 @@
-import { skyColor, skyInk, skyLock, skyYiq, skyRgb, type SkyInk } from '../lib/sky';
+import { skyBlend, skyColor, skyInk, skyLock, skyYiq, skyRgb, type SkyInk } from '../lib/sky';
 
 let timer = 0;
 let hold: number | null = null;
@@ -44,6 +44,7 @@ export function paintSky() {
   }
   const minutes = minutesNow();
   const color = skyColor(minutes);
+  root.style.setProperty('--sky-blend', String(skyBlend(minutes)));
   if (color !== painted) {
     painted = color;
     sky.style.backgroundColor = color;

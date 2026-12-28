@@ -34,6 +34,10 @@ export type ArrowSlide = {
   priceSlug?: string;
   /** Shop gallery only. Top-face centre of the uncropped vase, as fractions. */
   viewer?: { x: number; y: number; smaller: boolean };
+  /** Shop gallery only. Giant number behind the vase. Empty: no number. */
+  shopNumber?: string;
+  shopColor?: string;
+  shopTracking?: number;
 };
 
 /** One project page inside a Web / 3D / Object / Space gallery. */
@@ -232,6 +236,9 @@ async function viewerSlide(product: ProductEntry, alt: string): Promise<ArrowSli
     viewer: master
       ? { x: (face?.x ?? 500) / 1000, y: (face?.y ?? 500) / 1000, smaller: product.data.viewer?.smaller === true }
       : undefined,
+    shopNumber: product.data.overview.number?.trim() || undefined,
+    shopColor: product.data.overview.color?.trim() || undefined,
+    shopTracking: product.data.overview.tracking,
   };
 }
 

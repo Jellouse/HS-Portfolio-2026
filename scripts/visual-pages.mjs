@@ -144,13 +144,16 @@ export async function capture(outDir, port = 4377) {
             const frame = document.querySelector('.arrow-gallery');
             const img = document.querySelector('[data-nav-photo]');
             if (!nav || nav.dataset.screen !== 'shop' || !frame || frame.hidden) return false;
-            return !!img && img.complete && img.naturalWidth > 0;
+            const num = document.querySelector('[data-shop-num]');
+            const numbered = !num || num.hidden || document.documentElement.classList.contains('maxi-ready');
+            return !!img && img.complete && img.naturalWidth > 0 && numbered;
           }, null, { timeout: 20000, polling: 50 }).catch(() => {});
         }
         await page.evaluate(async () => {
           await document.fonts.ready;
           if (document.fonts.load) {
             await document.fonts.load('23px "ABC Areal"');
+            await document.fonts.load('700 16px "ABC Maxi Round"');
             await document.fonts.ready;
           }
           const visible = (img) => {

@@ -315,6 +315,19 @@ export default config({
           {
             show: fields.checkbox({ label: 'Show in the shop gallery', defaultValue: true }),
             title: fields.text({ label: 'Title', description: 'As shown on /shop, e.g. Type-660. Empty: the name.' }),
+            number: fields.text({
+              label: 'Gallery number',
+              description: 'Three digits behind the vase, e.g. 028. Empty: no number.',
+            }),
+            color: fields.text({
+              label: 'Number colour',
+              description: 'Daylight fill of the gallery number, e.g. #D4C6CB. Empty: no number.',
+            }),
+            tracking: fields.number({
+              label: 'Number tracking',
+              description: 'Letter-spacing in em. 490 is -0.045, 120 is 0.033. Empty: 0.',
+              step: 0.001,
+            }),
           },
           { label: '/shop overview', description: 'The product in the fullscreen shop gallery.' },
         ),
